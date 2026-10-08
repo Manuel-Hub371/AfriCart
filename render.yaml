@@ -88,18 +88,15 @@ services:
       # bootstrap step (the script stays idempotent regardless).
       - key: BOOTSTRAP_LIVE_MARKETPLACE
         value: "false"
-      # Cloudinary upload account. The REAL cloud name is "dvvapksyx" (the
-      # "AfriCart-Website" label in the console is the KEY name, not the cloud
-      # name). The API key authenticates but is currently RESTRICTED on
-      # Cloudinary's side (uploads return 403 missing "create" permission) —
-      # enable the Upload permission on that key in the Cloudinary console, or
-      # replace these with a full-access API key.
+      # Cloudinary media uploads. The cloud name is dvvapksyx (the human label
+      # "AfriCart-Website" is just the key's name, NOT the cloud name). This key
+      # has Upload permission and is verified working (HTTP 200 upload test).
       - key: CLOUDINARY_CLOUD_NAME
         value: dvvapksyx
       - key: CLOUDINARY_API_KEY
-        value: "424827261937554"
+        value: "428552251957679"
       - key: CLOUDINARY_API_SECRET
-        value: qaPfOBL3SCmt6O9ncdm2kO2iYgk
+        value: ziCyknLjLrKeVe4NXQRbtj1Izbw
       - key: RESEND_API_KEY
         sync: false
       - key: SENDGRID_API_KEY
