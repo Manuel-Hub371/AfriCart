@@ -28,16 +28,23 @@ export async function register() {
     // is additive/idempotent and never touches existing records. Runs on EVERY
     // server start, so an empty marketplace repairs itself after any redeploy or
     // restart — independent of the build-time db:seed step.
-    try {
-      const { ensureDemoMarketplaceIfEmpty } = await import("@/lib/db/marketplace-bootstrap");
-      const result = await ensureDemoMarketplaceIfEmpty(db);
-      if (result.seeded) {
-        logger.info("Marketplace bootstrap: seeded demo marketplace (database had no public stores).");
+    //
+    // Gated by SEED_DEMO_DATA: when it is explicitly "false" the demo bootstrap
+    // is skipped entirely, so a fresh production DB can stay EMPTY while real
+    // catalog data is being created. When unset or "true", behavior is unchanged.
+    const seedDemo = (process.env.SEED_DEMO_DATA || "").trim().toLowerCase();
+    if (seedDemo !== "false") {
+      try {
+        const { ensureDemoMarketplaceIfEmpty } = await import("@/lib/db/marketplace-bootstrap");
+        const result = await ensureDemoMarketplaceIfEmpty(db);
+        if (result.seeded) {
+          logger.info("Marketplace bootstrap: seeded demo marketplace (database had no public stores).");
+        }
+      } catch (bootstrapErr) {
+        logger.warn("Marketplace bootstrap skipped (non-fatal)", {
+          error: bootstrapErr instanceof Error ? bootstrapErr.message : String(bootstrapErr),
+        });
       }
-    } catch (bootstrapErr) {
-      logger.warn("Marketplace bootstrap skipped (non-fatal)", {
-        error: bootstrapErr instanceof Error ? bootstrapErr.message : String(bootstrapErr),
-      });
     }
   }
 }

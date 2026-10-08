@@ -76,13 +76,11 @@ services:
         value: lax
       - key: LOG_LEVEL
         value: info
-      # Seed the demo marketplace (vendor + ACTIVE/public store + ACTIVE products)
-      # so the live discovery pages render real data. The seed is additive and
-      # idempotent: it only creates records that do not exist yet, never touches
-      # existing users/stores/products, and never writes to Cloudinary. Real
-      # vendors can be onboarded later and appear alongside the demo store.
+      # Demo catalog is DISABLED on the live service so the production DB stays empty
+      # until real vendor data is created. The bootstrap in instrumentation.ts is
+      # also gated by this flag, so restarts/redeploys never re-seed the demo.
       - key: SEED_DEMO_DATA
-        value: "true"
+        value: "false"
       # Cloudinary upload account. The REAL cloud name is "dvvapksyx" (the
       # "AfriCart-Website" label in the console is the KEY name, not the cloud
       # name). The API key authenticates but is currently RESTRICTED on
