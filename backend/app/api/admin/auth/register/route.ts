@@ -122,7 +122,9 @@ export async function POST(req: Request) {
 
     const result = await withDbRetry(() =>
       db.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(947321654::bigint)`;
+        // Advisory lock must run via $executeRaw: pg_advisory_xact_lock()
+        // returns the `void` type, which $queryRaw cannot deserialize (P2010).
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(947321654::bigint)`;
 
         const existingAdmin = await tx.userRole.findFirst({
           where: { role: { name: "ADMIN" } },
