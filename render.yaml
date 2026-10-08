@@ -83,12 +83,11 @@ services:
       # was created, so never re-enable the demo bootstrap.
       - key: SEED_DEMO_DATA
         value: "false"
-      # TEMP one-time bootstrap: adds the bootstrap-live-marketplace step to the
-      # build. It removes ONLY the seeded demo marketplace and approves the real
-      # pending stores (ACTIVE + public). Safe/idempotent. Set to "false" in the
-      # very next commit after this deploy succeeds.
+      # One-time bootstrap completed: the demo marketplace is removed and real
+      # stores are approved. Keep this "false" so future builds never re-run the
+      # bootstrap step (the script stays idempotent regardless).
       - key: BOOTSTRAP_LIVE_MARKETPLACE
-        value: "true"
+        value: "false"
       # Cloudinary upload account. The REAL cloud name is "dvvapksyx" (the
       # "AfriCart-Website" label in the console is the KEY name, not the cloud
       # name). The API key authenticates but is currently RESTRICTED on
