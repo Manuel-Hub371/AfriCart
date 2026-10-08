@@ -48,10 +48,14 @@ services:
     startCommand: npm run start
     healthCheckPath: /api/health
     envVars:
+      # DATABASE_URL is defined in the Render dashboard, NOT here: this repo is
+      # PUBLIC, so the production connection string must never be committed.
+      # After this key is set on the service: paste the production connection
+      # string as DATABASE_URL and Render will use the LIVE database. sync: false
+      # is REQUIRED so a repo push never overwrites it back to the disposable
+      # demo database below.
       - key: DATABASE_URL
-        fromDatabase:
-          name: africart-db
-          property: connectionString
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: NODE_ENV
@@ -82,7 +86,11 @@ services:
       - key: SEED_DEMO_DATA
         value: "true"
       # Credentials below are set in the Render dashboard (sync: false prevents this
-      # file from overriding them / forcing values into the diff).
+      # file from overriding them / forcing values into the diff). The deployed
+      # service currently has an INVALID cloud name ("AfriCart-Website"); replace
+      # all three with the real values from the Cloudinary console. Alternatively
+      # set a single canonical CLOUDINARY_URL (cloudinary://KEY:SECRET@CLOUD_NAME)
+      # and the backend derives cloud name/key/secret from it.
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY

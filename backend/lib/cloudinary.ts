@@ -1,8 +1,10 @@
 // Env-gated Cloudinary media upload.
 //
-// Active only when ALL of CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and
-// CLOUDINARY_API_SECRET are set. Otherwise isCloudinaryConfigured() returns false
-// and callers fall back to the existing base64/PostgreSQL storage.
+// Active when either the canonical CLOUDINARY_URL is set
+// (cloudinary://API_KEY:API_SECRET@CLOUD_NAME) OR all three of
+// CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are set.
+// Otherwise isCloudinaryConfigured() returns false and callers fall back to the
+// existing base64/PostgreSQL storage.
 //
 // Uses Cloudinary's REST upload API over fetch to avoid a heavyweight SDK dependency.
 // The request is signed with plain SHA-1 over the sorted "key=value" parameter string
@@ -11,12 +13,33 @@
 
 import { createHash } from "crypto";
 
+interface CloudinaryConfig {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+}
+
+function resolveCloudinaryConfig(): CloudinaryConfig | null {
+  const url = (process.env.CLOUDINARY_URL || "").trim();
+  const urlMatch = url.match(/^cloudinary:\/\/([^:]+):([^@]+)@(.+)$/);
+  const fromUrl = urlMatch
+    ? {
+        cloudName: urlMatch[3],
+        apiKey: decodeURIComponent(urlMatch[1]),
+        apiSecret: decodeURIComponent(urlMatch[2]),
+      }
+    : null;
+
+  const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || fromUrl?.cloudName || "").trim();
+  const apiKey = (process.env.CLOUDINARY_API_KEY || fromUrl?.apiKey || "").trim();
+  const apiSecret = (process.env.CLOUDINARY_API_SECRET || fromUrl?.apiSecret || "").trim();
+
+  if (!cloudName || !apiKey || !apiSecret) return null;
+  return { cloudName, apiKey, apiSecret };
+}
+
 export function isCloudinaryConfigured(): boolean {
-  return Boolean(
-    process.env.CLOUDINARY_CLOUD_NAME &&
-    process.env.CLOUDINARY_API_KEY &&
-    process.env.CLOUDINARY_API_SECRET,
-  );
+  return resolveCloudinaryConfig() !== null;
 }
 
 export interface CloudinaryUploadResult {
@@ -41,13 +64,11 @@ export async function uploadToCloudinary(
   mimeType: string,
   folder = "africart",
 ): Promise<CloudinaryUploadResult> {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME || "";
-  const apiKey = process.env.CLOUDINARY_API_KEY || "";
-  const apiSecret = process.env.CLOUDINARY_API_SECRET || "";
-
-  if (!cloudName || !apiKey || !apiSecret) {
+  const config = resolveCloudinaryConfig();
+  if (!config) {
     throw new Error("Cloudinary is not configured");
   }
+  const { cloudName, apiKey, apiSecret } = config;
 
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const paramsToSign: Record<string, string> = { timestamp };
