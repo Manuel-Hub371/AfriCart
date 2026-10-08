@@ -89,7 +89,7 @@ export default function AdminLoginPage() {
                 <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-500" />
                 <Input
                   type="email"
-                  placeholder="admin@africart.com"
+                  placeholder="you@company.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="pl-10 h-12 rounded-xl bg-slate-950 border-slate-700 text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
@@ -152,11 +152,11 @@ export default function AdminLoginPage() {
             <p className="text-center text-xs text-slate-400">
               Need administrator access?{" "}
               <Link href="/admin/register" className="font-bold text-emerald-400 hover:text-emerald-300">
-                Request access
+                Create an admin account
               </Link>
             </p>
             <p className="text-center text-[10px] text-slate-600 mt-2">
-              Requests are reviewed and approved by an existing administrator.
+              New administrator accounts are active immediately after secure registration.
             </p>
           </div>
         </div>

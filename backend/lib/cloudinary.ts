@@ -5,10 +5,11 @@
 // and callers fall back to the existing base64/PostgreSQL storage.
 //
 // Uses Cloudinary's REST upload API over fetch to avoid a heavyweight SDK dependency.
-// The request is signed with the API secret (HMAC-SHA1). No secrets are exposed to
-// the browser — this module is server-side only.
+// The request is signed with plain SHA-1 over the sorted "key=value" parameter string
+// with the API secret appended, matching Cloudinary's api_sign_request. No secrets are
+// exposed to the browser — this module is server-side only.
 
-import { createHmac } from "crypto";
+import { createHash } from "crypto";
 
 export function isCloudinaryConfigured(): boolean {
   return Boolean(
@@ -28,7 +29,7 @@ function signRequest(params: Record<string, string>, apiSecret: string): string 
     .sort()
     .map((key) => `${key}=${params[key]}`)
     .join("&");
-  return createHmac("sha1", apiSecret).update(canonical).digest("hex");
+  return createHash("sha1").update(canonical + apiSecret).digest("hex");
 }
 
 /**

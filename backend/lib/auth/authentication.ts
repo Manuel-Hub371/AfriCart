@@ -1,6 +1,8 @@
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { verifyServerSession } from "./session";
+import { getPermissionsForRoles } from "./authorization/permissions";
 import { 
   generateAccessToken as jwtGenerateAccessToken, 
   generateRefreshToken as jwtGenerateRefreshToken, 
@@ -198,13 +200,27 @@ export async function getAuthenticatedUserId(): Promise<string | null> {
  * Returns admin user object or null if unauthenticated / non-admin
  */
 export async function getAuthenticatedAdminUser(): Promise<{ id: string; email: string; firstName: string; lastName: string } | null> {
-  const userId = await getAuthenticatedUserId();
-  if (!userId) return null;
-
   try {
+    const cookieStore = await cookies();
+    const accessToken = cookieStore.get("afriCart_accessToken")?.value;
+    const refreshToken = cookieStore.get("afriCart_refreshToken")?.value;
+
+    let decoded = accessToken ? await verifyToken(accessToken) : null;
+    const shouldRotate = !decoded?.userId && Boolean(refreshToken);
+    if (shouldRotate && refreshToken) {
+      decoded = await verifyToken(refreshToken);
+    }
+
+    if (!decoded?.userId) return null;
+
+    if (decoded.sessionId) {
+      const serverSession = await verifyServerSession(decoded.sessionId);
+      if (!serverSession || serverSession.user.id !== decoded.userId) return null;
+    }
+
     const { db } = await import("@/lib/db");
     const user = await db.user.findFirst({
-      where: { id: userId, deletedAt: null },
+      where: { id: decoded.userId, deletedAt: null },
       include: {
         userRoles: {
           include: { role: true }
@@ -212,12 +228,25 @@ export async function getAuthenticatedAdminUser(): Promise<{ id: string; email: 
       }
     });
 
-    if (!user) return null;
+    if (!user || user.status !== "ACTIVE") return null;
 
     const roles = user.userRoles.map((ur) => ur.role.name.toUpperCase());
     const isAdmin = roles.includes("ADMIN");
 
     if (!isAdmin) return null;
+
+    if (shouldRotate) {
+      await setAuthCookies({
+        userId: user.id,
+        sessionId: decoded.sessionId,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        roles,
+        role: "admin",
+        permissions: getPermissionsForRoles(roles),
+      });
+    }
 
     return {
       id: user.id,

@@ -10,6 +10,7 @@ import { AdminLayout } from "./admin-layout";
 // customer login). They render inside the dedicated public gateway layout at
 // app/admin/(auth)/layout.tsx instead.
 const PUBLIC_GATEWAY_ROUTES = [
+  "/admin",
   "/admin/login",
   "/admin/register",
   "/admin/forgot-password",
@@ -25,7 +26,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "";
 
   const isPublicGateway = PUBLIC_GATEWAY_ROUTES.some(
-    (route) => pathname === route || pathname.startsWith(`${route}/`)
+    (route) => pathname === route || (route !== "/admin" && pathname.startsWith(`${route}/`))
   );
 
   if (isPublicGateway) {

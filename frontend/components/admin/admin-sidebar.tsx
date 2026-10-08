@@ -11,6 +11,7 @@ import {
   ShoppingBag,
   DollarSign,
   ShieldAlert,
+  UserPlus,
   LogOut,
   ChevronRight,
   ShieldCheck,
@@ -37,15 +38,12 @@ export function AdminSidebar() {
       href: "/admin/dashboard",
       icon: LayoutDashboard,
       exact: true,
-      // Canonical dashboard is /admin/dashboard, but /admin still renders the
-      // same overview for backwards compatibility.
-      activePaths: ["/admin/dashboard", "/admin"],
+      activePaths: ["/admin/dashboard"],
     },
     {
-      title: "Admin Access",
-      href: "/admin/access",
-      icon: ShieldCheck,
-      badge: "Approvals",
+      title: "Create Admin",
+      href: "/admin/register",
+      icon: UserPlus,
     },
     {
       title: "Vendor Applications",

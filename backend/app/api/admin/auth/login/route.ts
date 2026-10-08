@@ -56,11 +56,11 @@ export async function POST(req: Request) {
   try {
     const { email, password } = await req.json();
 
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
       return NextResponse.json({ message: "Email and password are required" }, { status: 400 });
     }
 
-    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanEmail = email.trim().toLowerCase();
 
     const user = await db.user.findFirst({
       where: { email: cleanEmail, deletedAt: null },
@@ -79,19 +79,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Invalid admin credentials" }, { status: 401 });
     }
 
-    const passwordMatch =
-      (await comparePassword(String(password).trim(), user.passwordHash)) ||
-      (await comparePassword(password, user.passwordHash));
+    const passwordMatch = await comparePassword(password, user.passwordHash);
 
     if (!passwordMatch) {
       await recordAdminAudit(user.id, "ADMIN_LOGIN_REFUSED", { reason: "INVALID_PASSWORD" });
       return NextResponse.json({ message: "Invalid admin credentials" }, { status: 401 });
     }
 
-    if (user.status === "BANNED" || user.status === "SUSPENDED") {
+    if (user.status !== "ACTIVE") {
       await recordAdminAudit(user.id, "ADMIN_LOGIN_REFUSED", { reason: user.status });
       return NextResponse.json(
-        { message: `Your account has been ${user.status.toLowerCase()}. Please contact support.` },
+        { message: "This administrator account is not active. Please contact support." },
         { status: 403 }
       );
     }

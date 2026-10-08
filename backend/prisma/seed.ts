@@ -1,5 +1,4 @@
 import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcryptjs";
 import { readFileSync, existsSync } from "fs";
 import path from "path";
 import { ensureDemoMarketplace, ensureDemoMarketplaceIfEmpty } from "../lib/db/marketplace-bootstrap";
@@ -60,7 +59,7 @@ async function seedRoles() {
     create: { name: "VENDOR", description: "Merchant store seller" },
   });
 
-  return prisma.role.upsert({
+  await prisma.role.upsert({
     where: { name: "ADMIN" },
     update: {},
     create: { name: "ADMIN", description: "Platform administrator" },
@@ -75,61 +74,6 @@ async function seedStoreCategories() {
       create: { name: cat.name, slug: cat.slug, description: cat.description },
     });
   }
-}
-
-/**
- * Idempotent admin bootstrap.
- * - Uses ADMIN_EMAIL / ADMIN_FIRST_NAME / ADMIN_LAST_NAME if provided.
- * - If the admin already exists its passwordHash is NEVER overwritten (so a redeploy
- *   after a password change does not silently reset it back to the default).
- * - Only fixes status/verification flags on the existing account.
- */
-async function seedAdmin(adminRole: { id: string }) {
-  const email = (process.env.ADMIN_EMAIL || "admin@africart.com").trim().toLowerCase();
-  const firstName = process.env.ADMIN_FIRST_NAME || "AfriCart";
-  const lastName = process.env.ADMIN_LAST_NAME || "Administrator";
-
-  const existing = await prisma.user.findUnique({ where: { email } });
-
-  let adminUser: NonNullable<typeof existing>;
-  if (existing) {
-    const needsUpdate =
-      existing.status !== "ACTIVE" ||
-      !existing.emailVerified ||
-      existing.emailVerificationStatus !== "VERIFIED";
-    adminUser = needsUpdate
-      ? await prisma.user.update({
-          where: { id: existing.id },
-          data: {
-            status: "ACTIVE",
-            emailVerified: true,
-            emailVerificationStatus: "VERIFIED",
-          },
-        })
-      : existing;
-  } else {
-    const password = process.env.ADMIN_PASSWORD || "password123";
-    const passwordHash = await bcrypt.hash(password, 10);
-    adminUser = await prisma.user.create({
-      data: {
-        email,
-        firstName,
-        lastName,
-        passwordHash,
-        status: "ACTIVE",
-        emailVerified: true,
-        emailVerificationStatus: "VERIFIED",
-      },
-    });
-  }
-
-  await prisma.userRole.upsert({
-    where: { userId_roleId: { userId: adminUser.id, roleId: adminRole.id } },
-    update: {},
-    create: { userId: adminUser.id, roleId: adminRole.id },
-  });
-
-  console.log(`Admin account ready: ${email}`);
 }
 
 /**
@@ -164,9 +108,8 @@ async function seedDemoData() {
 async function main() {
   console.log("Seeding base database parameters...");
 
-  const adminRole = await seedRoles();
+  await seedRoles();
   await seedStoreCategories();
-  await seedAdmin(adminRole);
 
   // Category count summary for logs
   const storeCategoryCount = await prisma.storeCategory.count();

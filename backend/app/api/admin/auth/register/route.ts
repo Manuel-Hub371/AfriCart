@@ -1,30 +1,62 @@
 import { NextResponse } from "next/server";
 import { db, withDbRetry } from "@/lib/db";
-import { hashPassword } from "@/lib/auth/authentication";
+import { getAuthenticatedAdminUser, hashPassword } from "@/lib/auth/authentication";
+import { ensureRole } from "@/lib/auth/authorization/permissions";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NAME_MAX_LENGTH = 80;
+const PASSWORD_MIN_LENGTH = 12;
+const PASSWORD_MAX_LENGTH = 128;
 
-/**
- * Dedicated admin registration.
- *
- * Security rules (server-enforced — the client can never upgrade itself):
- *  - The created account starts with status PENDING, a single ADMIN_ACCESS_REQUESTED
- *    audit row and NO roles at all. It is NOT granted the ADMIN role here.
- *  - An AdministratorApprovalRequest row is created and must be approved by an
- *    existing administrator before the account gains the ADMIN role / can log in
- *    through /api/admin/auth/login.
- *  - No auth cookies/session are issued on registration (there is nothing to
- *    authenticate yet).
- */
-export async function POST(req: Request) {
-  const ipAddress =
-    req.headers.get("x-forwarded-for")?.split(",")[0] ||
+function getClientIp(req: Request): string {
+  return (
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     req.headers.get("x-real-ip") ||
-    "127.0.0.1";
+    "127.0.0.1"
+  );
+}
 
-  const rateLimit = checkRateLimit(`admin-register:${ipAddress}`, { limit: 5, windowMs: 60 * 1000 });
-  if (!rateLimit.success) {
+function isStrongPassword(password: string): boolean {
+  return (
+    /[a-z]/.test(password) &&
+    /[A-Z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9]/.test(password)
+  );
+}
+
+export async function GET() {
+  try {
+    const existingAdmin = await db.userRole.findFirst({
+      where: { role: { name: "ADMIN" } },
+      select: { userId: true },
+    });
+
+    return NextResponse.json(
+      {
+        success: true,
+        data: { bootstrapAvailable: !existingAdmin },
+      },
+      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
+    );
+  } catch (error: any) {
+    console.error("Admin registration mode API error:", error);
+    return NextResponse.json(
+      { message: "Unable to determine administrator registration mode" },
+      { status: 500, headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
+    );
+  }
+}
+
+export async function POST(req: Request) {
+  const ipAddress = getClientIp(req);
+  const ipRateLimit = checkRateLimit(`admin-register:${ipAddress}`, {
+    limit: 5,
+    windowMs: 60 * 1000,
+  });
+
+  if (!ipRateLimit.success) {
     return NextResponse.json(
       { message: "Too many registration attempts. Please try again in 1 minute." },
       { status: 429, headers: { "Retry-After": "60" } }
@@ -32,20 +64,40 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = await req.json();
-    const { firstName, lastName, email, password, confirmPassword } = body;
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ message: "Request body must be valid JSON" }, { status: 400 });
+    }
+    const firstName = typeof body?.firstName === "string" ? body.firstName.trim() : "";
+    const lastName = typeof body?.lastName === "string" ? body.lastName.trim() : "";
+    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body?.password === "string" ? body.password : "";
+    const confirmPassword = typeof body?.confirmPassword === "string" ? body.confirmPassword : "";
 
-    if (!firstName || !lastName || !email || !password) {
+    if (!firstName || !lastName || !email || !password || !confirmPassword) {
       return NextResponse.json({ message: "All required fields must be filled" }, { status: 400 });
     }
 
-    if (typeof email !== "string" || !EMAIL_RE.test(email.trim())) {
+    if (firstName.length > NAME_MAX_LENGTH || lastName.length > NAME_MAX_LENGTH) {
+      return NextResponse.json({ message: "First and last name must be 80 characters or fewer" }, { status: 400 });
+    }
+
+    if (!EMAIL_RE.test(email)) {
       return NextResponse.json({ message: "A valid email address is required" }, { status: 400 });
     }
 
-    if (typeof password !== "string" || password.length < 8) {
+    if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
       return NextResponse.json(
-        { message: "Password must be at least 8 characters long" },
+        { message: `Password must be between ${PASSWORD_MIN_LENGTH} and ${PASSWORD_MAX_LENGTH} characters` },
+        { status: 400 }
+      );
+    }
+
+    if (!isStrongPassword(password)) {
+      return NextResponse.json(
+        { message: "Password must include uppercase, lowercase, number, and special characters" },
         { status: 400 }
       );
     }
@@ -54,66 +106,118 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Passwords do not match" }, { status: 400 });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-
-    const existingUser = await db.user.findFirst({
-      where: { email: cleanEmail, deletedAt: null },
+    const emailRateLimit = checkRateLimit(`admin-register-email:${email}`, {
+      limit: 3,
+      windowMs: 60 * 1000,
     });
-    if (existingUser) {
+    if (!emailRateLimit.success) {
       return NextResponse.json(
-        { message: "An account with this email already exists" },
-        { status: 400 }
+        { message: "Too many registration attempts for this email. Please try again in 1 minute." },
+        { status: 429, headers: { "Retry-After": "60" } }
       );
     }
 
+    const actor = await getAuthenticatedAdminUser();
     const passwordHash = await hashPassword(password);
 
-    const created = await withDbRetry(() =>
+    const result = await withDbRetry(() =>
       db.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(947321654::bigint)`;
+
+        const existingAdmin = await tx.userRole.findFirst({
+          where: { role: { name: "ADMIN" } },
+          select: { userId: true },
+        });
+
+        let creatorId: string | null = null;
+        if (actor) {
+          const actorAdmin = await tx.userRole.findFirst({
+            where: {
+              userId: actor.id,
+              role: { name: "ADMIN" },
+              user: { deletedAt: null, status: "ACTIVE" },
+            },
+            select: { userId: true },
+          });
+          if (actorAdmin) creatorId = actorAdmin.userId;
+        }
+
+        if (existingAdmin && !creatorId) {
+          throw {
+            code: "ADMIN_AUTH_REQUIRED",
+            message: "An existing administrator must be signed in to create another administrator account.",
+            status: 403,
+          };
+        }
+
+        const existingUser = await tx.user.findUnique({ where: { email } });
+        if (existingUser) {
+          throw {
+            code: "EMAIL_EXISTS",
+            message: "An account with this email already exists",
+            status: 400,
+          };
+        }
+
+        const role = await ensureRole(tx, "ADMIN");
         const user = await tx.user.create({
           data: {
-            email: cleanEmail,
+            email,
             passwordHash,
             firstName,
             lastName,
-            status: "PENDING",
+            status: "ACTIVE",
             emailVerified: false,
             emailVerificationStatus: "UNVERIFIED",
+            userRoles: {
+              create: { roleId: role.id },
+            },
           },
-        });
-
-        // NO role is ever assigned at registration time — an existing admin must
-        // grant the ADMIN role through the approval queue.
-        await tx.adminApprovalRequest.create({
-          data: { userId: user.id },
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            status: true,
+            emailVerified: true,
+            emailVerificationStatus: true,
+          },
         });
 
         await tx.auditLog.create({
           data: {
-            actorId: user.id,
-            action: "ADMIN_ACCESS_REQUESTED",
+            actorId: creatorId || user.id,
+            action: creatorId ? "ADMIN_CREATE_ADMIN" : "ADMIN_BOOTSTRAP",
             targetResource: `User:${user.id}`,
             metadata: {
               firstName,
               lastName,
-              email: cleanEmail,
+              email,
               ipAddress,
+              bootstrap: !creatorId,
             },
           },
         });
 
-        return user;
+        return { user, bootstrap: !creatorId };
       })
     );
 
-    console.log(`[admin-auth] Admin access requested: ${cleanEmail} (user ${created.id})`);
-
     return NextResponse.json({
       success: true,
-      message:
-        "Your request for administrator access was submitted and is now pending review by an existing administrator.",
+      data: { user: result.user },
+      message: result.bootstrap
+        ? "Administrator account created. You can sign in now."
+        : "Administrator account created. The new administrator can sign in immediately.",
     });
   } catch (error: any) {
+    if (error?.code === "ADMIN_AUTH_REQUIRED") {
+      return NextResponse.json({ message: error.message }, { status: 403 });
+    }
+    if (error?.code === "EMAIL_EXISTS" || error?.code === "P2002") {
+      return NextResponse.json({ message: "An account with this email already exists" }, { status: 400 });
+    }
+
     console.error("Admin registration API error:", error);
     if (
       error?.code === "P1000" ||

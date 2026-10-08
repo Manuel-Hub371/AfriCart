@@ -2,8 +2,8 @@
 //
 // Talks ONLY to the admin-scoped API surface (/api/admin/auth/*). This is
 // intentionally separate from the customer authService (/api/auth/*): admin
-// login requires the ADMIN role server-side and admin registration produces a
-// request that must be approved by an existing administrator.
+// login requires the ADMIN role server-side and admin registration assigns the
+// role on the backend without a second approval step.
 
 import { apiFetch, parseApiResponse, ApiError, describeBadApiResponse } from "@/lib/api/client";
 
@@ -54,9 +54,12 @@ export const adminAuthService = {
     return data.data.user;
   },
 
-  /**
-   * Submit an administrator access request (pending approval, no role granted).
-   */
+  async getRegistrationMode(): Promise<{ bootstrapAvailable: boolean }> {
+    const data = await request<{ bootstrapAvailable: boolean }>("/api/admin/auth/register");
+    return { bootstrapAvailable: Boolean(data.data?.bootstrapAvailable) };
+  },
+
+
   async register(input: {
     firstName: string;
     lastName: string;
@@ -65,7 +68,7 @@ export const adminAuthService = {
     confirmPassword: string;
   }): Promise<{ message: string }> {
     const data = await request<undefined>("/api/admin/auth/register", input);
-    return { message: data.message || "Request submitted." };
+    return { message: data.message || "Administrator account created." };
   },
 
   /**
@@ -83,7 +86,7 @@ export const adminAuthService = {
    * Administrator logout (revokes the server session and clears cookies).
    */
   async logout(): Promise<void> {
-    await request("/api/admin/auth/logout");
+    await request("/api/admin/auth/logout", {});
   },
 
   /**

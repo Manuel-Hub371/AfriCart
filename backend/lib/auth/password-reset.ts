@@ -62,14 +62,22 @@ export async function consumePasswordResetToken(args: {
 
   try {
     await db.$transaction(async (tx) => {
+      const consumed = await tx.passwordResetToken.updateMany({
+        where: {
+          id: resetRecord!.id,
+          usedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+        data: { usedAt: new Date() },
+      });
+
+      if (consumed.count !== 1) {
+        throw { code: "RESET_TOKEN_UNAVAILABLE" };
+      }
+
       await tx.user.update({
         where: { id: resetRecord!.userId },
         data: { passwordHash: newPasswordHash },
-      });
-
-      await tx.passwordResetToken.update({
-        where: { id: resetRecord!.id },
-        data: { usedAt: new Date() },
       });
 
       await tx.auditLog.create({
@@ -81,7 +89,10 @@ export async function consumePasswordResetToken(args: {
         },
       });
     });
-  } catch (err) {
+  } catch (err: any) {
+    if (err?.code === "RESET_TOKEN_UNAVAILABLE") {
+      return { ok: false, reason: "INVALID", message: "Invalid or expired password reset token" };
+    }
     console.error("Password reset — transaction failed:", err);
     return {
       ok: false,

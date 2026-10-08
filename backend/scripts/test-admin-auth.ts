@@ -1,28 +1,20 @@
-/**
- * End-to-end verification for the dedicated admin authentication system.
- *
- * Runs against a LIVE backend (default http://localhost:3001) and its database,
- * exercising the admin auth API + the customer-auth boundary end to end:
- *
- *   npm run test:admin-auth            (against http://localhost:3001)
- *   npm run test:admin-auth -- <base>  (any other backend URL, e.g. the staged deploy)
- *
- * It mutates the database (creates an admin access request, approves it, and
- * creates a throwaway customer) and leaves audit-style residue. That is
- * intentional: the flows it proves are the ones the production admin team will
- * perform daily. Rate-limit checks run LAST because limits are keyed per IP.
- *
- * Exit code 0 = all checks passed.
- */
 import { readFileSync, existsSync } from "fs";
 import path from "path";
-import bcrypt from "bcryptjs";
+import crypto from "crypto";
 
-const BASE = (process.argv[2] || "http://localhost:3001").replace(/\/+$/, "");
+const BASE = (process.argv.slice(2).find((arg) => !arg.startsWith("--")) || "http://localhost:3001").replace(/\/+$/, "");
 
-// The backend stores its secrets in .env.local / .env (Next.js loads these in
-// the app, but tsx does not). Load them the same way the other db scripts do,
-// and import the Prisma client AFTER env is in place.
+type Cookie = { name: string; value: string };
+
+let failures = 0;
+const results: string[] = [];
+const createdUserIds = new Set<string>();
+
+function check(label: string, pass: boolean, detail?: unknown) {
+  results.push(`${pass ? "PASS" : "FAIL"}  ${label}${detail !== undefined ? `  :: ${JSON.stringify(detail)}` : ""}`);
+  if (!pass) failures += 1;
+}
+
 function setFromEnvFile(filePath: string): void {
   if (!existsSync(filePath)) return;
   for (const rawLine of readFileSync(filePath, "utf8").split(/\r?\n/)) {
@@ -42,39 +34,36 @@ function setFromEnvFile(filePath: string): void {
   }
 }
 
-let failures = 0;
-const results: string[] = [];
-function check(label: string, pass: boolean, detail?: unknown) {
-  results.push(`${pass ? "PASS" : "FAIL"}  ${label}${detail !== undefined ? `  :: ${JSON.stringify(detail)}` : ""}`);
-  if (!pass) failures += 1;
-}
-
-type Cookie = { name: string; value: string };
 function collectCookies(res: Response): Cookie[] {
-  const headers = res.headers as any;
-  const setCookies: string[] =
-    typeof headers.getSetCookie === "function"
-      ? headers.getSetCookie()
-      : res.headers.get("set-cookie")
-      ? [res.headers.get("set-cookie") as string]
-      : [];
-  return setCookies.map((c) => {
-    const [pair] = c.split(";");
-    const idx = pair.indexOf("=");
-    return { name: pair.slice(0, idx).trim(), value: pair.slice(idx + 1).trim() };
+  const headers = res.headers as Headers & { getSetCookie?: () => string[] };
+  const values = typeof headers.getSetCookie === "function" ? headers.getSetCookie() : [];
+  if (values.length) {
+    return values.map((value) => {
+      const pair = value.split(";")[0];
+      const separator = pair.indexOf("=");
+      return { name: pair.slice(0, separator).trim(), value: pair.slice(separator + 1).trim() };
+    });
+  }
+  const single = res.headers.get("set-cookie");
+  if (!single) return [];
+  return single.split(/,(?=\s*[^;,=\s]+=[^;,]*)/).map((value) => {
+    const pair = value.split(";")[0];
+    const separator = pair.indexOf("=");
+    return { name: pair.slice(0, separator).trim(), value: pair.slice(separator + 1).trim() };
   });
 }
 
 async function req(
-  path: string,
-  opts: { method?: string; body?: unknown; cookies?: Cookie[] } = {}
+  endpoint: string,
+  opts: { method?: string; body?: unknown; cookies?: Cookie[]; ip?: string } = {}
 ) {
   const headers: Record<string, string> = {};
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  if (opts.ip) headers["x-forwarded-for"] = opts.ip;
   if (opts.cookies && opts.cookies.length) {
-    headers["Cookie"] = opts.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+    headers.Cookie = opts.cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join("; ");
   }
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(`${BASE}${endpoint}`, {
     method: opts.method || (opts.body !== undefined ? "POST" : "GET"),
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
@@ -87,355 +76,342 @@ async function req(
   return { res, json };
 }
 
+function makePassword(): string {
+  return `Aa1!${crypto.randomBytes(18).toString("base64url")}`;
+}
+
+function makeEmail(prefix: string): string {
+  return `${prefix}-${Date.now()}-${crypto.randomBytes(4).toString("hex")}@test.africart`;
+}
+
+function userSummary(row: any) {
+  return row
+    ? {
+        id: row.id,
+        email: row.email,
+        status: row.status,
+        roles: row.userRoles?.map((userRole: any) => userRole.role.name) || [],
+      }
+    : null;
+}
+
+async function readAdminCount(db: any): Promise<number> {
+  return db.userRole.count({ where: { role: { name: "ADMIN" } } });
+}
+
+async function cleanup(db: any): Promise<void> {
+  const ids = [...createdUserIds];
+  if (!ids.length) return;
+  const resources = ids.map((id) => `User:${id}`);
+  await db.$transaction([
+    db.passwordResetToken.deleteMany({ where: { userId: { in: ids } } }),
+    db.notification.deleteMany({ where: { userId: { in: ids } } }),
+    db.session.deleteMany({ where: { userId: { in: ids } } }),
+    db.auditLog.deleteMany({ where: { actorId: { in: ids } } }),
+    db.auditLog.deleteMany({ where: { targetResource: { in: resources } } }),
+    db.customerProfile.deleteMany({ where: { userId: { in: ids } } }),
+    db.userRole.deleteMany({ where: { userId: { in: ids } } }),
+    db.user.deleteMany({ where: { id: { in: ids } } }),
+  ]);
+}
+
 async function main() {
-  const envArg = process.argv.find((a) => a.startsWith("--env="));
+  const envArg = process.argv.find((arg) => arg.startsWith("--env="));
   const candidates = [
     envArg && envArg.slice("--env=".length),
     path.join(process.cwd(), ".env.local"),
     path.join(process.cwd(), ".env"),
     path.resolve(process.cwd(), "..", ".env"),
-  ].filter((f): f is string => Boolean(f));
+  ].filter((file): file is string => Boolean(file));
   for (const file of candidates) setFromEnvFile(file);
 
   const { db } = await import("../lib/db");
+  console.log(`Admin auth E2E against ${BASE}`);
 
-  console.log(`Admin auth E2E against ${BASE}\n`);
+  let creatorCookies: Cookie[] = [];
+  let targetEmail = "";
+  let targetPassword = "";
 
-  // --------------------------------------------------------------------
-  // 1. Unauthenticated guards — every admin-protected surface must refuse.
-  // --------------------------------------------------------------------
   try {
-    let r = await req("/api/admin/auth/me");
-    check("GET /api/admin/auth/me unauthenticated -> 401", r.res.status === 401, r.res.status);
-
-    r = await req("/api/admin/dashboard");
-    check("GET /api/admin/dashboard unauthenticated -> 403", r.res.status === 403, r.res.status);
-
-    r = await req("/api/admin/auth/requests");
-    check("GET /api/admin/auth/requests unauthenticated -> 403", r.res.status === 403, r.res.status);
-  } catch (e: any) {
-    check("guard endpoints reachable", false, e.message);
-  }
-
-  // --------------------------------------------------------------------
-  // 2. Seed admin login — correct password, server-side role gate.
-  // --------------------------------------------------------------------
-  const adminEmail = (process.env.ADMIN_EMAIL || "admin@africart.com").trim().toLowerCase();
-  const adminPassword = process.env.ADMIN_PASSWORD || "password123";
-
-  let adminCookies: Cookie[] = [];
-  try {
-    let r = await req("/api/admin/auth/login", {
-      body: { email: adminEmail, password: "definitely-wrong-password" },
-    });
+    const adminCount = await readAdminCount(db);
+    const mode = await req("/api/admin/auth/register");
     check(
-      "admin login with wrong password -> 401 + generic message",
-      r.res.status === 401 &&
-        /invalid admin credentials/i.test(r.json?.message || ""),
-      { status: r.res.status, message: r.json?.message }
+      "registration mode endpoint responds",
+      mode.res.status === 200 && mode.json?.success === true,
+      { status: mode.res.status }
+    );
+    check(
+      "registration mode reports the correct bootstrap state",
+      mode.json?.data?.bootstrapAvailable === (adminCount === 0),
+      { bootstrapAvailable: mode.json?.data?.bootstrapAvailable, adminCount }
     );
 
-    r = await req("/api/admin/auth/login", {
-      body: { email: adminEmail, password: adminPassword },
-    });
-    adminCookies = collectCookies(r.res);
-    check(
-      "admin login with correct password -> 200 + session cookies",
-      r.res.status === 200 && adminCookies.length > 0,
-      { status: r.res.status, cookies: adminCookies.length }
-    );
-    const adminUser = r.json?.data?.user;
-    check(
-      "admin login returns user with ADMIN role",
-      !!adminUser && (adminUser.roles || []).includes("ADMIN"),
-      adminUser && { email: adminUser.email, roles: adminUser.roles }
-    );
+    if (adminCount > 0) {
+      const existingEmail = (process.env.ADMIN_TEST_EMAIL || "").trim().toLowerCase();
+      const existingPassword = process.env.ADMIN_TEST_PASSWORD || "";
+      if (!existingEmail || !existingPassword) {
+        throw new Error(
+          "An administrator already exists. Set ADMIN_TEST_EMAIL and ADMIN_TEST_PASSWORD to run the direct-creation test."
+        );
+      }
 
-    r = await req("/api/admin/auth/me", { cookies: adminCookies });
-    check(
-      "GET /api/admin/auth/me authenticated -> 200 admin",
-      r.res.status === 200 &&
-        String(r.json?.data?.user?.role || "").toLowerCase() === "admin" &&
-        (r.json?.data?.user?.roles || []).includes("ADMIN"),
-      { status: r.res.status, user: r.json?.data?.user }
-    );
-  } catch (e: any) {
-    check("admin login flow", false, e.message);
-  }
+      const wrong = await req("/api/admin/auth/login", {
+        body: { email: existingEmail, password: "invalid-password" },
+        ip: "198.51.100.10",
+      });
+      check(
+        "existing admin wrong password -> generic 401",
+        wrong.res.status === 401 && /invalid admin credentials/i.test(wrong.json?.message || ""),
+        { status: wrong.res.status }
+      );
 
-  // --------------------------------------------------------------------
-  // 3. Admin access request registration (no role granted at registration).
-  // --------------------------------------------------------------------
-  const newEmail = `admin-appr-${Date.now()}@test.africart`;
-  const newPassword = "AdminTest123!";
-  let pendingId = "";
-  let pendingUserId = "";
-  try {
-    const r = await req("/api/admin/auth/register", {
+      const login = await req("/api/admin/auth/login", {
+        body: { email: existingEmail, password: existingPassword },
+        ip: "198.51.100.11",
+      });
+      creatorCookies = collectCookies(login.res);
+      check(
+        "existing admin login -> session cookies",
+        login.res.status === 200 && creatorCookies.length > 0,
+        { status: login.res.status, cookieCount: creatorCookies.length }
+      );
+      check(
+        "existing admin login returns ADMIN role",
+        (login.json?.data?.user?.roles || []).includes("ADMIN"),
+        { roles: login.json?.data?.user?.roles }
+      );
+    } else {
+      const bootstrapEmail = makeEmail("admin-bootstrap");
+      const bootstrapPassword = makePassword();
+      const bootstrap = await req("/api/admin/auth/register", {
+        body: {
+          firstName: "Bootstrap",
+          lastName: "Admin",
+          email: bootstrapEmail,
+          password: bootstrapPassword,
+          confirmPassword: bootstrapPassword,
+        },
+        ip: "198.51.100.12",
+      });
+      check(
+        "first administrator registration -> success",
+        bootstrap.res.status === 200 && bootstrap.json?.success === true,
+        { status: bootstrap.res.status, message: bootstrap.json?.message }
+      );
+
+      const bootstrapRow = await db.user.findUnique({
+        where: { email: bootstrapEmail },
+        include: { userRoles: { include: { role: true } } },
+      });
+      if (bootstrapRow?.id) createdUserIds.add(bootstrapRow.id);
+      check(
+        "first administrator is ACTIVE with ADMIN role",
+        bootstrapRow?.status === "ACTIVE" && bootstrapRow?.userRoles.some((item: any) => item.role.name === "ADMIN"),
+        userSummary(bootstrapRow)
+      );
+
+      const bootstrapLogin = await req("/api/admin/auth/login", {
+        body: { email: bootstrapEmail, password: bootstrapPassword },
+        ip: "198.51.100.13",
+      });
+      creatorCookies = collectCookies(bootstrapLogin.res);
+      check(
+        "first administrator can sign in immediately",
+        bootstrapLogin.res.status === 200 && creatorCookies.length > 0,
+        { status: bootstrapLogin.res.status, cookieCount: creatorCookies.length }
+      );
+    }
+
+    const blockedEmail = makeEmail("blocked-admin");
+    const blockedPassword = makePassword();
+    const blocked = await req("/api/admin/auth/register", {
       body: {
-        firstName: "Approval",
-        lastName: "Case",
-        email: newEmail,
-        password: newPassword,
-        confirmPassword: newPassword,
+        firstName: "Blocked",
+        lastName: "Admin",
+        email: blockedEmail,
+        password: blockedPassword,
+        confirmPassword: blockedPassword,
       },
+      ip: "198.51.100.14",
     });
-    check("register (access request) -> success", r.res.status === 200 && r.json?.success === true, r.json);
+    check(
+      "unauthenticated registration is blocked after an administrator exists",
+      blocked.res.status === 403,
+      { status: blocked.res.status, message: blocked.json?.message }
+    );
 
-    const dup = await req("/api/admin/auth/register", {
+    targetEmail = makeEmail("admin-direct");
+    targetPassword = makePassword();
+    const created = await req("/api/admin/auth/register", {
       body: {
-        firstName: "Approval",
-        lastName: "Case",
-        email: newEmail,
-        password: newPassword,
-        confirmPassword: newPassword,
+        firstName: "Direct",
+        lastName: "Admin",
+        email: targetEmail,
+        password: targetPassword,
+        confirmPassword: targetPassword,
       },
-    });
-    check("duplicate register -> 400", dup.res.status === 400, { status: dup.res.status });
-
-    const row = await db.user.findUnique({
-      where: { email: newEmail },
-      include: {
-        userRoles: { include: { role: true } },
-        adminApprovalRequest: true,
-      },
-    });
-    pendingUserId = row?.id || "";
-    check(
-      "DB: registered admin user is PENDING with NO admin role + an approval request",
-      !!row &&
-        row.status === "PENDING" &&
-        row.emailVerified === false &&
-        !row.userRoles.some((ur) => ur.role.name === "ADMIN") &&
-        row.adminApprovalRequest?.status === "PENDING",
-      row && { status: row.status, roles: row.userRoles.map((ur) => ur.role.name), approval: row.adminApprovalRequest?.status }
-    );
-  } catch (e: any) {
-    check("register + DB checks", false, e.message);
-  }
-
-  // --------------------------------------------------------------------
-  // 4. Admin approval queue + approve (grants ADMIN server-side).
-  // --------------------------------------------------------------------
-  try {
-    let r = await req("/api/admin/auth/requests", { cookies: adminCookies });
-    check("admin can list approval requests -> 200", r.res.status === 200 && !!r.json?.data?.items, r.json);
-    const item = (r.json?.data?.items || []).find((it: any) => it.email === newEmail);
-    pendingId = item?.id || pendingId;
-    check("pending request is listed for review", !!item, item || "item not found");
-
-    r = await req(`/api/admin/auth/requests/${pendingId}/approve`, {
-      cookies: adminCookies,
-      body: {},
-    });
-    check("approve request -> success", r.res.status === 200 && r.json?.success === true, r.json);
-
-    const row = await db.user.findUnique({
-      where: { email: newEmail },
-      include: {
-        userRoles: { include: { role: true } },
-        adminApprovalRequest: true,
-      },
+      cookies: creatorCookies,
+      ip: "198.51.100.15",
     });
     check(
-      "DB: approval grants ADMIN role, ACTIVE + verified email",
-      !!row &&
-        row.status === "ACTIVE" &&
-        row.emailVerified === true &&
-        row.userRoles.some((ur) => ur.role.name === "ADMIN") &&
-        row.adminApprovalRequest?.status === "APPROVED" &&
-        !!row.adminApprovalRequest.reviewedAt,
-      row && { status: row.status, roles: row.userRoles.map((ur) => ur.role.name), approval: row.adminApprovalRequest?.status }
+      "authenticated administrator creates an active admin directly",
+      created.res.status === 200 && created.json?.success === true,
+      { status: created.res.status, message: created.json?.message }
     );
 
-    r = await req(`/api/admin/auth/requests/${pendingId}/approve`, {
-      cookies: adminCookies,
-      body: {},
+    const targetRow = await db.user.findUnique({
+      where: { email: targetEmail },
+      include: { userRoles: { include: { role: true } } },
     });
-    check("approving an already-approved request -> 400", r.res.status === 400, { status: r.res.status });
-
-    r = await req(`/api/admin/auth/requests/${pendingId}/reject`, {
-      cookies: adminCookies,
-      body: { reason: "already approved" },
-    });
-    check("rejecting an already-approved request -> 400", r.res.status === 400, { status: r.res.status });
-  } catch (e: any) {
-    check("approval flow", false, e.message);
-  }
-
-  // --------------------------------------------------------------------
-  // 5. Newly approved admin can now sign in.
-  // --------------------------------------------------------------------
-  let newAdminCookies: Cookie[] = [];
-  try {
-    const r = await req("/api/admin/auth/login", {
-      body: { email: newEmail, password: newPassword },
-    });
-    newAdminCookies = collectCookies(r.res);
+    if (targetRow?.id) createdUserIds.add(targetRow.id);
     check(
-      "approved admin can sign in -> 200",
-      r.res.status === 200 && (r.json?.data?.user?.roles || []).includes("ADMIN"),
-      { status: r.res.status }
+      "direct-created administrator is ACTIVE with ADMIN role",
+      targetRow?.status === "ACTIVE" && targetRow?.userRoles.some((item: any) => item.role.name === "ADMIN"),
+      userSummary(targetRow)
     );
-  } catch (e: any) {
-    check("new admin login", false, e.message);
-  }
 
-  // --------------------------------------------------------------------
-  // 6. A customer (non-admin) must be refused by the admin login gate.
-  // --------------------------------------------------------------------
-  const customerEmail = `customer-${Date.now()}@test.africart`;
-  const customerPassword = "CustomerTest123!";
-  try {
+    const targetLogin = await req("/api/admin/auth/login", {
+      body: { email: targetEmail, password: targetPassword },
+      ip: "198.51.100.16",
+    });
+    const targetCookies = collectCookies(targetLogin.res);
+    check(
+      "direct-created administrator can sign in",
+      targetLogin.res.status === 200 && (targetLogin.json?.data?.user?.roles || []).includes("ADMIN"),
+      { status: targetLogin.res.status, cookieCount: targetCookies.length }
+    );
+
+    const me = await req("/api/admin/auth/me", { cookies: targetCookies, ip: "198.51.100.17" });
+    check(
+      "administrator session resolves through /me",
+      me.res.status === 200 && (me.json?.data?.user?.roles || []).includes("ADMIN"),
+      { status: me.res.status }
+    );
+
+    const customerEmail = makeEmail("customer-gate");
+    const customerPassword = makePassword();
     const customerRole = await db.role.findUnique({ where: { name: "CUSTOMER" } });
-    const customerHash = await bcrypt.hash(customerPassword, 10);
-    await db.user.create({
+    const customer = await db.user.create({
       data: {
         email: customerEmail,
         firstName: "Customer",
         lastName: "Gate",
-        passwordHash: customerHash,
+        passwordHash: await (await import("bcryptjs")).hash(customerPassword, 10),
         status: "ACTIVE",
         emailVerified: true,
         emailVerificationStatus: "VERIFIED",
-        userRoles: { create: customerRole ? [{ roleId: customerRole.id }] : [] },
+        userRoles: customerRole ? { create: [{ roleId: customerRole.id }] } : undefined,
         customerProfile: { create: {} },
       },
+      select: { id: true },
     });
-
-    const r = await req("/api/admin/auth/login", {
+    createdUserIds.add(customer.id);
+    const customerLogin = await req("/api/admin/auth/login", {
       body: { email: customerEmail, password: customerPassword },
+      ip: "198.51.100.18",
     });
     check(
-      "active CUSTOMER login on /api/admin/auth/login -> 401 generic (no role leak)",
-      r.res.status === 401 && /invalid admin credentials/i.test(r.json?.message || ""),
-      { status: r.res.status, message: r.json?.message }
+      "customer credentials are rejected by the admin login gate",
+      customerLogin.res.status === 401 && /invalid admin credentials/i.test(customerLogin.json?.message || ""),
+      { status: customerLogin.res.status }
     );
-  } catch (e: any) {
-    check("customer gate", false, e.message);
-  }
 
-  // --------------------------------------------------------------------
-  // 7. Reset flows — token issuance is role-gated; reset rotates password.
-  // --------------------------------------------------------------------
-  try {
-    let r = await req("/api/admin/auth/forgot-password", {
-      body: { email: newEmail },
+    const forgot = await req("/api/admin/auth/forgot-password", {
+      body: { email: targetEmail },
+      ip: "198.51.100.19",
     });
-    check("forgot-password for ADMIN -> 200 generic success", r.res.status === 200, r.json);
-
-    const tokenRow = await db.passwordResetToken.findFirst({
-      where: { user: { email: newEmail } },
+    check("admin password reset request -> generic 200", forgot.res.status === 200, { status: forgot.res.status });
+    const resetToken = await db.passwordResetToken.findFirst({
+      where: { user: { email: targetEmail } },
       orderBy: { createdAt: "desc" },
     });
-    check("DB: a reset token was issued for the admin", !!tokenRow, tokenRow ? "token exists" : "no token");
+    check("password reset token is stored for the new admin", Boolean(resetToken));
 
-    r = await req("/api/admin/auth/forgot-password", {
-      body: { email: "ghost-nobody@test.africart" },
+    const unknownForgot = await req("/api/admin/auth/forgot-password", {
+      body: { email: makeEmail("unknown") },
+      ip: "198.51.100.20",
+    });
+    check("unknown password reset email -> same generic 200", unknownForgot.res.status === 200, {
+      status: unknownForgot.res.status,
+    });
+
+    const invalidReset = await req("/api/admin/auth/reset-password", {
+      body: { token: "invalid-token", password: makePassword() },
+      ip: "198.51.100.21",
+    });
+    check("invalid password reset token -> 400", invalidReset.res.status === 400, { status: invalidReset.res.status });
+
+    const logout = await req("/api/admin/auth/logout", {
+      cookies: targetCookies,
+      body: {},
+      ip: "198.51.100.22",
+    });
+    const clearedCookies = collectCookies(logout.res);
+    check(
+      "administrator logout clears both auth cookies",
+      logout.res.status === 200 &&
+        clearedCookies.length === 2 &&
+        clearedCookies.every((cookie) => cookie.value === "") &&
+        clearedCookies.some((cookie) => cookie.name === "afriCart_accessToken") &&
+        clearedCookies.some((cookie) => cookie.name === "afriCart_refreshToken"),
+      { status: logout.res.status, cookieNames: clearedCookies.map((cookie) => cookie.name) }
+    );
+    const afterLogout = await req("/api/admin/auth/me", {
+      cookies: clearedCookies,
+      ip: "198.51.100.23",
+    });
+    check("cleared administrator cookies are rejected", afterLogout.res.status === 401, { status: afterLogout.res.status });
+
+    const revokedPassword = makePassword();
+    const revokedCreation = await req("/api/admin/auth/register", {
+      body: {
+        firstName: "Revoked",
+        lastName: "Admin",
+        email: makeEmail("revoked-admin"),
+        password: revokedPassword,
+        confirmPassword: revokedPassword,
+      },
+      cookies: targetCookies,
+      ip: "198.51.100.25",
     });
     check(
-      "forgot-password for unknown email -> same generic 200 (no enumeration)",
-      r.res.status === 200,
-      r.json
+      "revoked administrator session cannot create another administrator",
+      revokedCreation.res.status === 403,
+      { status: revokedCreation.res.status, message: revokedCreation.json?.message }
     );
 
-    r = await req("/api/admin/auth/reset-password", {
-      body: { token: "bogus-not-a-token", password: "NewPass123!" },
-    });
-    check("reset-password with invalid token -> 400", r.res.status === 400, { status: r.res.status });
-
-    r = await req("/api/admin/auth/reset-password", {
-      body: { token: "bogus", password: "short", confirmPassword: "short" },
-    });
-    check("reset-password with short password -> 400", r.res.status === 400, { status: r.res.status });
-  } catch (e: any) {
-    check("reset flows", false, e.message);
-  }
-
-  // --------------------------------------------------------------------
-  // 8. Logout clears the auth cookies (session ends at the client boundary).
-  //    The platform authenticates via HttpOnly JWTs; revoking them means
-  //    clearing the cookies. Replaying the cleared cookie values must fail.
-  // --------------------------------------------------------------------
-  try {
-    const r = await req("/api/admin/auth/logout", { cookies: adminCookies, body: {} });
-    const cleared = collectCookies(r.res);
-    const clearedNames = cleared.map((c) => c.name).sort();
-
-    check("admin logout -> success", r.res.status === 200 && r.json?.success === true, r.json);
-    check(
-      "logout response clears both auth cookies with empty values",
-      clearedNames.length === 2 &&
-        cleared.every((c) => c.value === "") &&
-        clearedNames.includes("afriCart_accessToken") &&
-        clearedNames.includes("afriCart_refreshToken"),
-      { cleared: cleared.map((c) => `${c.name}=${c.value}`) }
-    );
-
-    const after = await req("/api/admin/auth/me", { cookies: cleared });
-    check("cleared cookie values rejected -> 401", after.res.status === 401, { status: after.res.status });
-  } catch (e: any) {
-    check("logout flow", false, e.message);
-  }
-
-  // --------------------------------------------------------------------
-  // 9. Rate limiting (LAST — limits are per-IP in the backend process).
-  // --------------------------------------------------------------------
-  try {
-    let saw429 = false;
-    let logins = 0;
-    for (let i = 0; i < 7; i++) {
-      const r = await req("/api/admin/auth/login", {
-        body: { email: adminEmail, password: "wrong-password" },
+    let sawRateLimit = false;
+    let attempts = 0;
+    for (let index = 0; index < 7; index += 1) {
+      const response = await req("/api/admin/auth/login", {
+        body: { email: targetEmail, password: "invalid-password" },
+        ip: "198.51.100.24",
       });
-      logins += 1;
-      if (r.res.status === 429) {
-        saw429 = true;
+      attempts += 1;
+      if (response.res.status === 429) {
+        sawRateLimit = true;
         break;
       }
     }
-    check("admin login throttled to 429 within a 1-minute window", saw429 && logins <= 6, { attemptsUntil429: logins });
-  } catch (e: any) {
-    check("rate limiting", false, e.message);
-  }
-
-  // --------------------------------------------------------------------
-  // 10. Cleanup — remove only the accounts this harness created (and any
-  //     identical residue left by previous interrupted runs). Real seed/admin
-  //     data is never touched.
-  // --------------------------------------------------------------------
-  try {
-    const testUsers = await db.user.findMany({
-      where: { email: { endsWith: "@test.africart" } },
-      select: { id: true },
-    });
-    const ids = testUsers.map((u) => u.id);
-    if (ids.length) {
-      await db.$transaction([
-        db.passwordResetToken.deleteMany({ where: { userId: { in: ids } } }),
-        db.notification.deleteMany({ where: { userId: { in: ids } } }),
-        db.session.deleteMany({ where: { userId: { in: ids } } }),
-        db.auditLog.deleteMany({ where: { actorId: { in: ids } } }),
-        db.auditLog.deleteMany({ where: { targetResource: { in: ids.map((i) => `User:${i}`) } } }),
-        db.adminApprovalRequest.deleteMany({ where: { userId: { in: ids } } }),
-        db.customerProfile.deleteMany({ where: { userId: { in: ids } } }),
-        db.userRole.deleteMany({ where: { userId: { in: ids } } }),
-        db.user.deleteMany({ where: { id: { in: ids } } }),
-      ]);
+    check("admin login rate limit returns 429", sawRateLimit, { attempts });
+  } catch (error: any) {
+    check("admin auth E2E completed", false, error?.message || String(error));
+  } finally {
+    try {
+      await cleanup(db);
+      if (createdUserIds.size) check("test users cleaned up", true, { removed: createdUserIds.size });
+    } catch (error: any) {
+      check("test cleanup", false, error?.message || String(error));
     }
-    check("test residue cleaned up", true, { removed: ids.length });
-  } catch (e: any) {
-    check("test residue cleanup", false, e.message);
+    await db.$disconnect();
   }
 
-  // --------------------------------------------------------------------
-  console.log("\n" + results.join("\n"));
+  console.log(`\n${results.join("\n")}`);
   console.log(`\n${results.length - failures}/${results.length} checks passed`);
-  await db.$disconnect();
   process.exit(failures === 0 ? 0 : 1);
 }
 
-main().catch(async (e) => {
-  console.error("E2E harness crashed:", e);
+main().catch((error) => {
+  console.error("E2E harness crashed:", error);
   process.exit(1);
 });

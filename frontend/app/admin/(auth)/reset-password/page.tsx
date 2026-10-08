@@ -29,8 +29,12 @@ function AdminResetPasswordContent() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters long.");
+    if (password.length < 12 || password.length > 128) {
+      setError("Password must be between 12 and 128 characters.");
+      return;
+    }
+    if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      setError("Password must include uppercase, lowercase, number, and special characters.");
       return;
     }
     if (password !== confirmPassword) {
@@ -111,12 +115,13 @@ function AdminResetPasswordContent() {
                 <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-500" />
                 <Input
                   type={showPassword ? "text" : "password"}
-                  placeholder="At least 8 characters"
+                  placeholder="12+ characters with upper, lower, number, and symbol"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="pl-10 pr-10 h-11 rounded-xl bg-slate-950 border-slate-700 text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   required
-                  minLength={8}
+                  minLength={12}
+                  maxLength={128}
                   disabled={submitting}
                   autoComplete="new-password"
                 />
@@ -144,7 +149,8 @@ function AdminResetPasswordContent() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="pl-10 pr-10 h-11 rounded-xl bg-slate-950 border-slate-700 text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   required
-                  minLength={8}
+                  minLength={12}
+                  maxLength={128}
                   disabled={submitting}
                   autoComplete="new-password"
                 />

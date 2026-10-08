@@ -42,8 +42,8 @@ services:
     # migrate deploy never creates its objects) still gets any missing tables/columns/
     # enums/indexes. Non-destructive; safe to run on every deploy.
     #
-    # db:seed bootstraps the required roles/categories and the admin account. It is
-    # idempotent and never overwrites an existing admin password.
+    # db:seed bootstraps the required roles/categories and optional demo catalog.
+    # It is idempotent and does not create administrator credentials.
     buildCommand: npm install && (npx prisma migrate deploy || (npx prisma migrate resolve --rolled-back 0_init && npx prisma migrate deploy)) && npm run db:reconcile && npm run db:seed && npm run build
     startCommand: npm run start
     healthCheckPath: /api/health

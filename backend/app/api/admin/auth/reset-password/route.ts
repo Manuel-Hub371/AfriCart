@@ -30,8 +30,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Token and password are required" }, { status: 400 });
     }
 
-    if (password.length < 8) {
-      return NextResponse.json({ message: "Password must be at least 8 characters long" }, { status: 400 });
+    if (password.length < 12 || password.length > 128) {
+      return NextResponse.json(
+        { message: "Password must be between 12 and 128 characters" },
+        { status: 400 }
+      );
+    }
+
+    if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      return NextResponse.json(
+        { message: "Password must include uppercase, lowercase, number, and special characters" },
+        { status: 400 }
+      );
     }
 
     if (confirmPassword && password !== confirmPassword) {
