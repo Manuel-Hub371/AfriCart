@@ -660,7 +660,17 @@ export class AdminService {
         where: { deletedAt: null },
         include: {
           userRoles: { include: { role: true } },
-          vendorProfile: { include: { stores: true } },
+          vendorProfile: {
+            include: {
+              stores: {
+                select: {
+                  id: true,
+                  name: true,
+                  _count: { select: { products: true } },
+                },
+              },
+            },
+          },
         },
         orderBy: { createdAt: "desc" },
         skip,
@@ -668,17 +678,23 @@ export class AdminService {
       }),
     ]);
 
-    const items = users.map((u) => ({
-      id: u.id,
-      name: `${u.firstName} ${u.lastName}`,
-      email: u.email,
-      phone: u.phone || null,
-      status: u.status,
-      roles: u.userRoles.map((ur) => ur.role.name),
-      isVendor: !!u.vendorProfile,
-      storeName: u.vendorProfile?.stores?.[0]?.name || null,
-      createdAt: u.createdAt.toISOString(),
-    }));
+    const items = users.map((u) => {
+      const stores = u.vendorProfile?.stores ?? [];
+      const productCount = stores.reduce((sum, s) => sum + (s._count?.products ?? 0), 0);
+      return {
+        id: u.id,
+        name: `${u.firstName} ${u.lastName}`.trim(),
+        email: u.email,
+        phone: u.phone || null,
+        status: u.status,
+        roles: u.userRoles.map((ur) => ur.role.name),
+        isVendor: !!u.vendorProfile,
+        storeCount: stores.length,
+        storeName: stores[0]?.name || null,
+        productCount,
+        createdAt: u.createdAt.toISOString(),
+      };
+    });
 
     return { items, pagination: { total, page, limit, totalPages: Math.ceil(total / limit) } };
   }
@@ -816,6 +832,86 @@ export class AdminService {
       vendorPayoutsTotal,
       activeStoresCount,
       completedOrdersCount: orders.length,
+    };
+  }
+
+  /**
+   * Permanently delete a user and EVERYTHING that belongs to them.
+   *
+   * This is a HARD delete (not a soft delete). The schema cascades from
+   * User -> CustomerProfile / VendorProfile -> Store -> Product -> ..., so
+   * removing the user row also removes:
+   *   - customer profile, orders, addresses, reviews, cart/wishlist, messages
+   *   - vendor profile, store(s), products, policies, campaigns, followers
+   *   - sessions, tokens, notifications, roles, accounts
+   *
+   * Safeguards: an admin cannot delete their own account, nor another ADMIN.
+   */
+  async deleteUser(targetUserId: string, actor: { id: string; email: string }) {
+    const user = await db.user.findFirst({
+      where: { id: targetUserId },
+      include: {
+        userRoles: { include: { role: true } },
+        vendorProfile: {
+          include: {
+            stores: {
+              select: {
+                id: true,
+                name: true,
+                _count: { select: { products: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw { status: 404, message: "User not found" };
+    }
+
+    if (user.id === actor.id) {
+      throw { status: 400, message: "You cannot delete your own account." };
+    }
+
+    const roles = user.userRoles.map((ur) => ur.role.name.toUpperCase());
+    if (roles.includes("ADMIN")) {
+      throw { status: 403, message: "Administrator accounts cannot be deleted from this list." };
+    }
+
+    const stores = user.vendorProfile?.stores ?? [];
+    const deletedProductCount = stores.reduce((sum, s) => sum + (s._count?.products ?? 0), 0);
+
+    await db.$transaction(async (tx) => {
+      // Preserve an audit record of the deletion. The actor (admin) survives, and
+      // targetResource is a plain string, so it stays valid after the user is gone.
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.id,
+          action: "ADMIN_DELETE_USER",
+          targetResource: `User:${user.id}`,
+          metadata: {
+            deletedUserEmail: user.email,
+            deletedUserName: `${user.firstName} ${user.lastName}`.trim(),
+            roles,
+            storeIds: stores.map((s) => s.id),
+            storeNames: stores.map((s) => s.name),
+            deletedProductCount,
+          },
+        },
+      });
+
+      // Hard delete. Database-level ON DELETE CASCADE removes every dependent row
+      // (profile, store, products, orders, sessions, tokens, etc.).
+      await tx.user.delete({ where: { id: user.id } });
+    });
+
+    return {
+      success: true,
+      deletedUserId: user.id,
+      deletedEmail: user.email,
+      deletedStores: stores.length,
+      deletedProducts: deletedProductCount,
     };
   }
 }
