@@ -44,7 +44,7 @@ services:
     #
     # db:seed bootstraps the required roles/categories and optional demo catalog.
     # It is idempotent and does not create administrator credentials.
-    buildCommand: npm install && (npx prisma migrate deploy || (npx prisma migrate resolve --rolled-back 0_init && npx prisma migrate deploy)) && npm run db:reconcile && npm run db:seed && npm run build
+    buildCommand: npm install && (npx prisma migrate deploy || (npx prisma migrate resolve --rolled-back 0_init && npx prisma migrate deploy)) && npm run db:reconcile && npm run db:seed && if [ $CLEAR_DEMO_CATALOG = true ]; then npm run db:clear-dummy -- --apply; fi && npm run build
     startCommand: npm run start
     healthCheckPath: /api/health
     envVars:
@@ -81,6 +81,12 @@ services:
       # also gated by this flag, so restarts/redeploys never re-seed the demo.
       - key: SEED_DEMO_DATA
         value: "false"
+      # TEMP one-time flag: clears the previously seeded demo products/stores from
+      # the live DB during the NEXT build (buildCommand runs db:clear-dummy when
+      # this is true). Set back to "false" right after this deploy — it is opt-in
+      # and permanently harmless because it only runs when explicitly "true".
+      - key: CLEAR_DEMO_CATALOG
+        value: "true"
       # Cloudinary upload account. The REAL cloud name is "dvvapksyx" (the
       # "AfriCart-Website" label in the console is the KEY name, not the cloud
       # name). The API key authenticates but is currently RESTRICTED on
