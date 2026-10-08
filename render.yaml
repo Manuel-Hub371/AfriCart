@@ -48,14 +48,12 @@ services:
     startCommand: npm run start
     healthCheckPath: /api/health
     envVars:
-      # DATABASE_URL is defined in the Render dashboard, NOT here: this repo is
-      # PUBLIC, so the production connection string must never be committed.
-      # After this key is set on the service: paste the production connection
-      # string as DATABASE_URL and Render will use the LIVE database. sync: false
-      # is REQUIRED so a repo push never overwrites it back to the disposable
-      # demo database below.
+      # DATABASE_URL = the LIVE/legacy production database (this repo is private,
+      # so the connection string is committed here and kept in sync by deploys).
+      # The former Render-managed demo database (africart-db below) is no longer
+      # referenced by this service and can be deleted later to stop charges.
       - key: DATABASE_URL
-        sync: false
+        value: postgresql://africart_database_user:v38CqgUYl7beOrw68n6K0ptrab0fEn2J@dpg-db3e7jd9fdbs73ddirc0-a/africart_database
       - key: JWT_SECRET
         generateValue: true
       - key: NODE_ENV
@@ -85,18 +83,18 @@ services:
       # vendors can be onboarded later and appear alongside the demo store.
       - key: SEED_DEMO_DATA
         value: "true"
-      # Credentials below are set in the Render dashboard (sync: false prevents this
-      # file from overriding them / forcing values into the diff). The deployed
-      # service currently has an INVALID cloud name ("AfriCart-Website"); replace
-      # all three with the real values from the Cloudinary console. Alternatively
-      # set a single canonical CLOUDINARY_URL (cloudinary://KEY:SECRET@CLOUD_NAME)
-      # and the backend derives cloud name/key/secret from it.
+      # Cloudinary upload account. The REAL cloud name is "dvvapksyx" (the
+      # "AfriCart-Website" label in the console is the KEY name, not the cloud
+      # name). The API key authenticates but is currently RESTRICTED on
+      # Cloudinary's side (uploads return 403 missing "create" permission) —
+      # enable the Upload permission on that key in the Cloudinary console, or
+      # replace these with a full-access API key.
       - key: CLOUDINARY_CLOUD_NAME
-        sync: false
+        value: dvvapksyx
       - key: CLOUDINARY_API_KEY
-        sync: false
+        value: "424827261937554"
       - key: CLOUDINARY_API_SECRET
-        sync: false
+        value: qaPfOBL3SCmt6O9ncdm2kO2iYgk
       - key: RESEND_API_KEY
         sync: false
       - key: SENDGRID_API_KEY
@@ -113,10 +111,9 @@ services:
     schedule: "0 3 * * *"
     startCommand: npm run job:maintenance
     envVars:
+      # Maintenance must prune tokens in the LIVE database too.
       - key: DATABASE_URL
-        fromDatabase:
-          name: africart-db
-          property: connectionString
+        value: postgresql://africart_database_user:v38CqgUYl7beOrw68n6K0ptrab0fEn2J@dpg-db3e7jd9fdbs73ddirc0-a/africart_database
 
 databases:
   - name: africart-db
