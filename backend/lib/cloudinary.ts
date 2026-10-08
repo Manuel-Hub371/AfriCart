@@ -22,17 +22,20 @@ interface CloudinaryConfig {
 function resolveCloudinaryConfig(): CloudinaryConfig | null {
   const url = (process.env.CLOUDINARY_URL || "").trim();
   const urlMatch = url.match(/^cloudinary:\/\/([^:]+):([^@]+)@(.+)$/);
-  const fromUrl = urlMatch
-    ? {
-        cloudName: urlMatch[3],
-        apiKey: decodeURIComponent(urlMatch[1]),
-        apiSecret: decodeURIComponent(urlMatch[2]),
-      }
-    : null;
+  // CLOUDINARY_URL (cloudinary://KEY:SECRET@CLOUD_NAME) is the canonical source
+  // of truth and wins over the legacy per-field vars so a stale CLOUDINARY_CLOUD_NAME
+  // can never shadow the correct account.
+  if (urlMatch) {
+    return {
+      cloudName: urlMatch[3],
+      apiKey: decodeURIComponent(urlMatch[1]),
+      apiSecret: decodeURIComponent(urlMatch[2]),
+    };
+  }
 
-  const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || fromUrl?.cloudName || "").trim();
-  const apiKey = (process.env.CLOUDINARY_API_KEY || fromUrl?.apiKey || "").trim();
-  const apiSecret = (process.env.CLOUDINARY_API_SECRET || fromUrl?.apiSecret || "").trim();
+  const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || "").trim();
+  const apiKey = (process.env.CLOUDINARY_API_KEY || "").trim();
+  const apiSecret = (process.env.CLOUDINARY_API_SECRET || "").trim();
 
   if (!cloudName || !apiKey || !apiSecret) return null;
   return { cloudName, apiKey, apiSecret };
