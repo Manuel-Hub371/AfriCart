@@ -1,8 +1,10 @@
 // Env-gated Cloudinary media upload.
 //
-// Active when either the canonical CLOUDINARY_URL is set
-// (cloudinary://API_KEY:API_SECRET@CLOUD_NAME) OR all three of
-// CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET are set.
+// Active when all three of CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and
+// CLOUDINARY_API_SECRET are set (the render.yaml-managed source of truth), or —
+// as a fallback — when the canonical CLOUDINARY_URL is set
+// (cloudinary://API_KEY:API_SECRET@CLOUD_NAME). Explicit per-field vars win so a
+// stale CLOUDINARY_URL in the hosting dashboard cannot shadow a rotated key.
 // Otherwise isCloudinaryConfigured() returns false and callers fall back to the
 // existing base64/PostgreSQL storage.
 //
@@ -20,11 +22,20 @@ interface CloudinaryConfig {
 }
 
 function resolveCloudinaryConfig(): CloudinaryConfig | null {
+  // Precedence: explicit per-field vars WIN when all three are present. This is
+  // the configuration managed by render.yaml (the single source of truth for
+  // this deployment), so a stale CLOUDINARY_URL left in the hosting dashboard
+  // can never shadow a rotated key/secret/cloud name.
+  const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || "").trim();
+  const apiKey = (process.env.CLOUDINARY_API_KEY || "").trim();
+  const apiSecret = (process.env.CLOUDINARY_API_SECRET || "").trim();
+  if (cloudName && apiKey && apiSecret) {
+    return { cloudName, apiKey, apiSecret };
+  }
+
+  // Fallback: the canonical CLOUDINARY_URL (cloudinary://KEY:SECRET@CLOUD_NAME).
   const url = (process.env.CLOUDINARY_URL || "").trim();
   const urlMatch = url.match(/^cloudinary:\/\/([^:]+):([^@]+)@(.+)$/);
-  // CLOUDINARY_URL (cloudinary://KEY:SECRET@CLOUD_NAME) is the canonical source
-  // of truth and wins over the legacy per-field vars so a stale CLOUDINARY_CLOUD_NAME
-  // can never shadow the correct account.
   if (urlMatch) {
     return {
       cloudName: urlMatch[3],
@@ -33,12 +44,7 @@ function resolveCloudinaryConfig(): CloudinaryConfig | null {
     };
   }
 
-  const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || "").trim();
-  const apiKey = (process.env.CLOUDINARY_API_KEY || "").trim();
-  const apiSecret = (process.env.CLOUDINARY_API_SECRET || "").trim();
-
-  if (!cloudName || !apiKey || !apiSecret) return null;
-  return { cloudName, apiKey, apiSecret };
+  return null;
 }
 
 export function isCloudinaryConfigured(): boolean {

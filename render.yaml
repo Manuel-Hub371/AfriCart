@@ -97,6 +97,10 @@ services:
         value: "428552251957679"
       - key: CLOUDINARY_API_SECRET
         value: ziCyknLjLrKeVe4NXQRbtj1Izbw
+      # Keep the canonical URL in sync with the per-field vars above so any
+      # stale value in the dashboard cannot shadow the rotated credentials.
+      - key: CLOUDINARY_URL
+        value: cloudinary://428552251957679:ziCyknLjLrKeVe4NXQRbtj1Izbw@dvvapksyx
       - key: RESEND_API_KEY
         sync: false
       - key: SENDGRID_API_KEY
