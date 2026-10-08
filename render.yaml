@@ -44,7 +44,7 @@ services:
     #
     # db:seed bootstraps the required roles/categories and optional demo catalog.
     # It is idempotent and does not create administrator credentials.
-    buildCommand: npm install && (npx prisma migrate deploy || (npx prisma migrate resolve --rolled-back 0_init && npx prisma migrate deploy)) && npm run db:reconcile && npm run db:seed && if [ $CLEAR_DEMO_CATALOG = true ]; then npm run db:clear-dummy -- --apply; fi && npm run build
+    buildCommand: npm install && (npx prisma migrate deploy || (npx prisma migrate resolve --rolled-back 0_init && npx prisma migrate deploy)) && npm run db:reconcile && npm run db:seed && if [ $BOOTSTRAP_LIVE_MARKETPLACE = true ]; then npm run bootstrap:live; fi && npm run build
     startCommand: npm run start
     healthCheckPath: /api/health
     envVars:
@@ -83,10 +83,12 @@ services:
       # was created, so never re-enable the demo bootstrap.
       - key: SEED_DEMO_DATA
         value: "false"
-      # CLEAR_DEMO_CATALOG is now OFF. It only deletes products/stores while
-      # explicitly "true"; it will not run on this or future builds.
-      - key: CLEAR_DEMO_CATALOG
-        value: "false"
+      # TEMP one-time bootstrap: adds the bootstrap-live-marketplace step to the
+      # build. It removes ONLY the seeded demo marketplace and approves the real
+      # pending stores (ACTIVE + public). Safe/idempotent. Set to "false" in the
+      # very next commit after this deploy succeeds.
+      - key: BOOTSTRAP_LIVE_MARKETPLACE
+        value: "true"
       # Cloudinary upload account. The REAL cloud name is "dvvapksyx" (the
       # "AfriCart-Website" label in the console is the KEY name, not the cloud
       # name). The API key authenticates but is currently RESTRICTED on
