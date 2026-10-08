@@ -79,14 +79,14 @@ services:
       # Demo catalog is DISABLED on the live service so the production DB stays empty
       # until real vendor data is created. The bootstrap in instrumentation.ts is
       # also gated by this flag, so restarts/redeploys never re-seed the demo.
+      # Demo catalog seeding is DISABLED on the live service. Real vendor data
+      # was created, so never re-enable the demo bootstrap.
       - key: SEED_DEMO_DATA
         value: "false"
-      # TEMP one-time flag: clears the previously seeded demo products/stores from
-      # the live DB during the NEXT build (buildCommand runs db:clear-dummy when
-      # this is true). Set back to "false" right after this deploy — it is opt-in
-      # and permanently harmless because it only runs when explicitly "true".
+      # CLEAR_DEMO_CATALOG is now OFF. It only deletes products/stores while
+      # explicitly "true"; it will not run on this or future builds.
       - key: CLEAR_DEMO_CATALOG
-        value: "true"
+        value: "false"
       # Cloudinary upload account. The REAL cloud name is "dvvapksyx" (the
       # "AfriCart-Website" label in the console is the KEY name, not the cloud
       # name). The API key authenticates but is currently RESTRICTED on
