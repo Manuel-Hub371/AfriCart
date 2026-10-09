@@ -19,32 +19,36 @@
 #   browsers block/enqueue; logins appear to "succeed" but sessions never persist.
 #   NEXT_PUBLIC_APP_URL  = https://<frontend-domain> (public frontend origin)
 #
-# IMPORTANT one-time prerequisite before the first deploy that uses migrate deploy:
-# the existing production DB was created via `prisma db push` and already has the
-# full schema. Run the following against the Render database ONCE (it only records
-# the baseline migration as applied; it makes NO schema/data changes):
-#   npx prisma migrate resolve --applied 0_init
-# Then deploy. `migrate deploy` applies only NEW changes going forward (non-destructive).
+# NOTE on baseline: the existing production DB was created via `prisma db push` and
+# already has (most of) the schema while migrations were never recorded. The build
+# step `npm run db:prepare` now handles this automatically: it rolls back any failed
+# migration records and marks already-present migrations as applied before
+# `migrate deploy` runs. No manual `migrate resolve` is required.
 
 services:
   - type: web
     name: africart-api
     rootDir: backend
     env: node
-    # 0_init failed once on a fresh DB (BOM bug) leaving a "failed" record that blocks
-    # migrate deploy (P3009). Self-heal: if deploy fails, mark 0_init rolled back (it
-    # errored on its very first statement, so nothing persisted) and retry once. This is
-    # safe when 0_init is already applied (resolve refuses to un-apply it) and only runs
-    # when the first deploy attempt failed.
+    # prisma migrate deploy (P3009) refuses to run while ANY failed migration record
+    # exists in `_prisma_migrations`, and the failed record is frequently an OLD name
+    # (e.g. a timestamped `*_init` that was later renamed to `0_init`). A hard-coded
+    # `migrate resolve --rolled-back 0_init` therefore misses it and fails with P3012.
     #
-    # db:reconcile replays 0_init with IF NOT EXISTS semantics so a database that was
-    # created via `prisma db push` (whose 0_init is only "resolved as applied", so
-    # migrate deploy never creates its objects) still gets any missing tables/columns/
-    # enums/indexes. Non-destructive; safe to run on every deploy.
+    # scripts/prepare-migrations.mjs fixes this generically before deploy:
+    #   1. rolls back EVERY failed migration, whatever its name;
+    #   2. marks already-present migrations as applied when the database was created
+    #      out-of-band via `prisma db push` (their tables exist, so replaying the
+    #      non-idempotent DDL would fail).
+    # It makes no schema/data changes and is safe to run on every deploy.
+    #
+    # db:reconcile replays 0_init with IF NOT EXISTS semantics so a database created
+    # via `prisma db push` still gets any missing tables/columns/enums/indexes.
+    # Non-destructive; safe to run on every deploy.
     #
     # db:seed bootstraps the required roles/categories and optional demo catalog.
     # It is idempotent and does not create administrator credentials.
-    buildCommand: npm install && (npx prisma migrate deploy || (npx prisma migrate resolve --rolled-back 0_init && npx prisma migrate deploy)) && npm run db:reconcile && npm run db:seed && if [ $BOOTSTRAP_LIVE_MARKETPLACE = true ]; then npm run bootstrap:live; fi && npm run build
+    buildCommand: npm install && npm run db:prepare && npx prisma migrate deploy && npm run db:reconcile && npm run db:seed && if [ $BOOTSTRAP_LIVE_MARKETPLACE = true ]; then npm run bootstrap:live; fi && npm run build
     startCommand: npm run start
     healthCheckPath: /api/health
     envVars:
