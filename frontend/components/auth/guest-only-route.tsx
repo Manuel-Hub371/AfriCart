@@ -21,22 +21,13 @@ export function GuestOnlyRoute({ children }: GuestOnlyRouteProps) {
 
     // If user is already authenticated, redirect to their dashboard
     if (isAuthenticated && user) {
-      const isAdmin = user.role === "admin" || (Array.isArray(user.roles) && user.roles.includes("ADMIN"));
-      const redirectTo = isAdmin ? "/admin/dashboard" : getUserDashboard(user.role);
-      
+      const redirectTo = getUserDashboard(user.role);
+
       // Check if there's a stored redirect URL
       const storedRedirect = sessionStorage.getItem("redirectAfterLogin");
       sessionStorage.removeItem("redirectAfterLogin");
 
-      if (storedRedirect) {
-        if (isAdmin) {
-          router.push(storedRedirect.startsWith("/admin") ? storedRedirect : "/admin/dashboard");
-        } else {
-          router.push(storedRedirect);
-        }
-      } else {
-        router.push(redirectTo);
-      }
+      router.push(storedRedirect || redirectTo);
     }
   }, [isAuthenticated, user, isLoading, router]);
 
@@ -67,8 +58,6 @@ function getUserDashboard(role: string): string {
       return "/";
     case "vendor":
       return "/vendor";
-    case "admin":
-      return "/admin/dashboard";
     default:
       return "/";
   }

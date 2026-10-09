@@ -6,6 +6,9 @@ import type { NextRequest } from "next/server";
 // verifies tokens itself. The user's cookies are forwarded to the backend,
 // which resolves the session and applies cookie rotation. The backend base URL
 // is resolved from API_INTERNAL_URL (server-side) or NEXT_PUBLIC_API_URL.
+//
+// NOTE: The administrator workspace lives in a SEPARATE application
+// (admin/). This storefront middleware intentionally has no /admin handling.
 
 interface SessionUser {
   id?: string;
@@ -25,13 +28,13 @@ function getApiBase(): string {
   return process.env.NODE_ENV === "production" ? "" : "http://localhost:3001";
 }
 
-async function getSessionUser(request: NextRequest, endpoint = "/api/auth/me"): Promise<SessionUser | null> {
+async function getSessionUser(request: NextRequest): Promise<SessionUser | null> {
   const base = getApiBase();
   const cookie = request.headers.get("cookie");
   if (!base || !cookie) return null;
 
   try {
-    const res = await fetch(`${base}${endpoint}`, {
+    const res = await fetch(`${base}/api/auth/me`, {
       headers: { cookie },
       cache: "no-store",
     });
@@ -42,15 +45,6 @@ async function getSessionUser(request: NextRequest, endpoint = "/api/auth/me"): 
   } catch {
     return null;
   }
-}
-
-function getSafeRedirectUrl(redirectParam: string | null): string {
-  if (!redirectParam) return "/profile";
-  // Only permit valid relative paths starting with "/" and not containing "//" or protocol schemes
-  if (redirectParam.startsWith("/") && !redirectParam.startsWith("//") && !redirectParam.includes("://")) {
-    return redirectParam;
-  }
-  return "/profile";
 }
 
 /**
@@ -72,11 +66,7 @@ function redirectNoStore(url: URL | string, request: NextRequest): NextResponse 
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
-  const session = await getSessionUser(
-    request,
-    isAdminRoute ? "/api/admin/auth/me" : "/api/auth/me"
-  );
+  const session = await getSessionUser(request);
 
   const isAuthRoute =
     pathname.startsWith("/auth/login") ||
@@ -84,56 +74,28 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/auth/welcome") ||
     pathname.startsWith("/auth/vendor-registration");
 
-  // Public administrator gateway pages. These must never require a session —
-  // an existing admin logs in here and a prospective admin registers here.
-  const isAdminAuthRoute =
-    pathname === "/admin" ||
-    pathname.startsWith("/admin/login") ||
-    pathname.startsWith("/admin/register") ||
-    pathname.startsWith("/admin/forgot-password") ||
-    pathname.startsWith("/admin/reset-password");
-
   const isCustomerRoute =
     pathname.startsWith("/profile") ||
     pathname.startsWith("/cart") ||
     pathname.startsWith("/checkout");
 
-  const isVendorRoute =
-    pathname.startsWith("/vendor");
+  const isVendorRoute = pathname.startsWith("/vendor");
 
   const userId = session?.userId || session?.id;
   const roles = Array.isArray(session?.roles)
     ? session!.roles!.map((r: string) => String(r).toUpperCase())
     : [];
   const singleRole = String(session?.role || "").toUpperCase();
-  const isAdminUser = roles.includes("ADMIN") || singleRole === "ADMIN";
 
-  if (pathname === "/admin" && session && userId && !isAdminUser) {
-    return redirectNoStore("/profile", request);
-  }
-
-  // 1. Guard customer, vendor, and admin routes
-  if (isCustomerRoute || isVendorRoute || (isAdminRoute && !isAdminAuthRoute)) {
+  // 1. Guard customer and vendor routes
+  if (isCustomerRoute || isVendorRoute) {
     if (!session || !userId) {
-      // Administrators are redirected to the dedicated admin gateway; everyone
-      // else goes to the customer login with the original destination preserved.
-      const loginUrl =
-        isAdminRoute && !isAdminAuthRoute
-          ? new URL("/admin/login", request.url)
-          : new URL("/auth/login", request.url);
-      const safeRedirect = getSafeRedirectUrl(pathname);
-      loginUrl.searchParams.set("redirect", safeRedirect);
+      const loginUrl = new URL("/auth/login", request.url);
+      loginUrl.searchParams.set("redirect", pathname);
       return redirectNoStore(loginUrl, request);
     }
 
-    // 2. Guard Admin routes specifically (Requires ADMIN role)
-    if (isAdminRoute && !isAdminAuthRoute) {
-      if (!isAdminUser) {
-        return redirectNoStore("/profile", request);
-      }
-    }
-
-    // 3. Guard Vendor routes specifically
+    // 2. Guard Vendor routes specifically
     if (isVendorRoute) {
       const isVendorOrAdmin =
         roles.includes("VENDOR") ||
@@ -147,21 +109,12 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // 4. Redirect authenticated users away from authentication pages
+  // 3. Redirect authenticated users away from authentication pages
   if (isAuthRoute && session && userId) {
-    if (isAdminUser) {
-      return redirectNoStore("/admin/dashboard", request);
-    } else if (roles.includes("VENDOR") || singleRole === "VENDOR") {
+    if (roles.includes("VENDOR") || singleRole === "VENDOR") {
       return redirectNoStore("/vendor", request);
-    } else {
-      return redirectNoStore("/profile", request);
     }
-  }
-
-  // 5. Signed-in administrators are sent straight to the dashboard if they
-  //    reopen an admin gateway page (login / register / forgot / reset).
-  if (isAdminAuthRoute && session && userId && isAdminUser && pathname !== "/admin/register") {
-    return redirectNoStore("/admin/dashboard", request);
+    return redirectNoStore("/profile", request);
   }
 
   return NextResponse.next();
@@ -171,7 +124,6 @@ export const config = {
   matcher: [
     "/profile/:path*",
     "/vendor/:path*",
-    "/admin/:path*",
     "/cart",
     "/checkout",
     "/auth/login",

@@ -220,11 +220,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// Helper function to determine redirect path based on roles
+// Helper function to determine redirect path based on roles.
+// Administrators sign in through the separate admin application, so an admin
+// session on the storefront simply browses the shop like any customer.
 function getRedirectPath(roles: string[]): string {
-  if (roles.includes("ADMIN")) {
-    return "/admin/dashboard";
-  }
   if (roles.includes("VENDOR")) {
     return "/vendor";
   }

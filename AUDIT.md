@@ -10,11 +10,17 @@ marketplace rebuild. Sections 1–4 are the audit and target; Section 5 tracks w
 Two independently deployable Next.js 15 apps plus managed Postgres and Cloudinary.
 
 ```
-frontend/   Next.js App Router UI (port 3000) — deploys to Vercel/Netlify
-  app/                     customer routes AND admin routes (/admin/*) AND vendor routes (/vendor/*)
-  components/              customer + admin + vendor components, components/ui primitives
+frontend/   customer Next.js App Router UI (port 3000) — deploys to Vercel/Netlify
+  app/                     customer routes AND vendor routes (/vendor/*); NO admin routes
+  components/              customer + vendor components, components/ui primitives
   lib/api/client.ts        central fetch client -> backend origin
   middleware.ts            edge middleware; does NOT verify JWT, forwards cookies to backend /api/auth/me
+
+admin/      SEPARATE administrator Next.js app (port 3002) — deploys to admin.africart.com
+  app/admin/**             admin routes (gateway + dashboard); kept on /admin/* for safety
+  components/admin/**      admin shell/sidebar/overview + modals
+  lib/auth/context.tsx     admin-only AuthProvider -> /api/admin/auth/* (never customer auth)
+  lib/auth/admin-service.ts admin auth client
 
 backend/    Next.js API-only app (port 3001) — deploys to Render
   app/api/**               REST route handlers only
@@ -59,9 +65,12 @@ generic guard used by ~40 routes.
   to 7 days). **Fixed this pass.**
 - **H2 — Hardcoded demo vendor password** (`AfriCart123!`) with auto-seed on server
   start unless `SEED_DEMO_DATA=false`. **Fixed this pass** (fail closed; prod opt-in only).
-- **H3 — Admin app is not actually separate.** Admin UI lives inside the customer
-  `frontend/` app (shared build, shared bundle, shared `middleware`). Meets neither
-  the security nor the "independently deployable admin" requirement. **Not started.**
+- **H3 — Admin app is not actually separate.** Admin UI used to live inside the
+  customer `frontend/` app (shared build, shared bundle, shared `middleware`).
+  **Fixed this pass:** a self-contained `admin/` Next.js app now owns all `/admin/*`
+  routes, `components/admin/*`, an admin-only `AuthProvider` (`/api/admin/auth/*`),
+  and its own guard; the customer app's admin routes/components and all admin
+  redirects/middleware were removed. Remaining: deployment/DNS for `admin.africart.com`.
 - **H4 — Financial operations unsafe.** Checkout marks orders PAID with no gateway;
   commission rates are hardcoded and inconsistent (5% in admin vs 10% in vendor);
   no Payment/Refund/Commission/Payout records; money is stored as `Float`.
@@ -151,8 +160,9 @@ Legend: [x] done · [~] in progress · [ ] not started
 
 ### Backlog (prioritized)
 - [ ] **C1/C2 rotation** (owner action; see §7) + move secrets to `sync: false`.
-- [ ] **H3** Scaffold a genuinely separate `admin/` Next.js app; migrate `/admin/*`,
+- [x] **H3** Scaffold a genuinely separate `admin/` Next.js app; migrate `/admin/*`,
       `components/admin/*`, `lib/auth/admin-service.ts`; dedicated `admin.africart.com`.
+      (App scaffolded + customer app cleaned; DNS/deploy still pending — see §7.)
 - [ ] **H4** Money→Decimal migration; Payment/Refund/Commission/Payout models;
       remove `paymentStatus: "PAID"` simulation.
 - [ ] **M3** CSRF/Origin enforcement; `SameSite=strict` where feasible.
@@ -168,12 +178,12 @@ Legend: [x] done · [~] in progress · [ ] not started
 
 ## 6. Tests performed
 
-| Check | Backend | Frontend |
-| --- | --- | --- |
-| `tsc --noEmit` | ✅ 0 errors | ✅ 0 errors |
-| `next lint` | ✅ clean | ⚠️ pre-existing `<img>`/hook warnings only |
-| `next build` (production) | ✅ succeeds | not run this pass |
-| Migration self-heal (`prepare-migrations.mjs`) | ✅ rollback + baseline verified locally | — |
+| Check | Backend | Frontend | Admin (`admin/`) |
+| --- | --- | --- | --- |
+| `tsc --noEmit` | ✅ 0 errors | ✅ 0 errors | ✅ 0 errors |
+| `next lint` | ✅ clean | ⚠️ pre-existing `<img>`/hook warnings only | ⚠️ same pre-existing warnings only |
+| `next build` (production) | ✅ succeeds | ✅ succeeds (no `/admin/*` routes) | ✅ succeeds (18 routes) |
+| Migration self-heal (`prepare-migrations.mjs`) | ✅ rollback + baseline verified locally | — | — |
 
 Outstanding: there is **no automated test suite** (no test runner configured); the
 E2E journeys listed in the brief are not yet covered. Integration tests are a backlog item.
@@ -195,6 +205,7 @@ E2E journeys listed in the brief are not yet covered. Integration tests are a ba
 
 ### Honest limitations
 - No real payment gateway is integrated; checkout is a simulation. Do not take live money.
-- Admin and vendor UIs are not yet separate apps.
+- The admin UI is now a separate app (`admin/`); the vendor UI still lives inside
+  `frontend/` and has not yet been separated.
 - Rate limiting is per-instance (in-memory); a multi-instance Render plan needs a shared store.
 - Live Cloudinary/email/payment verification was not performed here (no credentialed run).

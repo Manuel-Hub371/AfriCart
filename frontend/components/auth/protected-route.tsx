@@ -98,8 +98,6 @@ function getUserDashboard(role: UserRole | string): string {
       return "/";
     case "vendor":
       return "/vendor";
-    case "admin":
-      return "/admin/dashboard";
     default:
       return "/";
   }

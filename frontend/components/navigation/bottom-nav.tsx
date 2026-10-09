@@ -10,8 +10,8 @@ export function BottomNav() {
   const pathname = usePathname();
   const { isAuthenticated } = useAuth();
 
-  // Hide bottom nav on vendor dashboard or admin workspace routes
-  if (pathname?.startsWith("/vendor") || pathname?.startsWith("/admin")) {
+  // Hide bottom nav on the vendor dashboard (admin lives in a separate app)
+  if (pathname?.startsWith("/vendor")) {
     return null;
   }
 
