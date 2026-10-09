@@ -5,9 +5,25 @@ import { ensureRole, getPermissionsForRoles } from "@/lib/auth/authorization/per
 import { createEmailVerificationToken } from "@/lib/auth/email-verification";
 import { createServerSession } from "@/lib/auth/session";
 import { emailService } from "@/lib/email/email-service";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 
 export async function POST(req: Request) {
   try {
+    const ipAddress =
+      req.headers.get("x-forwarded-for")?.split(",")[0] ||
+      req.headers.get("x-real-ip") ||
+      "127.0.0.1";
+
+    // Rate limit account registration (5 per minute per IP) to prevent mass
+    // account creation and verification-email spam.
+    const rateLimit = checkRateLimit(`register:${ipAddress}`, { limit: 5, windowMs: 60 * 1000 });
+    if (!rateLimit.success) {
+      return NextResponse.json(
+        { message: "Too many requests. Please try again in 1 minute." },
+        { status: 429, headers: { "Retry-After": "60" } }
+      );
+    }
+
     const body = await req.json();
     const { firstName, lastName, email, phone, password, confirmPassword } = body;
 

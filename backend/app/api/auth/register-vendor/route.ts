@@ -3,7 +3,9 @@ import { db, withDbRetry } from "@/lib/db";
 import { hashPassword, setAuthCookies, formatUserResponse } from "@/lib/auth/authentication";
 import { ensureRole, getPermissionsForRoles } from "@/lib/auth/authorization/permissions";
 import { createEmailVerificationToken } from "@/lib/auth/email-verification";
+import { createServerSession } from "@/lib/auth/session";
 import { emailService } from "@/lib/email/email-service";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { isValidStoreCategorySlug, mapLegacyCategoryToOfficialSlug } from "@/lib/constants/store-categories";
 
 import { RegisterVendorPayloadSchema } from "@/modules/vendor/dto";
@@ -32,6 +34,21 @@ async function generateUniqueStoreSlug(name: string): Promise<string> {
 
 export async function POST(req: Request) {
   try {
+    const ipAddress =
+      req.headers.get("x-forwarded-for")?.split(",")[0] ||
+      req.headers.get("x-real-ip") ||
+      "127.0.0.1";
+
+    // Rate limit vendor applications (5 per minute per IP) to prevent mass
+    // account/store creation and email spam.
+    const rateLimit = checkRateLimit(`register-vendor:${ipAddress}`, { limit: 5, windowMs: 60 * 1000 });
+    if (!rateLimit.success) {
+      return NextResponse.json(
+        { message: "Too many requests. Please try again in 1 minute." },
+        { status: 429, headers: { "Retry-After": "60" } }
+      );
+    }
+
     const body = await req.json();
     
     // 1. Zod Server-side payload validation
@@ -208,9 +225,11 @@ export async function POST(req: Request) {
     const roles = ["CUSTOMER", "VENDOR"];
     const permissions = getPermissionsForRoles(roles);
 
-    // Issue Secure HTTP-Only Cookies
+    // Create a revocable server session and issue HTTP-only cookies carrying it.
+    const session = await createServerSession(result.user.id, req.headers.get("user-agent"), ipAddress);
     await setAuthCookies({
       userId: result.user.id,
+      sessionId: session.id,
       email: result.user.email,
       firstName: data.firstName,
       lastName: data.lastName,

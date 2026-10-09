@@ -35,7 +35,13 @@ interface ProductBasicInfoProps {
 /** Simple markdown-to-HTML converter for preview */
 function renderMarkdown(text: string): string {
   if (!text) return "";
-  return text
+  // Escape HTML first so user-authored content can never inject markup through
+  // the dangerouslySetInnerHTML preview (the original text is not trusted HTML).
+  const escaped = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  return escaped
     // Headings
     .replace(/^### (.+)$/gm, "<h3 class='text-base font-bold mt-3 mb-1'>$1</h3>")
     .replace(/^## (.+)$/gm, "<h2 class='text-lg font-bold mt-4 mb-1'>$1</h2>")

@@ -29,11 +29,14 @@ export async function register() {
     // server start, so an empty marketplace repairs itself after any redeploy or
     // restart — independent of the build-time db:seed step.
     //
-    // Gated by SEED_DEMO_DATA: when it is explicitly "false" the demo bootstrap
-    // is skipped entirely, so a fresh production DB can stay EMPTY while real
-    // catalog data is being created. When unset or "true", behavior is unchanged.
+    // Gated by SEED_DEMO_DATA. Fail closed in production: the demo bootstrap
+    // only runs there when SEED_DEMO_DATA is explicitly "true". In every other
+    // environment it runs unless explicitly "false". This prevents a production
+    // database from being silently seeded with a demo vendor on a cold start.
     const seedDemo = (process.env.SEED_DEMO_DATA || "").trim().toLowerCase();
-    if (seedDemo !== "false") {
+    const isProduction = process.env.NODE_ENV === "production";
+    const demoAllowed = seedDemo === "true" || (!isProduction && seedDemo !== "false");
+    if (demoAllowed) {
       try {
         const { ensureDemoMarketplaceIfEmpty } = await import("@/lib/db/marketplace-bootstrap");
         const result = await ensureDemoMarketplaceIfEmpty(db);

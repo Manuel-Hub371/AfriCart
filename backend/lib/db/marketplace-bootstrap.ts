@@ -26,7 +26,13 @@ export interface MarketplaceBootstrapResult {
 
 export async function ensureDemoMarketplace(prisma: PrismaClient): Promise<MarketplaceBootstrapResult> {
   const email = (process.env.DEMO_VENDOR_EMAIL || "demo@africart.com").trim().toLowerCase();
-  const password = process.env.DEMO_VENDOR_PASSWORD || "AfriCart123!";
+  // No hardcoded password fallback: demo credentials must be supplied explicitly
+  // via env, otherwise seeding is skipped. This prevents a known-credential
+  // vendor account from ever being created by accident.
+  const password = (process.env.DEMO_VENDOR_PASSWORD || "").trim();
+  if (!password) {
+    return { seeded: false, reason: "demo_credentials_not_configured" };
+  }
   const storeSlug = process.env.DEMO_STORE_SLUG || "africart-demo-store";
 
   const customerRole = await prisma.role.upsert({

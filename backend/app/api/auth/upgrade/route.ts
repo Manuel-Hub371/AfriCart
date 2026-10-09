@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { verifyToken, setAuthCookies, formatUserResponse } from "@/lib/auth/authentication";
+import { createServerSession } from "@/lib/auth/session";
 import { db, withDbRetry } from "@/lib/db";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { ensureRole, getPermissionsForRoles } from "@/lib/auth/authorization/permissions";
 import { isValidStoreCategorySlug, mapLegacyCategoryToOfficialSlug } from "@/lib/constants/store-categories";
 import { isValidBusinessType, sanitizeBusinessType } from "@/lib/constants/business-types";
@@ -30,18 +32,39 @@ async function generateUniqueStoreSlug(name: string): Promise<string> {
 
 export async function POST(req: Request) {
   try {
+    const ipAddress =
+      req.headers.get("x-forwarded-for")?.split(",")[0] ||
+      req.headers.get("x-real-ip") ||
+      "127.0.0.1";
+
+    // Rate limit vendor upgrades (5 per minute per IP) to prevent abuse.
+    const rateLimit = checkRateLimit(`upgrade-vendor:${ipAddress}`, { limit: 5, windowMs: 60 * 1000 });
+    if (!rateLimit.success) {
+      return NextResponse.json(
+        { message: "Too many requests. Please try again in 1 minute." },
+        { status: 429, headers: { "Retry-After": "60" } }
+      );
+    }
+
     const cookieStore = await cookies();
     const accessToken = cookieStore.get("afriCart_accessToken")?.value;
     const refreshToken = cookieStore.get("afriCart_refreshToken")?.value;
 
     let userId: string | null = null;
+    let sessionId: string | null = null;
     if (accessToken) {
       const decodedAccess = await verifyToken(accessToken);
-      if (decodedAccess) userId = decodedAccess.userId;
+      if (decodedAccess) {
+        userId = decodedAccess.userId;
+        sessionId = decodedAccess.sessionId || null;
+      }
     }
     if (!userId && refreshToken) {
       const decodedRefresh = await verifyToken(refreshToken);
-      if (decodedRefresh) userId = decodedRefresh.userId;
+      if (decodedRefresh) {
+        userId = decodedRefresh.userId;
+        sessionId = decodedRefresh.sessionId || null;
+      }
     }
 
     if (!userId) {
@@ -109,6 +132,7 @@ export async function POST(req: Request) {
         }
       });
       if (!user) throw new Error("User account not found");
+      if (user.status !== "ACTIVE") throw new Error("ACCOUNT_NOT_ACTIVE");
 
       // Self-healing VENDOR role resolution
       const vendorRole = await ensureRole(tx, "VENDOR");
@@ -226,9 +250,18 @@ export async function POST(req: Request) {
     const roles = updatedUser?.userRoles.map(ur => ur.role.name) || ["CUSTOMER", "VENDOR"];
     const permissions = getPermissionsForRoles(roles);
 
-    // Re-issue auth cookies
+    // Re-issue auth cookies, carrying the existing server session so the new
+    // tokens remain revocable on logout/password-reset. Create a session if the
+    // current token predates server sessions.
+    let activeSessionId = sessionId;
+    if (!activeSessionId) {
+      const session = await createServerSession(result.user.id, req.headers.get("user-agent"), ipAddress);
+      activeSessionId = session.id;
+    }
+
     await setAuthCookies({
       userId: result.user.id,
+      sessionId: activeSessionId || undefined,
       email: result.user.email,
       firstName: result.user.firstName,
       lastName: result.user.lastName,
@@ -252,6 +285,9 @@ export async function POST(req: Request) {
 
   } catch (error: any) {
     console.error("Upgrade vendor error:", error);
+    if (error?.message === "ACCOUNT_NOT_ACTIVE") {
+      return NextResponse.json({ message: "Your account is not active. Contact support." }, { status: 403 });
+    }
     if (error?.code === "P1001" || error?.message?.includes("Can't reach database server")) {
       return NextResponse.json(
         { message: "Cannot connect to database. Please ensure DATABASE_URL environment setting is set correctly on Render." },

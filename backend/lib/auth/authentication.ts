@@ -179,17 +179,25 @@ export async function getAuthenticatedUserId(): Promise<string | null> {
     const accessToken = cookieStore.get("afriCart_accessToken")?.value;
     const refreshToken = cookieStore.get("afriCart_refreshToken")?.value;
 
-    if (accessToken) {
-      const decodedAccess = await verifyToken(accessToken);
-      if (decodedAccess?.userId) return decodedAccess.userId;
+    let decoded: JWTPayload | null = accessToken ? await verifyToken(accessToken) : null;
+    if (!decoded?.userId) {
+      decoded = refreshToken ? await verifyToken(refreshToken) : null;
     }
 
-    if (refreshToken) {
-      const decodedRefresh = await verifyToken(refreshToken);
-      if (decodedRefresh?.userId) return decodedRefresh.userId;
+    if (!decoded?.userId) return null;
+
+    // Enforce server-side session revocation for tokens that carry a sessionId.
+    // Without this, logout and "revoke all sessions" (password reset, admin
+    // suspension) would only take effect when the JWT expires — up to 7 days for
+    // the refresh token. Login/register/refresh all issue a sessionId, so every
+    // new session is revocable; only legacy tokens (pre server-sessions) fall back
+    // to signature-only validation.
+    if (decoded.sessionId) {
+      const serverSession = await verifyServerSession(decoded.sessionId);
+      if (!serverSession || serverSession.user.id !== decoded.userId) return null;
     }
 
-    return null;
+    return decoded.userId;
   } catch (err) {
     return null;
   }
