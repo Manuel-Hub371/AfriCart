@@ -44,6 +44,11 @@ function runResolve(flag, name) {
 }
 
 async function main() {
+  if (!process.env.DATABASE_URL) {
+    log("DATABASE_URL not set — skipping migration prep");
+    return;
+  }
+
   const prisma = new PrismaClient();
 
   try {
