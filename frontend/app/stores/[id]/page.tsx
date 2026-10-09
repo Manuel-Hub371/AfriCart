@@ -27,6 +27,7 @@ import {
   ShieldCheck,
   Truck,
   RotateCcw,
+  CreditCard,
   Lock,
   Info,
   ChevronRight,
@@ -40,6 +41,54 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
+
+function PolicyField({ label, value }: { label: string; value?: React.ReactNode }) {
+  if (value === null || value === undefined || value === "") return null;
+  return (
+    <div className="space-y-0.5">
+      <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wide text-gray-400">{label}</p>
+      <p className="text-xs sm:text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words">{value}</p>
+    </div>
+  );
+}
+
+function PolicyBlock({
+  icon: Icon,
+  title,
+  fields,
+  text,
+}: {
+  icon: any;
+  title: string;
+  fields?: { label: string; value?: React.ReactNode }[];
+  text?: string | null;
+}) {
+  const populated = (fields || []).filter(
+    (f) => f.value !== null && f.value !== undefined && f.value !== ""
+  );
+
+  const body =
+    populated.length > 0 ? (
+      <div className="grid sm:grid-cols-2 gap-x-6 gap-y-2.5">
+        {populated.map((f, i) => (
+          <PolicyField key={i} label={f.label} value={f.value} />
+        ))}
+      </div>
+    ) : text ? (
+      <p className="text-xs sm:text-sm text-gray-700 leading-relaxed whitespace-pre-line">{text}</p>
+    ) : null;
+
+  if (!body) return null;
+
+  return (
+    <div className="space-y-2.5">
+      <h4 className="flex items-center gap-2 font-extrabold text-gray-900 text-xs sm:text-base">
+        <Icon className="h-4 w-4 text-emerald-600 flex-shrink-0" /> {title}
+      </h4>
+      {body}
+    </div>
+  );
+}
 
 function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
@@ -195,7 +244,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
         return false;
       }
       // Rating
-      if (minRating > 0 && (p.rating || 5) < minRating) {
+      if (minRating > 0 && (p.rating || 0) < minRating) {
         return false;
       }
       // Stock
@@ -206,7 +255,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
     }).sort((a: any, b: any) => {
       if (sortBy === "price_asc") return a.price - b.price;
       if (sortBy === "price_desc") return b.price - a.price;
-      if (sortBy === "rating") return (b.rating || 5) - (a.rating || 5);
+      if (sortBy === "rating") return (b.rating || 0) - (a.rating || 0);
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
   }, [store, searchQuery, selectedCategory, minPrice, maxPrice, minRating, inStockOnly, sortBy]);
@@ -260,6 +309,17 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
       .sort((a: any, b: any) => (b.discountPercent || 0) - (a.discountPercent || 0) || (b.amountSaved || 0) - (a.amountSaved || 0));
   }, [store]);
 
+  // Rating distribution computed from real customer reviews — never assumed
+  const ratingBreakdown = useMemo(() => {
+    const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    (store?.reviews || []).forEach((r: any) => {
+      const value = Math.round(Number(r.rating));
+      if (value >= 1 && value <= 5) counts[value] += 1;
+    });
+    const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+    return { counts, total };
+  }, [store]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col justify-between">
@@ -299,6 +359,26 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   const isLogoUrl = Boolean(store.logo && (store.logo.startsWith("http") || store.logo.startsWith("/") || store.logo.startsWith("data:image/")));
 
   const joinedYear = store.createdAt ? new Date(store.createdAt).getFullYear() : new Date().getFullYear();
+
+  // Assigned store content — single source of truth from backend
+  const storePolicy = store.currentStorePolicy || store.assignedStorePolicy || null;
+  const privacyPolicy = store.currentPrivacyPolicy || store.assignedPrivacyPolicy || null;
+  const shippingPolicy = store.activeShippingPolicy || null;
+  const returnPolicy = store.activeReturnPolicy || null;
+  const refundPolicy = store.activeRefundPolicy || null;
+  const warrantyPolicy = store.activeWarrantyPolicy || null;
+
+  const supportEmail = store.supportEmail || store.contactEmail || null;
+  const supportPhone = store.supportPhone || store.contactPhone || null;
+
+  const hasStorePolicy = Boolean(storePolicy || store.termsConditions);
+  const hasShippingPolicy = Boolean(shippingPolicy || store.shippingPolicy);
+  const hasReturnPolicy = Boolean(returnPolicy || store.returnPolicy);
+  const hasRefundPolicy = Boolean(refundPolicy || store.refundPolicy);
+  const hasWarrantyPolicy = Boolean(warrantyPolicy);
+  const hasPolicies =
+    hasStorePolicy || hasShippingPolicy || hasReturnPolicy || hasRefundPolicy || hasWarrantyPolicy;
+  const hasPrivacy = Boolean(privacyPolicy || store.privacyPolicy);
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col justify-between">
@@ -355,10 +435,17 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                   </div>
 
                   <p className="text-[11px] sm:text-sm text-gray-600 font-medium flex items-center justify-center sm:justify-start gap-1.5 flex-wrap">
-                    <span className="flex items-center gap-0.5 text-amber-500 font-bold">
-                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                      {store.rating}
-                    </span>
+                    {store.numReviews > 0 ? (
+                      <span className="flex items-center gap-0.5 text-amber-500 font-bold">
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                        {Number(store.rating).toFixed(1)}
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-0.5 text-gray-400 font-bold">
+                        <Star className="h-3.5 w-3.5 text-gray-300" />
+                        New
+                      </span>
+                    )}
                     <span className="text-gray-400">•</span>
                     <span>{store.numReviews} Reviews</span>
                     <span className="text-gray-400">•</span>
@@ -637,7 +724,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                         brand={product.brand}
                         storeName={store.name}
                         verified={store.verified}
-                        rating={product.rating || 5}
+                        rating={product.rating || 0}
                         reviews={product.numReviews || 0}
                         price={product.price}
                         originalPrice={product.originalPrice}
@@ -725,7 +812,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                         brand={product.brand}
                         storeName={store.name}
                         verified={store.verified}
-                        rating={product.rating || 5}
+                        rating={product.rating || 0}
                         reviews={product.numReviews || 0}
                         price={product.price}
                         originalPrice={product.originalPrice}
@@ -761,7 +848,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                         brand={product.brand}
                         storeName={store.name}
                         verified={store.verified}
-                        rating={product.rating || 5}
+                        rating={product.rating || 0}
                         reviews={product.numReviews || 0}
                         price={product.price}
                         originalPrice={product.originalPrice}
@@ -818,7 +905,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                       brand={product.brand}
                       storeName={store.name}
                       verified={store.verified}
-                      rating={product.rating || 5}
+                      rating={product.rating || 0}
                       reviews={product.numReviews || 0}
                       price={product.price}
                       originalPrice={product.originalPrice}
@@ -904,23 +991,52 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                       <MapPin className="h-4 w-4 text-emerald-600" /> Contact &amp; Hours
                     </h3>
                     <div className="space-y-2 text-xs text-gray-600">
-                      <div className="flex justify-between border-b border-gray-100 pb-1.5">
+                      <div className="flex justify-between items-start gap-3 border-b border-gray-100 pb-1.5">
                         <span className="font-medium text-gray-400">Location</span>
-                        <span className="font-bold text-gray-900">{store.location || "Accra, Ghana"}</span>
+                        <span className="font-bold text-gray-900 text-right">{store.location || "Accra, Ghana"}</span>
                       </div>
-                      {(store.supportEmail || store.contactEmail) && (
-                        <div className="flex justify-between border-b border-gray-100 pb-1.5">
-                          <span className="font-medium text-gray-400">Support Email</span>
-                          <span className="font-bold text-gray-900 flex items-center gap-1">
-                            <Mail className="h-3 w-3 text-gray-400" /> {store.supportEmail || store.contactEmail}
+                      {store.businessAddress && (
+                        <div className="flex justify-between items-start gap-3 border-b border-gray-100 pb-1.5">
+                          <span className="font-medium text-gray-400">Address</span>
+                          <span className="font-bold text-gray-900 text-right flex items-center gap-1">
+                            <MapPin className="h-3 w-3 text-gray-400" /> {store.businessAddress}
                           </span>
                         </div>
                       )}
-                      {(store.supportPhone || store.contactPhone) && (
-                        <div className="flex justify-between border-b border-gray-100 pb-1.5">
+                      {supportEmail && (
+                        <div className="flex justify-between items-start gap-3 border-b border-gray-100 pb-1.5">
+                          <span className="font-medium text-gray-400">Support Email</span>
+                          <a href={`mailto:${supportEmail}`} className="font-bold text-emerald-700 hover:underline flex items-center gap-1">
+                            <Mail className="h-3 w-3 text-gray-400" /> {supportEmail}
+                          </a>
+                        </div>
+                      )}
+                      {supportPhone && (
+                        <div className="flex justify-between items-start gap-3 border-b border-gray-100 pb-1.5">
                           <span className="font-medium text-gray-400">Support Phone</span>
-                          <span className="font-bold text-gray-900 flex items-center gap-1">
-                            <Phone className="h-3 w-3 text-gray-400" /> {store.supportPhone || store.contactPhone}
+                          <a href={`tel:${supportPhone}`} className="font-bold text-emerald-700 hover:underline flex items-center gap-1">
+                            <Phone className="h-3 w-3 text-gray-400" /> {supportPhone}
+                          </a>
+                        </div>
+                      )}
+                      {store.website && (
+                        <div className="flex justify-between items-start gap-3 border-b border-gray-100 pb-1.5">
+                          <span className="font-medium text-gray-400">Website</span>
+                          <a
+                            href={store.website.startsWith("http") ? store.website : `https://${store.website}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-bold text-emerald-700 hover:underline flex items-center gap-1 break-all"
+                          >
+                            <ExternalLink className="h-3 w-3 text-gray-400" /> {store.website}
+                          </a>
+                        </div>
+                      )}
+                      {store.businessHours && (
+                        <div className="flex justify-between items-start gap-3 border-b border-gray-100 pb-1.5">
+                          <span className="font-medium text-gray-400">Business Hours</span>
+                          <span className="font-bold text-gray-900 text-right flex items-center gap-1">
+                            <Calendar className="h-3 w-3 text-gray-400" /> {store.businessHours}
                           </span>
                         </div>
                       )}
@@ -928,6 +1044,133 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                   </div>
                 </div>
               </div>
+
+              {/* Store Policies */}
+              {hasPolicies && (
+                <div className="bg-white rounded-xl sm:rounded-3xl border border-gray-200 p-4 sm:p-8 space-y-5 shadow-2xs">
+                  <h3 className="text-base sm:text-xl font-black text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-3">
+                    <ShieldCheck className="h-5 w-5 text-emerald-600" /> Store Policies
+                  </h3>
+
+                  {hasStorePolicy && (
+                    <PolicyBlock
+                      icon={FileText}
+                      title={storePolicy?.name || "Store Policy & Terms"}
+                      fields={[
+                        { label: "Description", value: storePolicy?.description },
+                        { label: "Terms & Conditions", value: storePolicy?.termsConditions },
+                        { label: "Customer Responsibilities", value: storePolicy?.customerResponsibilities },
+                        { label: "Seller Responsibilities", value: storePolicy?.sellerResponsibilities },
+                        { label: "Order Acceptance", value: storePolicy?.orderAcceptanceRules },
+                        { label: "Cancellation Rules", value: storePolicy?.cancellationRules },
+                        { label: "Product Restrictions", value: storePolicy?.productRestrictions },
+                        { label: "Dispute Resolution", value: storePolicy?.disputeResolution },
+                        { label: "Effective Date", value: storePolicy?.effectiveDate },
+                      ]}
+                      text={store.termsConditions}
+                    />
+                  )}
+
+                  {hasShippingPolicy && (
+                    <div className={hasStorePolicy ? "border-t border-gray-100 pt-5" : ""}>
+                      <PolicyBlock
+                        icon={Truck}
+                        title={shippingPolicy?.name || "Shipping Policy"}
+                        fields={[
+                          { label: "Method", value: shippingPolicy?.shippingMethod },
+                          { label: "Delivery Time", value: shippingPolicy?.deliveryTime },
+                          { label: "Processing Time", value: shippingPolicy?.processingTime },
+                          { label: "Shipping Cost", value: shippingPolicy?.shippingCost != null ? `GH₵${Number(shippingPolicy.shippingCost).toFixed(2)}` : null },
+                          { label: "Free Shipping Over", value: shippingPolicy?.freeShippingThreshold != null ? `GH₵${Number(shippingPolicy.freeShippingThreshold).toFixed(2)}` : null },
+                          { label: "Delivery Regions", value: Array.isArray(shippingPolicy?.deliveryRegions) ? shippingPolicy.deliveryRegions.join(", ") : shippingPolicy?.deliveryRegions },
+                          { label: "Cash on Delivery", value: shippingPolicy ? (shippingPolicy.cashOnDelivery ? "Available" : "Not available") : null },
+                          { label: "Tracking", value: shippingPolicy ? (shippingPolicy.trackingSupported ? "Supported" : "Not supported") : null },
+                          { label: "Description", value: shippingPolicy?.description },
+                        ]}
+                        text={store.shippingPolicy}
+                      />
+                    </div>
+                  )}
+
+                  {hasReturnPolicy && (
+                    <div className="border-t border-gray-100 pt-5">
+                      <PolicyBlock
+                        icon={RotateCcw}
+                        title={returnPolicy?.name || "Return Policy"}
+                        fields={[
+                          { label: "Return Window", value: returnPolicy?.returnWindow },
+                          { label: "Shipping Responsibility", value: returnPolicy?.shippingResponsibility },
+                          { label: "Conditions", value: returnPolicy?.returnConditions },
+                          { label: "Accepted Reasons", value: returnPolicy?.acceptedReasons },
+                          { label: "Inspection Requirements", value: returnPolicy?.inspectionReqs },
+                          { label: "Description", value: returnPolicy?.description },
+                        ]}
+                        text={store.returnPolicy}
+                      />
+                    </div>
+                  )}
+
+                  {hasRefundPolicy && (
+                    <div className="border-t border-gray-100 pt-5">
+                      <PolicyBlock
+                        icon={CreditCard}
+                        title={refundPolicy?.name || "Refund Policy"}
+                        fields={[
+                          { label: "Refund Type", value: refundPolicy?.refundType },
+                          { label: "Eligibility Period", value: refundPolicy?.eligibilityPeriod },
+                          { label: "Processing Time", value: refundPolicy?.processingTime },
+                          { label: "Conditions", value: refundPolicy?.conditions },
+                          { label: "Excluded Products", value: refundPolicy?.excludedProducts },
+                          { label: "Description", value: refundPolicy?.description },
+                        ]}
+                        text={store.refundPolicy}
+                      />
+                    </div>
+                  )}
+
+                  {hasWarrantyPolicy && (
+                    <div className="border-t border-gray-100 pt-5">
+                      <PolicyBlock
+                        icon={Award}
+                        title={warrantyPolicy?.name || "Warranty Policy"}
+                        fields={[
+                          { label: "Warranty Type", value: warrantyPolicy?.warrantyType },
+                          { label: "Duration", value: warrantyPolicy?.warrantyDuration },
+                          { label: "Coverage", value: warrantyPolicy?.coverage },
+                          { label: "Exclusions", value: warrantyPolicy?.exclusions },
+                          { label: "Claim Process", value: warrantyPolicy?.claimProcess },
+                        ]}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Privacy Policy */}
+              {hasPrivacy && (
+                <div className="bg-white rounded-xl sm:rounded-3xl border border-gray-200 p-4 sm:p-8 space-y-4 shadow-2xs">
+                  <h3 className="text-base sm:text-xl font-black text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-3">
+                    <Lock className="h-5 w-5 text-emerald-600" /> Privacy Policy{privacyPolicy?.name ? ` — ${privacyPolicy.name}` : ""}
+                  </h3>
+                  {privacyPolicy ? (
+                    <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
+                      <PolicyField label="Introduction" value={privacyPolicy.introduction} />
+                      <PolicyField label="Information Collected" value={privacyPolicy.infoCollected} />
+                      <PolicyField label="How Information Is Used" value={privacyPolicy.howInfoUsed} />
+                      <PolicyField label="Cookies" value={privacyPolicy.cookiesPolicy} />
+                      <PolicyField label="Third-Party Services" value={privacyPolicy.thirdPartyServices} />
+                      <PolicyField label="Data Sharing" value={privacyPolicy.dataSharing} />
+                      <PolicyField label="Data Retention" value={privacyPolicy.dataRetention} />
+                      <PolicyField label="Security Measures" value={privacyPolicy.securityMeasures} />
+                      <PolicyField label="Your Rights" value={privacyPolicy.customerRights} />
+                      <PolicyField label="Contact" value={privacyPolicy.contactInfo} />
+                      <PolicyField label="Effective Date" value={privacyPolicy.effectiveDate} />
+                    </div>
+                  ) : (
+                    <p className="text-xs sm:text-sm text-gray-700 leading-relaxed whitespace-pre-line">{store.privacyPolicy}</p>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -937,10 +1180,19 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
               {/* Review Summary */}
               <div className="bg-white rounded-xl sm:rounded-3xl border border-gray-200 p-4 sm:p-8 shadow-2xs grid md:grid-cols-3 gap-4 sm:gap-8 items-center">
                 <div className="text-center md:border-r border-gray-200 pr-0 sm:pr-4">
-                  <div className="text-3xl sm:text-5xl font-black text-gray-900">{store.rating}</div>
+                  <div className="text-3xl sm:text-5xl font-black text-gray-900">
+                    {store.numReviews > 0 ? Number(store.rating).toFixed(1) : "0.0"}
+                  </div>
                   <div className="flex items-center justify-center gap-1 my-1 sm:my-2">
                     {[1, 2, 3, 4, 5].map((s) => (
-                      <Star key={s} className="h-4 w-4 sm:h-5 sm:w-5 fill-amber-400 text-amber-400" />
+                      <Star
+                        key={s}
+                        className={`h-4 w-4 sm:h-5 sm:w-5 ${
+                          s <= Math.round(Number(store.rating) || 0)
+                            ? "fill-amber-400 text-amber-400"
+                            : "fill-gray-200 text-gray-200"
+                        }`}
+                      />
                     ))}
                   </div>
                   <p className="text-xs text-gray-500 font-medium">Based on {store.numReviews} reviews</p>
@@ -948,22 +1200,22 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
 
                 <div className="md:col-span-2 space-y-1.5">
                   <h3 className="font-bold text-gray-900 text-xs sm:text-sm mb-2">Rating Breakdown</h3>
-                  {[5, 4, 3, 2, 1].map((ratingVal) => (
-                    <div key={ratingVal} className="flex items-center gap-2 text-[10px] sm:text-xs text-gray-600">
-                      <span className="w-8 font-semibold">{ratingVal} Star</span>
-                      <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-amber-400 rounded-full"
-                          style={{
-                            width: ratingVal === 5 ? "85%" : ratingVal === 4 ? "12%" : "3%",
-                          }}
-                        />
+                  {[5, 4, 3, 2, 1].map((ratingVal) => {
+                    const count = ratingBreakdown.counts[ratingVal] || 0;
+                    const percent = ratingBreakdown.total > 0 ? Math.round((count / ratingBreakdown.total) * 100) : 0;
+                    return (
+                      <div key={ratingVal} className="flex items-center gap-2 text-[10px] sm:text-xs text-gray-600">
+                        <span className="w-8 font-semibold">{ratingVal} Star</span>
+                        <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-amber-400 rounded-full"
+                            style={{ width: `${percent}%` }}
+                          />
+                        </div>
+                        <span className="w-8 text-right font-medium">{percent}%</span>
                       </div>
-                      <span className="w-8 text-right font-medium">
-                        {ratingVal === 5 ? "85%" : ratingVal === 4 ? "12%" : "3%"}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 

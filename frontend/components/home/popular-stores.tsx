@@ -109,8 +109,8 @@ export function PopularStores({ initialStores }: { initialStores?: any[] }) {
 
                         <div className="flex items-center gap-1 sm:gap-3 text-[9px] sm:text-xs text-gray-600 flex-wrap">
                           <div className="flex items-center gap-0.5 font-bold text-gray-900">
-                            <Star className="h-2.5 w-2.5 sm:h-4 sm:w-4 fill-yellow-400 text-yellow-400" />
-                            <span>{store.rating ?? "5.0"}</span>
+                            <Star className={`h-2.5 w-2.5 sm:h-4 sm:w-4 ${store.rating > 0 ? "fill-yellow-400 text-yellow-400" : "fill-gray-200 text-gray-200"}`} />
+                            <span>{store.rating > 0 ? Number(store.rating).toFixed(1) : "New"}</span>
                           </div>
                           <span className="hidden sm:inline">•</span>
                           <div className="flex items-center gap-0.5">

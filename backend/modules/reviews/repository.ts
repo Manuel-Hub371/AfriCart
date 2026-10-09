@@ -178,7 +178,7 @@ export class ReviewRepository {
       }
     });
 
-    const averageRating = Math.round((aggregate._avg.rating || 5.0) * 10) / 10;
+    const averageRating = Math.round((aggregate._avg.rating || 0) * 10) / 10;
 
     return { reviews, total, averageRating, ratingBreakdown };
   }

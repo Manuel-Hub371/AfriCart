@@ -37,7 +37,7 @@ export function StoreCard({
   banner,
   logo,
   verified = true,
-  rating = 5.0,
+  rating = 0,
   products,
   productCount,
   followers,
@@ -177,8 +177,8 @@ export function StoreCard({
           {/* Real-time DB Stats */}
           <div className="grid grid-cols-2 gap-1 text-[9px] sm:text-xs text-gray-600">
             <div className="flex items-center gap-0.5">
-              <Star className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 fill-yellow-400 text-yellow-400" />
-              <span className="font-bold text-gray-900">{rating}</span>
+              <Star className={`h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 ${rating > 0 ? "fill-yellow-400 text-yellow-400" : "fill-gray-200 text-gray-200"}`} />
+              <span className="font-bold text-gray-900">{rating > 0 ? Number(rating).toFixed(1) : "New"}</span>
             </div>
             <div className="flex items-center gap-0.5">
               <Package className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-gray-400" />

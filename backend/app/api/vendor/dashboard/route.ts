@@ -143,7 +143,7 @@ export async function GET(req: NextRequest) {
         shippedToday: shippedTodayCount,
         totalProducts: productsCount,
         totalCustomers: uniqueCustomerIds.size,
-        avgRating: Number((productRatingAggregate._avg.rating || 5.0).toFixed(1)),
+        avgRating: Number((productRatingAggregate._avg.rating || 0).toFixed(1)),
         numReviews: productRatingAggregate._sum.numReviews || 0,
       },
       recentOrders: recentOrders.map((o) => {

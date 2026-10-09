@@ -227,7 +227,7 @@ export async function GET(req: NextRequest) {
           discountPercent: pricing.discountPercent,
 
           // Performance & store details
-          rating: Number(p.rating || 5.0),
+          rating: Number(p.rating || 0),
           numReviews: p.numReviews || 0,
           soldCount: p.soldCount || 0,
           stock: p.stock,

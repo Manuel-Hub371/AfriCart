@@ -127,7 +127,7 @@ export function ProductCard({ product, isSelected, onSelect, onAction }: Product
           </p>
           <div className="flex items-center gap-1">
             <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-            <span className="text-xs font-bold text-gray-700">{product.rating || 5.0}</span>
+            <span className="text-xs font-bold text-gray-700">{product.rating ? Number(product.rating).toFixed(1) : "New"}</span>
           </div>
         </div>
 

@@ -27,7 +27,7 @@ export function ProductGrid({ products = [], totalProducts = 0, showCount = true
             brand={product.brand}
             storeName={product.store?.name || "AfriCart Store"}
             verified={true}
-            rating={product.rating || 5.0}
+            rating={product.rating || 0}
             reviews={product.numReviews || 0}
             // Effective (campaign-adjusted) price from API
             price={product.price}

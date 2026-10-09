@@ -462,7 +462,7 @@ export default function DealsPage() {
                     brand={product.brand}
                     storeName={product.store?.name || "AfriCart Store"}
                     verified={true}
-                    rating={product.rating || 5}
+                    rating={product.rating || 0}
                     reviews={product.numReviews || 0}
                     price={product.price}
                     originalPrice={product.originalPrice}

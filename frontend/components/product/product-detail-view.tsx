@@ -129,7 +129,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                     brand={product.brand}
                     category={product.category}
                     sku={activeSku}
-                    rating={product.rating || 5.0}
+                    rating={product.rating || 0}
                     reviews={product.numReviews || 0}
                     soldCount={product.soldCount || 0}
                     status={product.status}

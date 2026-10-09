@@ -196,8 +196,8 @@ export function ProductCard({
 
           <div className="flex items-center gap-1 text-[10px] sm:text-[11px]">
             <div className="flex items-center gap-0.5">
-              <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-              <span className="font-bold text-gray-900">{rating || "5.0"}</span>
+              <Star className={`h-3 w-3 ${rating > 0 ? "fill-yellow-400 text-yellow-400" : "fill-gray-200 text-gray-200"}`} />
+              <span className="font-bold text-gray-900">{rating > 0 ? Number(rating).toFixed(1) : "New"}</span>
             </div>
             <span className="text-gray-400">({reviews || 0})</span>
           </div>

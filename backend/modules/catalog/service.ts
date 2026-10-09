@@ -344,7 +344,7 @@ export class CatalogService {
           }
         });
       }
-      const averageRating = totalRatingCount > 0 ? Number((totalRatingSum / totalRatingCount).toFixed(1)) : 5.0;
+      const averageRating = totalRatingCount > 0 ? Number((totalRatingSum / totalRatingCount).toFixed(1)) : 0;
 
       const categoryAssignments = Array.isArray(s.categories) ? s.categories : [];
       const categoriesList = categoryAssignments
@@ -424,7 +424,7 @@ export class CatalogService {
       }
     });
 
-    const averageRating = totalRatingsCount > 0 ? Number((totalRatingsSum / totalRatingsCount).toFixed(1)) : 5.0;
+    const averageRating = totalRatingsCount > 0 ? Number((totalRatingsSum / totalRatingsCount).toFixed(1)) : 0;
 
     const assignedStorePolicy = (store as any).currentStorePolicy || (store as any).storePolicies?.find((p: any) => p.isActive) || (store as any).storePolicies?.[0] || null;
     const assignedPrivacyPolicy = (store as any).currentPrivacyPolicy || (store as any).privacyPolicies?.find((p: any) => p.isActive) || (store as any).privacyPolicies?.[0] || null;

@@ -281,7 +281,7 @@ export default function ProductWorkspacePage({ params }: ProductWorkspaceProps) 
               <div className="border-l pl-6 space-y-1">
                 <p className="text-xs text-gray-400 font-bold uppercase">Customer Rating</p>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-2xl font-extrabold text-amber-500">★ {(product.rating || 5.0).toFixed(1)}</h3>
+                  <h3 className="text-2xl font-extrabold text-amber-500">★ {(product.rating || 0).toFixed(1)}</h3>
                   <span className="text-xs text-gray-400">({product.numReviews || reviews.length} reviews)</span>
                 </div>
                 <p className="text-xs text-gray-500">Verified buyer feedback</p>

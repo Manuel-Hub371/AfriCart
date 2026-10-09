@@ -199,7 +199,7 @@ export default function CampaignDetailPage({ params }: { params: Promise<{ slug:
                   brand={p.brand}
                   storeName={p.storeName}
                   verified={p.verified}
-                  rating={p.rating || 5}
+                  rating={p.rating || 0}
                   reviews={p.numReviews || 0}
                   price={p.price}
                   originalPrice={p.originalPrice}
