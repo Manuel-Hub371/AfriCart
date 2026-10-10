@@ -19,7 +19,6 @@ export interface AdminSidebarContentProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
   onExpandSidebar: () => void;
-  /** Close the mobile drawer (no-op on desktop). */
   onNavigate: () => void;
   counts: AdminNavCounts;
   countsLoading?: boolean;
@@ -64,10 +63,8 @@ export function AdminSidebarContent({
     } catch {
       return new Set(autoOpen);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   });
 
-  // Always keep the group that owns the active route expanded.
   useEffect(() => {
     setExpandedGroups((prev) => {
       if ([...autoOpen].every((id) => prev.has(id))) return prev;
@@ -77,7 +74,6 @@ export function AdminSidebarContent({
     });
   }, [autoOpen]);
 
-  // Persist expansion state.
   useEffect(() => {
     try {
       localStorage.setItem(EXPANDED_GROUPS_KEY, JSON.stringify([...expandedGroups]));
@@ -98,7 +94,7 @@ export function AdminSidebarContent({
   const isEmptyNav = nav.length === 0;
 
   return (
-    <div className="flex h-full w-full flex-col bg-slate-900">
+    <div className="flex h-full w-full flex-col bg-white">
       <AdminSidebarHeader
         collapsed={collapsed}
         onToggleCollapse={onToggleCollapse}
@@ -107,10 +103,10 @@ export function AdminSidebarContent({
 
       <nav
         aria-label="Admin navigation"
-        className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-4"
+        className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-3 space-y-1"
       >
         {isEmptyNav ? (
-          <p className="px-3 text-xs font-medium italic text-slate-600">
+          <p className="px-3 text-xs font-medium text-neutral-500">
             No navigation available for this account.
           </p>
         ) : (
@@ -131,7 +127,7 @@ export function AdminSidebarContent({
         )}
       </nav>
 
-      <div className="border-t border-slate-800 bg-slate-950/40 p-3">
+      <div className="border-t border-neutral-200 bg-neutral-50 p-3">
         <AdminAccountMenu collapsed={collapsed} />
       </div>
     </div>

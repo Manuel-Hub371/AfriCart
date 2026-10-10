@@ -30,13 +30,11 @@ export function AdminNavigationGroup({
   const isEmpty = section.items.length === 0;
 
   if (collapsed) {
-    // In the icon rail we hide group headings and rely on a thin divider. Empty
-    // sections are omitted entirely so the rail only shows real destinations.
     if (isEmpty) return null;
     return (
       <div className="py-1">
-        <div className="mx-3 my-2 border-t border-slate-800" aria-hidden="true" />
-        <ul className="space-y-1">
+        <div className="mx-2 my-1.5 border-t border-neutral-200" aria-hidden="true" />
+        <ul className="space-y-0.5">
           {section.items.map((item) => (
             <AdminNavigationItem
               key={item.id}
@@ -57,17 +55,17 @@ export function AdminNavigationGroup({
   }
 
   return (
-    <div className="space-y-1.5">
-      <h2 className="px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+    <div className="space-y-1">
+      <h2 className="px-3 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
         {section.label}
       </h2>
 
       {isEmpty ? (
-        <p className="px-3 py-1 text-xs font-medium italic text-slate-600">
+        <p className="px-3 py-1 text-xs font-medium text-neutral-400">
           {EMPTY_SECTION_NOTE}
         </p>
       ) : (
-        <ul className="space-y-1">
+        <ul className="space-y-0.5">
           {section.items.map((item) => (
             <AdminNavigationItem
               key={item.id}

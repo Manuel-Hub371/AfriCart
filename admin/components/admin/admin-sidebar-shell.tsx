@@ -8,7 +8,6 @@ import { AdminSidebarContent } from "./sidebar/admin-sidebar-content";
 const COLLAPSE_KEY = "africart_admin_sidebar_collapsed";
 
 export interface AdminSidebarShellProps {
-  /** Desktopsidebar is shown when `true`; mobile drawer uses internal state. */
   desktopCollapsed?: boolean;
   onDesktopToggle?: (collapsed: boolean) => void;
 }
@@ -21,7 +20,6 @@ export function AdminSidebarShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Initialize collapse from localStorage on desktop.
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
@@ -58,24 +56,23 @@ export function AdminSidebarShell({
 
   const handleCloseMobile = () => setMobileOpen(false);
 
-  // Desktop rail
-  const railClasses = `hidden lg:fixed lg:inset-y-0 lg:flex lg:flex-col z-50 bg-slate-900 border-r border-slate-800 transition-[width] duration-200 ${
-    (desktopCollapsed ?? collapsed) ? "lg:w-20" : "lg:w-72"
+  const railClasses = `hidden lg:fixed lg:inset-y-0 lg:flex lg:flex-col z-50 bg-white border-r border-neutral-200 transition-[width] duration-200 ${
+    (desktopCollapsed ?? collapsed) ? "lg:w-20" : "lg:w-64"
   }`;
 
   return (
     <>
       {/* Mobile top bar button */}
-      <div className="lg:hidden flex h-14 items-center border-b border-slate-800 bg-slate-900 px-3">
+      <div className="lg:hidden flex h-14 items-center border-b border-neutral-200 bg-white px-3">
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
           aria-label="Open admin navigation"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 text-slate-300 transition-colors hover:bg-slate-800"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-300 text-neutral-700 transition-colors hover:bg-neutral-100"
         >
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
-        <span className="ml-2 text-sm font-semibold text-slate-100">Admin</span>
+        <span className="ml-2 text-sm font-semibold text-neutral-900">AfriCart Admin</span>
       </div>
 
       {/* Desktop sidebar */}
@@ -95,12 +92,12 @@ export function AdminSidebarShell({
       {mobileOpen && (
         <div className="lg:hidden">
           <div
-            className="fixed inset-0 z-40 bg-slate-950/70"
+            className="fixed inset-0 z-40 bg-neutral-900/50"
             onClick={handleCloseMobile}
             aria-hidden="true"
           />
           <aside
-            className="fixed inset-y-0 left-0 z-50 flex w-full max-w-xs flex-col bg-slate-900 border-r border-slate-800 shadow-xl"
+            className="fixed inset-y-0 left-0 z-50 flex w-full max-w-xs flex-col bg-white border-r border-neutral-200 shadow-xl"
             aria-label="Mobile admin navigation"
           >
             <AdminSidebarContent

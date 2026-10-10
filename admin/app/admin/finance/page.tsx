@@ -1,108 +1,137 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DollarSign, Store, TrendingUp, Wallet, Loader2 } from "lucide-react";
+import { DollarSign, TrendingUp, CreditCard, AlertCircle } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 
-export default function AdminFinancePage() {
-  const [finance, setFinance] = useState<any>(null);
+export default function FinancePage() {
+  const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function loadFinance() {
+    async function loadFinanceData() {
       try {
         setLoading(true);
         const res = await apiFetch("/api/admin/finance");
         if (res.ok) {
-          const data = await res.json();
-          setFinance(data);
+          const financeData = await res.json();
+          setData(financeData);
         }
       } catch (err) {
-        console.error("Failed to fetch finance:", err);
+        console.error("Failed to fetch finance data:", err);
       } finally {
         setLoading(false);
       }
     }
-    loadFinance();
+    loadFinanceData();
   }, []);
 
   if (loading) {
     return (
-      <div className="py-20 flex flex-col items-center justify-center space-y-3">
-        <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
-        <p className="text-xs font-semibold text-slate-400">Loading financial ledger...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
+        <div className="w-10 h-10 border-4 border-primary-200 border-t-primary-700 rounded-full animate-spin" />
+        <p className="text-sm font-medium text-neutral-600">Loading financial data...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-6">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-100 flex items-center gap-3">
-            <DollarSign className="w-6 h-6 text-emerald-400" /> Platform Financial Ledger & Payouts
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Real backend marketplace transaction volume, 5% platform commissions, and merchant payout allocations.
+    <div className="space-y-6 max-w-7xl mx-auto">
+      <div>
+        <h1 className="text-2xl font-bold text-neutral-900 flex items-center gap-2">
+          <DollarSign className="w-6 h-6 text-primary-700" /> Financial Overview
+        </h1>
+        <p className="text-sm text-neutral-600 mt-1">
+          Revenue, commissions, and payout management
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="bg-white border border-neutral-200 rounded-lg p-5">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-semibold text-neutral-600 uppercase tracking-wide">Total Revenue</span>
+            <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
+              <TrendingUp className="w-5 h-5 text-green-700" />
+            </div>
+          </div>
+          <p className="text-3xl font-bold text-green-700">
+            GH₵{data?.totalRevenue?.toLocaleString("en-US", { minimumFractionDigits: 2 }) || "0.00"}
           </p>
+          <p className="text-xs text-neutral-600 mt-2">All completed transactions</p>
+        </div>
+
+        <div className="bg-white border border-neutral-200 rounded-lg p-5">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-semibold text-neutral-600 uppercase tracking-wide">Platform Commission</span>
+            <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+              <DollarSign className="w-5 h-5 text-blue-700" />
+            </div>
+          </div>
+          <p className="text-3xl font-bold text-blue-700">
+            GH₵{data?.platformCommission?.toLocaleString("en-US", { minimumFractionDigits: 2 }) || "0.00"}
+          </p>
+          <p className="text-xs text-neutral-600 mt-2">Total commissions earned</p>
+        </div>
+
+        <div className="bg-white border border-neutral-200 rounded-lg p-5">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-semibold text-neutral-600 uppercase tracking-wide">Pending Payouts</span>
+            <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center">
+              <CreditCard className="w-5 h-5 text-amber-700" />
+            </div>
+          </div>
+          <p className="text-3xl font-bold text-amber-700">
+            GH₵{data?.pendingPayouts?.toLocaleString("en-US", { minimumFractionDigits: 2 }) || "0.00"}
+          </p>
+          <p className="text-xs text-neutral-600 mt-2">{data?.pendingPayoutCount || 0} requests</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Gross Delivered Volume</span>
-            <TrendingUp className="w-5 h-5 text-emerald-400" />
+      <div className="bg-white border border-neutral-200 rounded-lg p-6">
+        <h3 className="text-base font-semibold text-neutral-900 mb-4">Recent Transactions</h3>
+        {data?.recentTransactions && data.recentTransactions.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-700 font-semibold text-xs uppercase">
+                  <th className="py-3 px-4">Transaction ID</th>
+                  <th className="py-3 px-4">Type</th>
+                  <th className="py-3 px-4">Amount</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4">Date</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-200">
+                {data.recentTransactions.map((txn: any) => (
+                  <tr key={txn.id} className="hover:bg-neutral-50">
+                    <td className="py-3 px-4 font-mono text-neutral-900">{txn.id}</td>
+                    <td className="py-3 px-4 text-neutral-700">{txn.type}</td>
+                    <td className="py-3 px-4 font-mono font-semibold text-neutral-900">
+                      GH₵{txn.amount.toFixed(2)}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+                        txn.status === "COMPLETED"
+                          ? "bg-green-100 text-green-700"
+                          : "bg-amber-100 text-amber-700"
+                      }`}>
+                        {txn.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-neutral-600">
+                      {new Date(txn.createdAt).toLocaleDateString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <p className="text-3xl font-extrabold text-slate-100 font-mono">
-            GH₵{(finance?.grossVolume || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}
-          </p>
-          <p className="text-[11px] text-slate-500">Total delivered order volume processed through platform</p>
-        </div>
-
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">AfriCart Commission (5%)</span>
-            <DollarSign className="w-5 h-5 text-teal-400" />
+        ) : (
+          <div className="py-12 text-center">
+            <AlertCircle className="w-12 h-12 text-neutral-300 mx-auto mb-3" />
+            <p className="text-sm text-neutral-500">No transaction data available</p>
           </div>
-          <p className="text-3xl font-extrabold text-emerald-400 font-mono">
-            GH₵{(finance?.platformRevenue || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}
-          </p>
-          <p className="text-[11px] text-slate-500">Net platform revenue earned from marketplace transactions</p>
-        </div>
-
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Vendor Net Payout Pool</span>
-            <Wallet className="w-5 h-5 text-blue-400" />
-          </div>
-          <p className="text-3xl font-extrabold text-slate-100 font-mono">
-            GH₵{(finance?.vendorPayoutsTotal || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}
-          </p>
-          <p className="text-[11px] text-slate-500">95% allocated for distribution to active vendor accounts</p>
-        </div>
-      </div>
-
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
-        <h3 className="font-bold text-slate-100 text-sm">Financial Allocation Parameters</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
-            <span className="text-slate-500 font-bold block">Commission Model</span>
-            <span className="font-bold text-slate-200 mt-1 block">5.0% Standard Flat Fee</span>
-          </div>
-          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
-            <span className="text-slate-500 font-bold block">Active Merchant Outlets</span>
-            <span className="font-bold text-emerald-400 mt-1 block">{finance?.activeStoresCount || 0} Active Stores</span>
-          </div>
-          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
-            <span className="text-slate-500 font-bold block">Settled Transactions</span>
-            <span className="font-bold text-blue-400 mt-1 block">{finance?.completedOrdersCount || 0} Orders</span>
-          </div>
-          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
-            <span className="text-slate-500 font-bold block">Settlement Frequency</span>
-            <span className="font-bold text-slate-200 mt-1 block">Weekly Automatic MoMo / Bank</span>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

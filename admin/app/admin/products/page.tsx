@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Package, ExternalLink, Loader2 } from "lucide-react";
-import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
+import { Package, Search } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     async function loadProducts() {
@@ -27,81 +27,96 @@ export default function AdminProductsPage() {
     loadProducts();
   }, []);
 
+  const filteredProducts = products.filter((product) =>
+    searchQuery
+      ? product.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        product.sku?.toLowerCase().includes(searchQuery.toLowerCase())
+      : true
+  );
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-100 flex items-center gap-3">
-            <Package className="w-6 h-6 text-emerald-400" /> Marketplace Product Catalog Oversight
+          <h1 className="text-2xl font-bold text-neutral-900 flex items-center gap-2">
+            <Package className="w-6 h-6 text-primary-700" /> Product Catalog
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Global catalog inventory across all active vendor stores.
+          <p className="text-sm text-neutral-600 mt-1">
+            Marketplace product listings and inventory
           </p>
         </div>
-        <div className="text-xs text-slate-400 font-mono bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
-          Total Products: {products.length}
+        <div className="text-sm font-medium text-neutral-600">
+          {products.length} {products.length === 1 ? "Product" : "Products"}
         </div>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
+      <div className="bg-white border border-neutral-200 rounded-lg p-4 flex items-center gap-3">
+        <Search className="w-5 h-5 text-neutral-400" />
+        <input
+          type="search"
+          placeholder="Search products by name or SKU..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="flex-1 outline-none text-sm"
+        />
+      </div>
+
+      <div className="bg-white border border-neutral-200 rounded-lg overflow-hidden">
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center space-y-3">
-            <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
-            <p className="text-xs font-semibold text-slate-400">Loading catalog products...</p>
+            <div className="w-8 h-8 border-4 border-neutral-200 border-t-primary-700 rounded-full animate-spin" />
+            <p className="text-sm font-medium text-neutral-600">Loading products...</p>
           </div>
-        ) : products.length > 0 ? (
+        ) : filteredProducts.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full text-left text-sm">
               <thead>
-                <tr className="bg-slate-950/80 text-slate-400 uppercase font-bold text-[10px] tracking-wider border-b border-slate-800">
-                  <th className="py-4 px-6">Product Item</th>
-                  <th className="py-4 px-6">Merchant Store</th>
-                  <th className="py-4 px-6">Category</th>
-                  <th className="py-4 px-6">Price</th>
-                  <th className="py-4 px-6">Stock</th>
-                  <th className="py-4 px-6">Status</th>
+                <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-700 font-semibold text-xs uppercase">
+                  <th className="py-3 px-6">Product</th>
+                  <th className="py-3 px-6">SKU</th>
+                  <th className="py-3 px-6">Store</th>
+                  <th className="py-3 px-6">Category</th>
+                  <th className="py-3 px-6">Price</th>
+                  <th className="py-3 px-6">Stock</th>
+                  <th className="py-3 px-6">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 font-medium">
-                {products.map((p) => {
-                  const coverImage = extractCoverImage(p.images || p.image, p.name, p.category);
-                  const imgSrc = coverImage || getCategoryFallbackImage(p.name, p.category);
-
-                  return (
-                    <tr key={p.id} className="hover:bg-slate-800/40 transition-colors">
-                      <td className="py-4 px-6">
-                        <div className="flex items-center gap-3">
-                          <img
-                            src={imgSrc}
-                            alt={p.name}
-                            className="w-9 h-9 object-cover rounded-lg border border-slate-800"
-                            onError={(e) => {
-                              const target = e.currentTarget;
-                              const fallback = getCategoryFallbackImage(p.name, p.category);
-                              if (target.src !== fallback) {
-                                target.src = fallback;
-                              }
-                            }}
-                          />
-                        <div>
-                          <p className="font-bold text-slate-100">{p.name}</p>
-                          <p className="text-[10px] text-slate-500 font-mono">ID: {p.id.slice(0, 8)}</p>
+              <tbody className="divide-y divide-neutral-200">
+                {filteredProducts.map((p) => (
+                  <tr key={p.id} className="hover:bg-neutral-50 transition-colors">
+                    <td className="py-4 px-6">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded bg-neutral-100 flex items-center justify-center shrink-0">
+                          <Package className="w-5 h-5 text-neutral-400" />
                         </div>
+                        <div className="font-medium text-neutral-900">{p.name}</div>
                       </div>
                     </td>
-                    <td className="py-4 px-6 font-bold text-emerald-400">{p.storeName}</td>
-                    <td className="py-4 px-6 text-slate-300">{p.category}</td>
-                    <td className="py-4 px-6 font-mono font-bold text-slate-100">GH₵{p.price.toFixed(2)}</td>
-                    <td className="py-4 px-6 font-mono text-slate-300">{p.stock} units</td>
-                    <td className="py-4 px-6 font-bold text-emerald-400">{p.status}</td>
+                    <td className="py-4 px-6 font-mono text-neutral-600">{p.sku || "—"}</td>
+                    <td className="py-4 px-6 font-medium text-primary-700">{p.storeName || "—"}</td>
+                    <td className="py-4 px-6 text-neutral-600">{p.category || "—"}</td>
+                    <td className="py-4 px-6 font-mono font-semibold text-neutral-900">
+                      GH₵{p.price ? p.price.toFixed(2) : "0.00"}
+                    </td>
+                    <td className="py-4 px-6 text-neutral-700">{p.stock ?? "—"}</td>
+                    <td className="py-4 px-6">
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+                        p.status === "ACTIVE" || p.status === "PUBLISHED"
+                          ? "bg-green-100 text-green-700"
+                          : "bg-amber-100 text-amber-700"
+                      }`}>
+                        {p.status || "UNKNOWN"}
+                      </span>
+                    </td>
                   </tr>
-                );
-              })}
-            </tbody>
+                ))}
+              </tbody>
             </table>
           </div>
         ) : (
-          <div className="p-12 text-center text-slate-500 text-xs">No products in catalog.</div>
+          <div className="p-12 text-center text-neutral-500 text-sm">
+            {searchQuery ? "No products match your search" : "No products found"}
+          </div>
         )}
       </div>
     </div>

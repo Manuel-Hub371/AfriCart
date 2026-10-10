@@ -10,25 +10,25 @@
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    --primary: 142 76% 36%;
+    --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 96%;
+    --secondary: 214 32% 91%;
     --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 220 14% 96%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 142 76% 36%;
+    --muted: 214 32% 91%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 221 83% 53%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 73% 41%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 142 76% 36%;
-    --radius: 0.75rem;
-    --chart-1: 142 76% 36%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 221 83% 53%;
+    --radius: 0.5rem;
+    --chart-1: 221 83% 53%;
+    --chart-2: 217 91% 60%;
+    --chart-3: 212 95% 68%;
+    --chart-4: 195 92% 56%;
+    --chart-5: 173 58% 39%;
   }
 }
 
@@ -37,135 +37,64 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-neutral-50 text-neutral-900 antialiased;
   }
   
   html {
     scroll-behavior: smooth;
   }
 
-  /* Custom Scrollbar Styling - Modern & Minimal */
+  /* Professional Scrollbar Styling */
   * {
     scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-  }
-
-  /* Show scrollbar on hover */
-  *:hover {
-    scrollbar-color: #10b981 #f3f4f6;
+    scrollbar-color: #CBD5E1 #F1F5F9;
   }
 
   /* Webkit browsers (Chrome, Safari, Edge) */
   *::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
   }
 
   *::-webkit-scrollbar-track {
-    background: transparent;
-    border-radius: 10px;
+    background: #F1F5F9;
+    border-radius: 3px;
   }
 
   *::-webkit-scrollbar-thumb {
-    background: transparent;
-    border-radius: 10px;
+    background: #CBD5E1;
+    border-radius: 3px;
     transition: background 0.2s ease;
   }
 
-  /* Show scrollbar thumb on hover */
-  *:hover::-webkit-scrollbar-track {
-    background: #f3f4f6;
-  }
-
-  *:hover::-webkit-scrollbar-thumb {
-    background: #d1d5db;
-  }
-
-  *:hover::-webkit-scrollbar-thumb:hover {
-    background: #10b981;
-  }
-
-  /* Thin scrollbar for horizontal navigation */
-  .thin-scrollbar::-webkit-scrollbar {
-    height: 4px;
-  }
-
-  .thin-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .thin-scrollbar::-webkit-scrollbar-thumb {
-    background: transparent;
-  }
-
-  .thin-scrollbar:hover::-webkit-scrollbar-track {
-    background: #f3f4f6;
-  }
-
-  .thin-scrollbar:hover::-webkit-scrollbar-thumb {
-    background: #d1d5db;
-  }
-
-  .thin-scrollbar:hover::-webkit-scrollbar-thumb:hover {
-    background: #10b981;
+  *::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
   }
 }
 
 @layer components {
-  .glass-effect {
-    @apply bg-white/80 backdrop-blur-lg border border-white/20;
+  .admin-card {
+    @apply bg-white border border-neutral-200 shadow-sm rounded-lg;
   }
   
-  .gradient-primary {
-    @apply bg-gradient-to-br from-green-500 via-emerald-600 to-teal-600;
+  .admin-card-hover {
+    @apply transition-all duration-200 hover:shadow-md hover:border-neutral-300;
   }
   
-  .gradient-secondary {
-    @apply bg-gradient-to-br from-lime-500 to-green-600;
+  .status-badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
   }
   
-  .card-hover {
-    @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
+  .btn-primary {
+    @apply bg-primary-700 text-white hover:bg-primary-800 px-4 py-2 rounded-md font-medium transition-colors;
   }
   
-  .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-green-600 to-emerald-600;
-  }
-  
-  .section-padding {
-    @apply py-16 md:py-24;
+  .btn-secondary {
+    @apply bg-white text-neutral-700 border border-neutral-300 hover:bg-neutral-50 px-4 py-2 rounded-md font-medium transition-colors;
   }
 }
 
 @layer utilities {
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
-  }
-  
-  @keyframes float {
-    0%, 100% {
-      transform: translateY(0px);
-    }
-    50% {
-      transform: translateY(-10px);
-    }
-  }
-  
-  .animate-slide-up {
-    animation: slideUp 0.6s ease-out;
-  }
-  
-  @keyframes slideUp {
-    from {
-      opacity: 0;
-      transform: translateY(30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;

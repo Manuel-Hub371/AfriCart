@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ShieldAlert, ShieldCheck, Loader2 } from "lucide-react";
+import { ScrollText, Search, ShieldCheck } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 
-export default function AdminAuditLogsPage() {
+export default function AuditLogsPage() {
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     async function loadLogs() {
@@ -26,63 +27,90 @@ export default function AdminAuditLogsPage() {
     loadLogs();
   }, []);
 
+  const filteredLogs = logs.filter((log) =>
+    searchQuery
+      ? log.action?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        log.actor?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        log.targetResource?.toLowerCase().includes(searchQuery.toLowerCase())
+      : true
+  );
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-100 flex items-center gap-3">
-            <ShieldAlert className="w-6 h-6 text-emerald-400" /> Platform Security & Audit Trail
+          <h1 className="text-2xl font-bold text-neutral-900 flex items-center gap-2">
+            <ShieldCheck className="w-6 h-6 text-primary-700" /> Admin Activity Logs
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Immutable log of all administrative decisions, vendor approvals, rejections, and system state mutations.
+          <p className="text-sm text-neutral-600 mt-1">
+            Security audit trail and administrative actions
           </p>
         </div>
-        <div className="text-xs text-slate-400 font-mono bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
-          Logged Events: {logs.length}
+        <div className="text-sm font-medium text-neutral-600">
+          {logs.length} {logs.length === 1 ? "Entry" : "Entries"}
         </div>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
+      <div className="bg-white border border-neutral-200 rounded-lg p-4 flex items-center gap-3">
+        <Search className="w-5 h-5 text-neutral-400" />
+        <input
+          type="search"
+          placeholder="Search logs by action, actor, or resource..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="flex-1 outline-none text-sm"
+        />
+      </div>
+
+      <div className="bg-white border border-neutral-200 rounded-lg overflow-hidden">
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center space-y-3">
-            <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
-            <p className="text-xs font-semibold text-slate-400">Loading audit records...</p>
+            <div className="w-8 h-8 border-4 border-neutral-200 border-t-primary-700 rounded-full animate-spin" />
+            <p className="text-sm font-medium text-neutral-600">Loading audit logs...</p>
           </div>
-        ) : logs.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-slate-950/80 text-slate-400 uppercase font-bold text-[10px] tracking-wider border-b border-slate-800">
-                  <th className="py-4 px-6">Timestamp</th>
-                  <th className="py-4 px-6">Actor / Admin</th>
-                  <th className="py-4 px-6">Action Event</th>
-                  <th className="py-4 px-6">Target Resource</th>
-                  <th className="py-4 px-6">Metadata Details</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60 font-mono">
-                {logs.map((l) => (
-                  <tr key={l.id} className="hover:bg-slate-800/40 transition-colors">
-                    <td className="py-4 px-6 text-slate-400 text-[11px]">
-                      {new Date(l.createdAt).toLocaleString()}
-                    </td>
-                    <td className="py-4 px-6 font-bold text-slate-200">{l.actor}</td>
-                    <td className="py-4 px-6">
-                      <span className="px-2.5 py-1 rounded bg-slate-800 text-emerald-400 border border-slate-700 text-[10px] font-bold">
-                        {l.action}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6 text-slate-300">{l.targetResource}</td>
-                    <td className="py-4 px-6 text-slate-400 text-[11px]">
-                      {l.metadata ? JSON.stringify(l.metadata) : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        ) : filteredLogs.length > 0 ? (
+          <div className="divide-y divide-neutral-200">
+            {filteredLogs.map((log) => (
+              <div key={log.id} className="p-5 hover:bg-neutral-50 transition-colors">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3 flex-1">
+                    <div className="w-8 h-8 rounded-lg bg-primary-100 flex items-center justify-center shrink-0 mt-0.5">
+                      <ScrollText className="w-4 h-4 text-primary-700" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="px-2.5 py-0.5 rounded-md bg-primary-100 text-primary-700 font-semibold text-xs uppercase">
+                          {log.action}
+                        </span>
+                        <span className="font-semibold text-neutral-900">{log.actor}</span>
+                      </div>
+                      <p className="text-sm text-neutral-600 mt-1">
+                        <span className="text-neutral-500">Resource:</span>{" "}
+                        <span className="font-mono">{log.targetResource}</span>
+                      </p>
+                      {log.metadata && (
+                        <p className="text-xs text-neutral-500 mt-1">
+                          {JSON.stringify(log.metadata)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-xs font-medium text-neutral-600">
+                      {new Date(log.createdAt).toLocaleDateString()}
+                    </p>
+                    <p className="text-xs text-neutral-500">
+                      {new Date(log.createdAt).toLocaleTimeString()}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         ) : (
-          <div className="p-12 text-center text-slate-500 text-xs">No audit logs recorded yet.</div>
+          <div className="p-12 text-center text-neutral-500 text-sm">
+            {searchQuery ? "No logs match your search" : "No audit logs recorded"}
+          </div>
         )}
       </div>
     </div>
