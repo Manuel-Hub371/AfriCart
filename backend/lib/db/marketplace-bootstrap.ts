@@ -99,7 +99,7 @@ export async function ensureDemoMarketplace(prisma: PrismaClient): Promise<Marke
         name: "AfriCart Demo Store",
         slug: storeSlug,
         description: "A demo marketplace store showcasing the AfriCart catalog, powered by regional vendors.",
-        category: "Electronics & Gadget",
+        category: "Electronics & Gadgets",
         businessType: "company",
         email,
         phone: "+233000000000",
@@ -133,7 +133,7 @@ export async function ensureDemoMarketplace(prisma: PrismaClient): Promise<Marke
         price: p.price,
         stock: p.stock,
         isFeatured: true,
-        categoryName: "Electronics & Gadget",
+        categoryName: "Electronics & Gadgets",
         status: "ACTIVE",
       },
     });
@@ -144,7 +144,7 @@ export async function ensureDemoMarketplace(prisma: PrismaClient): Promise<Marke
   // matches them even if they were created before this field was set.
   await prisma.product.updateMany({
     where: { storeId: store.id, categoryName: null },
-    data: { categoryName: "Electronics & Gadget" },
+    data: { categoryName: "Electronics & Gadgets" },
   });
 
   return { seeded: true };
@@ -161,7 +161,7 @@ export async function repairDemoMarketplace(prisma: PrismaClient): Promise<void>
   if (!store) return;
   await prisma.product.updateMany({
     where: { storeId: store.id, categoryName: null },
-    data: { categoryName: "Electronics & Gadget" },
+    data: { categoryName: "Electronics & Gadgets" },
   });
 }
 

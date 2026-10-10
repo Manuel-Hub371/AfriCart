@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { resolveCampaignPricing, extractCampaigns } from "@/lib/campaign-pricing";
+import { findCoupon, calculateCouponDiscount } from "@/lib/constants/coupons";
 import { CreateOrderInput, UpdateOrderStatusInput } from "./dto";
 
 export class OrderRepository {
@@ -140,12 +141,21 @@ export class OrderRepository {
       0
     );
 
+    // 5b. Apply a validated coupon before persisting the order. The position is
+    // recomputed server-side so the browser can never claim a bigger discount.
+    const coupon = findCoupon(input.couponCode);
+    let discountAmount = calculateCouponDiscount(coupon, totalAmount);
+    discountAmount = Math.round(discountAmount * 100) / 100;
+    const payableTotal = Math.max(0, Math.round((totalAmount - discountAmount) * 100) / 100);
+
     // 5. Run atomic transaction
     const order = await db.$transaction(async (tx) => {
       const created = await tx.order.create({
         data: {
           customerProfileId,
-          totalAmount,
+          totalAmount: payableTotal,
+          couponCode: coupon?.code ?? null,
+          discountAmount,
           shippingAddress: input.shippingAddress as any,
           paymentMethod: input.paymentMethod,
           // SIMULATED PAYMENT: no gateway is called yet (MoMo/card integration is a

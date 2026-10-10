@@ -89,14 +89,14 @@ function ProductsContent() {
   // Map category slug to human-readable name
   const categoryNamesMap = useMemo(() => {
     const map: Record<string, string> = {
-      "electronics-gadget": "Electronics & Gadget",
+      "electronics-gadget": "Electronics & Gadgets",
       "home-living": "Home & Living",
-      "fashion-appeal": "Fashion & Appeal",
+      "fashion-appeal": "Fashion & Apparel",
       "beauty-personal-care": "Beauty & Personal Care",
-      "food-gorrices": "Food & Gorrices",
+      "food-gorrices": "Food & Groceries",
       "pharmacy-health": "Pharmacy & Health",
       "automotive-automobile": "Automotive & Automobile",
-      "sorts-fitness": "Sorts & Fitness",
+      "sorts-fitness": "Sports & Fitness",
       "books-stationery": "Books & Stationery",
     };
     categories.forEach((cat) => {

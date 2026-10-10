@@ -110,7 +110,7 @@ function toVendorStoreDTO(store: any): VendorStoreDTO {
     description: store.description ?? null,
     logo: store.logo ?? null,
     banner: store.banner ?? null,
-    category: store.category || (categoriesList[0]?.name ?? "Electronics & Gadget"),
+    category: store.category || (categoriesList[0]?.name ?? "Electronics & Gadgets"),
     categories: categoriesList,
     categorySlugs: categorySlugsList,
     businessType: store.businessType ?? "Indivual",

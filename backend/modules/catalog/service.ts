@@ -364,7 +364,7 @@ export class CatalogService {
         description: s.description,
         logo: s.logo,
         banner: s.banner,
-        category: s.category || (categoriesList[0]?.name ?? "Electronics & Gadget"),
+        category: s.category || (categoriesList[0]?.name ?? "Electronics & Gadgets"),
         categories: categoriesList,
         categorySlugs: categorySlugsList,
         businessType: s.businessType || "Indivual",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { 
   Heart, 
@@ -48,12 +48,23 @@ export function PurchaseActions({
 
   // Modals & Feedback
   const [copySuccess, setCopySuccess] = useState(false);
-  const [compared, setCompared] = useState(false);
+  const [compareCount, setCompareCount] = useState(0);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [reportReason, setReportReason] = useState("Inaccurate Information");
   const [reportDetails, setReportDetails] = useState("");
   const [reportSubmitted, setReportSubmitted] = useState(false);
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
   const [isFollowingStore, setIsFollowingStore] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("africart_compare") || "[]");
+      if (Array.isArray(stored)) setCompareCount(stored.length);
+    } catch {
+      // ignore malformed storage
+    }
+  }, []);
 
   const decreaseQuantity = () => {
     setQuantity((prev) => Math.max(1, prev - 1));
@@ -117,24 +128,51 @@ export function PurchaseActions({
     if (!productId) return;
     try {
       const existing = JSON.parse(localStorage.getItem("africart_compare") || "[]");
-      if (!existing.includes(productId)) {
-        existing.push(productId);
-        localStorage.setItem("africart_compare", JSON.stringify(existing));
+      const list: string[] = Array.isArray(existing) ? existing : [];
+      if (!list.includes(productId)) {
+        if (list.length >= 4) {
+          list.shift();
+        }
+        list.push(productId);
+        localStorage.setItem("africart_compare", JSON.stringify(list));
       }
-      setCompared(true);
-      setTimeout(() => setCompared(false), 2000);
+      setCompareCount(list.length);
+      router.push("/compare");
     } catch {
       // ignore
     }
   };
 
-  const handleReportSubmit = (e: React.FormEvent) => {
+  const handleReportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setReportSubmitted(true);
-    setTimeout(() => {
-      setIsReportModalOpen(false);
-      setReportSubmitted(false);
-    }, 1500);
+    if (!productId || isSubmittingReport) return;
+    setReportError(null);
+    try {
+      setIsSubmittingReport(true);
+      const res = await apiFetch(`/api/products/${productId}/report`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: reportReason, details: reportDetails }),
+      });
+      if (res.status === 401) {
+        router.push("/login?redirect=" + encodeURIComponent(window.location.pathname));
+        return;
+      }
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data?.error || "Failed to submit report");
+      }
+      setReportSubmitted(true);
+      setReportDetails("");
+      setTimeout(() => {
+        setIsReportModalOpen(false);
+        setReportSubmitted(false);
+      }, 1500);
+    } catch (err: any) {
+      setReportError(err?.message || "Failed to submit report. Please try again.");
+    } finally {
+      setIsSubmittingReport(false);
+    }
   };
 
   return (
@@ -245,12 +283,12 @@ export function PurchaseActions({
         <Button
           variant="outline"
           onClick={handleCompare}
-          className={`h-11 rounded-xl gap-1.5 font-bold border-gray-200 text-gray-700 ${
-            compared ? "bg-emerald-50 text-emerald-800" : ""
-          }`}
+          className="h-11 rounded-xl gap-1.5 font-bold border-gray-200 text-gray-700"
         >
-          <Layers className="h-4 w-4 text-emerald-600" />
-          <span className="hidden sm:inline">{compared ? "Added!" : "Compare"}</span>
+          <Layers className="h-4 w-4" />
+          <span className="hidden sm:inline">
+            {compareCount > 0 ? `Compare (${compareCount})` : "Compare"}
+          </span>
         </Button>
 
         <Button
@@ -289,6 +327,11 @@ export function PurchaseActions({
               </div>
             ) : (
               <form onSubmit={handleReportSubmit} className="space-y-4">
+                {reportError && (
+                  <div className="p-3 bg-red-50 text-red-700 text-xs font-bold rounded-xl">
+                    {reportError}
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-bold uppercase text-gray-700 mb-1">Reason</label>
                   <select
@@ -310,16 +353,27 @@ export function PurchaseActions({
                     onChange={(e) => setReportDetails(e.target.value)}
                     placeholder="Provide additional details to assist our team..."
                     rows={3}
+                    maxLength={2000}
                     className="w-full p-2.5 rounded-xl border text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                   />
                 </div>
 
                 <div className="flex justify-end gap-2 pt-2">
-                  <Button type="button" variant="outline" onClick={() => setIsReportModalOpen(false)}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsReportModalOpen(false)}
+                    disabled={isSubmittingReport}
+                  >
                     Cancel
                   </Button>
-                  <Button type="submit" className="bg-red-600 hover:bg-red-700 text-white font-bold">
-                    Submit Report
+                  <Button
+                    type="submit"
+                    className="bg-red-600 hover:bg-red-700 text-white font-bold gap-1.5"
+                    disabled={isSubmittingReport}
+                  >
+                    {isSubmittingReport && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {isSubmittingReport ? "Submitting..." : "Submit Report"}
                   </Button>
                 </div>
               </form>

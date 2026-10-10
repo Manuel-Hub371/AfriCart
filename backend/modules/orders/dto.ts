@@ -14,6 +14,7 @@ export interface ShippingAddressInput {
 export interface CreateOrderInput {
   shippingAddress: ShippingAddressInput;
   paymentMethod: string;
+  couponCode?: string;
 }
 
 export interface OrderItemDTO {
@@ -62,7 +63,7 @@ export const CreateOrderSchema = {
     if (!data || typeof data !== "object") {
       return { success: false as const, error: "Invalid payload" };
     }
-    const { shippingAddress, paymentMethod } = data;
+    const { shippingAddress, paymentMethod, couponCode } = data;
     if (!shippingAddress || typeof shippingAddress !== "object") {
       return { success: false as const, error: "Shipping address is required" };
     }
@@ -72,6 +73,8 @@ export const CreateOrderSchema = {
     if (!paymentMethod || typeof paymentMethod !== "string") {
       return { success: false as const, error: "Payment method is required" };
     }
+
+    const coupon = typeof couponCode === "string" && couponCode.trim() ? couponCode.trim() : undefined;
 
     return {
       success: true as const,
@@ -87,6 +90,7 @@ export const CreateOrderSchema = {
           postalCode: shippingAddress.postalCode ? String(shippingAddress.postalCode).trim() : undefined,
         },
         paymentMethod: paymentMethod.trim(),
+        ...(coupon ? { couponCode: coupon } : {}),
       } as CreateOrderInput,
     };
   },

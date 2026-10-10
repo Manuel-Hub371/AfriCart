@@ -9,6 +9,7 @@ import { ShoppingBag, ArrowLeft, Trash2, Plus, Minus, Store, Package } from "luc
 import Link from "next/link";
 import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
 import { apiFetch } from "@/lib/api/client";
+import { ProductImage } from "@/components/ui/product-image";
 
 export default function CartPage() {
   const [cartData, setCartData] = useState<any>(null);
@@ -147,18 +148,11 @@ export default function CartPage() {
 
                 return (
                   <div key={item.id} className="bg-white rounded-xl sm:rounded-2xl border border-gray-200 p-2.5 sm:p-5 flex gap-3 sm:gap-5 items-center shadow-2xs">
-                    <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg sm:rounded-xl overflow-hidden flex-shrink-0 border border-gray-100 bg-gray-50 flex items-center justify-center">
-                      <img
+                    <div className="w-20 h-20 sm:w-24 sm:h-24 flex-shrink-0 rounded-lg sm:rounded-xl border border-gray-100 bg-gray-50">
+                      <ProductImage
                         src={imgUrl}
                         alt={item.product.name}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          const target = e.currentTarget;
-                          const fallback = getCategoryFallbackImage(item.product.name, item.product.categoryName);
-                          if (target.src !== fallback) {
-                            target.src = fallback;
-                          }
-                        }}
+                        fallback={getCategoryFallbackImage(item.product.name, item.product.categoryName)}
                       />
                     </div>
 
@@ -247,6 +241,9 @@ export default function CartPage() {
                       {shipping === 0 ? "Free" : `GH₵${shipping.toFixed(2)}`}
                     </span>
                   </div>
+                  <p className="text-[10px] sm:text-xs text-gray-400 -mt-1">
+                    Final delivery cost is calculated at checkout.
+                  </p>
                 </div>
 
                 <div className="border-t pt-3 flex justify-between items-center text-base sm:text-lg font-black text-gray-900">

@@ -8,7 +8,7 @@ export interface OfficialStoreCategory {
 
 export const OFFICIAL_STORE_CATEGORIES: OfficialStoreCategory[] = [
   {
-    name: "Electronics & Gadget",
+    name: "Electronics & Gadgets",
     slug: "electronics-gadget",
     description: "Consumer electronics, smartphones, accessories, computing, and home entertainment.",
   },
@@ -18,7 +18,7 @@ export const OFFICIAL_STORE_CATEGORIES: OfficialStoreCategory[] = [
     description: "Furniture, home decor, kitchenware, bedding, lighting, and home improvement.",
   },
   {
-    name: "Fashion & Appeal",
+    name: "Fashion & Apparel",
     slug: "fashion-appeal",
     description: "Clothing, footwear, jewelry, watches, bags, and fashion accessories.",
   },
@@ -28,7 +28,7 @@ export const OFFICIAL_STORE_CATEGORIES: OfficialStoreCategory[] = [
     description: "Cosmetics, skincare, haircare, fragrances, and personal grooming products.",
   },
   {
-    name: "Food & Gorrices",
+    name: "Food & Groceries",
     slug: "food-gorrices",
     description: "Fresh produce, packaged foods, beverages, snacks, and daily household essentials.",
   },
@@ -43,7 +43,7 @@ export const OFFICIAL_STORE_CATEGORIES: OfficialStoreCategory[] = [
     description: "Vehicle parts, auto accessories, car care, tools, and automotive electronics.",
   },
   {
-    name: "Sorts & Fitness",
+    name: "Sports & Fitness",
     slug: "sorts-fitness",
     description: "Sports gear, outdoor equipment, athletic wear, fitness instruments, and activewear.",
   },

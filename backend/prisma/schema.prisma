@@ -23,31 +23,31 @@ enum VerificationStatus {
 }
 
 model User {
-  id                      String         @id @default(uuid())
-  email                   String         @unique
-  phone                   String?        @unique
-  passwordHash            String
-  firstName               String
-  lastName                String
-  avatar                  String?
-  status                  AccountStatus  @default(PENDING)
-  createdAt               DateTime       @default(now())
-  updatedAt               DateTime       @updatedAt
-  deletedAt               DateTime?
+  id           String        @id @default(uuid())
+  email        String        @unique
+  phone        String?       @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  avatar       String?
+  status       AccountStatus @default(PENDING)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
 
   // Email verification
-  emailVerified           Boolean        @default(false)
-  emailVerificationStatus VerificationStatus @default(UNVERIFIED)
-  verificationToken       String?
+  emailVerified            Boolean            @default(false)
+  emailVerificationStatus  VerificationStatus @default(UNVERIFIED)
+  verificationToken        String?
   verificationTokenExpires DateTime?
 
   // Phone verification
-  phoneVerified           Boolean        @default(false)
-  phoneVerificationStatus  VerificationStatus @default(UNVERIFIED)
+  phoneVerified           Boolean            @default(false)
+  phoneVerificationStatus VerificationStatus @default(UNVERIFIED)
 
   // Password reset
-  resetToken              String?        @unique
-  resetTokenExpires       DateTime?
+  resetToken        String?   @unique
+  resetTokenExpires DateTime?
 
   // Relations
   accounts                Account[]
@@ -59,19 +59,19 @@ model User {
   notifications           Notification[]
   supportTickets          SupportTicket[]
   storeFollows            StoreFollow[]
-  reviewedVerifications   VendorVerification[] @relation("ReviewedVerifications")
+  reviewedVerifications   VendorVerification[]     @relation("ReviewedVerifications")
   sessions                Session[]
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
   adminApprovalRequest    AdminApprovalRequest?
-  reviewedAdminApprovals  AdminApprovalRequest[] @relation("ReviewedAdminApprovals")
+  reviewedAdminApprovals  AdminApprovalRequest[]   @relation("ReviewedAdminApprovals")
 }
 
 model Account {
   id                String   @id @default(uuid())
   userId            String
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  provider          String   // "credentials", "google", "apple", etc.
+  provider          String // "credentials", "google", "apple", etc.
   providerAccountId String
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -115,13 +115,13 @@ model UserRole {
 }
 
 model CustomerProfile {
-  id             String          @id @default(uuid())
-  userId         String          @unique
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  deletedAt      DateTime?
-  
+  id        String    @id @default(uuid())
+  userId    String    @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
   // Normalized relations
   addresses      Address[]
   wishlistItems  WishlistItem[]
@@ -136,7 +136,7 @@ model Address {
   id                String          @id @default(uuid())
   customerProfileId String
   customerProfile   CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
-  type              String          // "shipping" | "billing"
+  type              String // "shipping" | "billing"
   firstName         String
   lastName          String
   phone             String
@@ -172,7 +172,7 @@ model CartItem {
   productId         String
   product           Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
   quantity          Int             @default(1)
-  variantInfo       Json?           // Selected variants like color, size
+  variantInfo       Json? // Selected variants like color, size
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
@@ -184,8 +184,8 @@ model PaymentMethod {
   id                String          @id @default(uuid())
   customerProfileId String
   customerProfile   CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
-  provider          String          // "MTN", "Telecel", "AT", "momo"
-  type              String          // "mobile_money", "card"
+  provider          String // "MTN", "Telecel", "AT", "momo"
+  type              String // "mobile_money", "card"
   accountName       String?
   accountNumber     String?
   last4             String?
@@ -199,31 +199,31 @@ model PaymentMethod {
 }
 
 model VendorProfile {
-  id                       String             @id @default(uuid())
-  userId                   String             @unique
-  user                     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  businessName             String
-  businessCategory         String
-  businessType             String?            @default("Indivual")
-  country                  String
-  region                   String
-  city                     String
-  businessAddress          String
-  createdAt                DateTime           @default(now())
-  updatedAt                DateTime           @updatedAt
-  deletedAt                DateTime?
+  id               String    @id @default(uuid())
+  userId           String    @unique
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName     String
+  businessCategory String
+  businessType     String?   @default("Indivual")
+  country          String
+  region           String
+  city             String
+  businessAddress  String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
 
   // Staged verification states
-  identityVerified         Boolean            @default(false)
+  identityVerified           Boolean            @default(false)
   identityVerificationStatus VerificationStatus @default(UNVERIFIED)
-  
-  businessVerified         Boolean            @default(false)
+
+  businessVerified           Boolean            @default(false)
   businessVerificationStatus VerificationStatus @default(UNVERIFIED)
 
   // Relations
-  stores                   Store[]
-  verification             VendorVerification?
-  payoutProfile            VendorPayoutProfile?
+  stores        Store[]
+  verification  VendorVerification?
+  payoutProfile VendorPayoutProfile?
 }
 
 model VendorVerification {
@@ -246,11 +246,11 @@ model VendorPayoutProfile {
   id              String        @id @default(uuid())
   vendorProfileId String        @unique
   vendorProfile   VendorProfile @relation(fields: [vendorProfileId], references: [id], onDelete: Cascade)
-  payoutMethod    String        // "MOBILE_MONEY" | "BANK_TRANSFER" | "PAYPAL"
-  provider        String?       // "MTN", "Vodafone", "AirtelTigo", "Bank Name"
-  accountNumber   String?       // Phone number or Bank Account number
-  accountName     String?       // Account holder name
-  swiftCode       String?       // Bank SWIFT code
+  payoutMethod    String // "MOBILE_MONEY" | "BANK_TRANSFER" | "PAYPAL"
+  provider        String? // "MTN", "Vodafone", "AirtelTigo", "Bank Name"
+  accountNumber   String? // Phone number or Bank Account number
+  accountName     String? // Account holder name
+  swiftCode       String? // Bank SWIFT code
   isVerified      Boolean       @default(false)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
@@ -269,14 +269,14 @@ model Store {
   businessType    String?       @default("Indivual")
 
   // Contact & Location
-  email           String?
-  phone           String?
-  website         String?
-  address         String?
-  city            String?
-  region          String?
-  country         String?       @default("Ghana")
-  postalCode      String?
+  email      String?
+  phone      String?
+  website    String?
+  address    String?
+  city       String?
+  region     String?
+  country    String? @default("Ghana")
+  postalCode String?
 
   // Store Policies
   shippingPolicy  String?
@@ -286,10 +286,10 @@ model Store {
   termsConditions String?
 
   // Contact & Social
-  supportEmail    String?
-  supportPhone    String?
-  businessHours   String?
-  socialLinks     Json?         // { facebook, instagram, twitter, linkedin, youtube }
+  supportEmail  String?
+  supportPhone  String?
+  businessHours String?
+  socialLinks   Json? // { facebook, instagram, twitter, linkedin, youtube }
 
   // SEO Settings
   seoTitle        String?
@@ -298,38 +298,40 @@ model Store {
   ogImage         String?
 
   // Visibility & Operational Status
-  isPublic        Boolean       @default(false)
-  acceptingOrders Boolean       @default(true)
-  vacationMode    Boolean       @default(false)
+  isPublic        Boolean @default(false)
+  acceptingOrders Boolean @default(true)
+  vacationMode    Boolean @default(false)
   vacationMessage String?
-  status          String        @default("PENDING_APPROVAL") // "PENDING_APPROVAL" | "ACTIVE" | "VACATION" | "PAUSED" | "REJECTED"
+  status          String  @default("PENDING_APPROVAL") // "PENDING_APPROVAL" | "ACTIVE" | "VACATION" | "PAUSED" | "REJECTED"
 
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  deletedAt       DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
-  currentStorePolicyId    String?
-  currentStorePolicy      StorePolicy?   @relation("AssignedStorePolicy", fields: [currentStorePolicyId], references: [id], onDelete: SetNull)
-  currentPrivacyPolicyId  String?
-  currentPrivacyPolicy    PrivacyPolicy? @relation("AssignedPrivacyPolicy", fields: [currentPrivacyPolicyId], references: [id], onDelete: SetNull)
+  currentStorePolicyId   String?
+  currentStorePolicy     StorePolicy?   @relation("AssignedStorePolicy", fields: [currentStorePolicyId], references: [id], onDelete: SetNull)
+  currentPrivacyPolicyId String?
+  currentPrivacyPolicy   PrivacyPolicy? @relation("AssignedPrivacyPolicy", fields: [currentPrivacyPolicyId], references: [id], onDelete: SetNull)
 
-  products         Product[]
-  orderItems       OrderItem[]
-  conversations    Conversation[]
-  shippingPolicies ShippingPolicy[]
-  refundPolicies   RefundPolicy[]
-  returnPolicies   ReturnPolicy[]
-  warrantyPolicies WarrantyPolicy[]
-  storePolicies    StorePolicy[]    @relation("StorePolicies")
-  privacyPolicies  PrivacyPolicy[]  @relation("PrivacyPolicies")
+  products           Product[]
+  orderItems         OrderItem[]
+  conversations      Conversation[]
+  shippingPolicies   ShippingPolicy[]
+  refundPolicies     RefundPolicy[]
+  returnPolicies     ReturnPolicy[]
+  warrantyPolicies   WarrantyPolicy[]
+  storePolicies      StorePolicy[]             @relation("StorePolicies")
+  privacyPolicies    PrivacyPolicy[]           @relation("PrivacyPolicies")
   marketingCampaigns MarketingCampaign[]
-  followers        StoreFollow[]
-  categories       StoreCategoryAssignment[]
+  followers          StoreFollow[]
+  categories         StoreCategoryAssignment[]
 
   @@index([category])
   @@index([city])
   @@index([region])
   @@index([businessType])
+  @@index([vendorProfileId])
+  @@index([status, isPublic, deletedAt])
 }
 
 model StoreCategory {
@@ -367,31 +369,31 @@ model Category {
 }
 
 model Product {
-  id              String           @id @default(uuid())
-  storeId         String
-  store           Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  name            String
-  slug            String           @unique
-  description     String?
-  brand           String?
-  price           Float
-  compareAtPrice  Float?
-  categoryName    String?
-  categoryId      String?
-  category        Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  images          Json?            // Array of image URLs
-  stock           Int              @default(0)
-  views           Int              @default(0)
-  rating          Float            @default(0)
-  numReviews      Int              @default(0)
-  soldCount       Int              @default(0)
-  bestSellerScore Float            @default(0)
-  isFeatured      Boolean          @default(false)
-  status          String           @default("ACTIVE") // "ACTIVE" | "DRAFT" | "OUT_OF_STOCK" | "ARCHIVED" | "HIDDEN"
-  weight          Float?
-  dimensions      Json?            // { length, width, height }
-  badges          Json?            // Array of string badges
-  specifications  Json?            // Specification groups or key-value object
+  id               String          @id @default(uuid())
+  storeId          String
+  store            Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name             String
+  slug             String          @unique
+  description      String?
+  brand            String?
+  price            Float
+  compareAtPrice   Float?
+  categoryName     String?
+  categoryId       String?
+  category         Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  images           Json? // Array of image URLs
+  stock            Int             @default(0)
+  views            Int             @default(0)
+  rating           Float           @default(0)
+  numReviews       Int             @default(0)
+  soldCount        Int             @default(0)
+  bestSellerScore  Float           @default(0)
+  isFeatured       Boolean         @default(false)
+  status           String          @default("ACTIVE") // "ACTIVE" | "DRAFT" | "OUT_OF_STOCK" | "ARCHIVED" | "HIDDEN"
+  weight           Float?
+  dimensions       Json? // { length, width, height }
+  badges           Json? // Array of string badges
+  specifications   Json? // Specification groups or key-value object
   refundPolicyId   String?
   refundPolicy     RefundPolicy?   @relation(fields: [refundPolicyId], references: [id], onDelete: SetNull)
   returnPolicyId   String?
@@ -420,30 +422,32 @@ model Product {
   @@index([status, deletedAt, rating])
   @@index([status, deletedAt, price])
   @@index([status, deletedAt, createdAt])
+  @@index([categoryId])
+  @@index([storeId, status, deletedAt])
 }
 
 model ShippingPolicy {
-  id                    String            @id @default(uuid())
+  id                    String    @id @default(uuid())
   storeId               String
-  store                 Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  store                 Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name                  String
-  shippingMethod        String            // "STANDARD", "EXPRESS", "NEXT_DAY", "FREE", "LOCAL_PICKUP", "INTERNATIONAL"
-  deliveryTime          String            // e.g. "2-4 Business Days"
-  shippingCost          Float             @default(0)
+  shippingMethod        String // "STANDARD", "EXPRESS", "NEXT_DAY", "FREE", "LOCAL_PICKUP", "INTERNATIONAL"
+  deliveryTime          String // e.g. "2-4 Business Days"
+  shippingCost          Float     @default(0)
   freeShippingThreshold Float?
-  processingTime        String?           // e.g. "1-2 Business Days"
-  deliveryRegions       Json?             // Array of region strings e.g. ["Greater Accra", "Kumasi"]
-  supportedCountries    Json?             // Array of country strings e.g. ["Ghana", "Nigeria"]
-  localPickup           Boolean           @default(false)
-  cashOnDelivery        Boolean           @default(false)
-  trackingSupported     Boolean           @default(true)
+  processingTime        String? // e.g. "1-2 Business Days"
+  deliveryRegions       Json? // Array of region strings e.g. ["Greater Accra", "Kumasi"]
+  supportedCountries    Json? // Array of country strings e.g. ["Ghana", "Nigeria"]
+  localPickup           Boolean   @default(false)
+  cashOnDelivery        Boolean   @default(false)
+  trackingSupported     Boolean   @default(true)
   description           String?
-  isActive              Boolean           @default(true)
-  createdAt             DateTime          @default(now())
-  updatedAt             DateTime          @updatedAt
+  isActive              Boolean   @default(true)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
   deletedAt             DateTime?
 
-  productShipping       ProductShipping[]
+  productShipping ProductShipping[]
 }
 
 model ProductShipping {
@@ -457,18 +461,20 @@ model ProductShipping {
 }
 
 model ProductVariant {
-  id             String   @id @default(uuid())
-  productId      String
-  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  sku            String?
-  price          Float?
-  stock          Int      @default(0)
-  attributes     Json     // e.g. { Color: "Black", Size: "L", Material: "Cotton" }
-  images         Json?    // Variant-specific image URLs array
-  weight         Float?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
-  orderItems     OrderItem[]
+  id         String      @id @default(uuid())
+  productId  String
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku        String?
+  price      Float?
+  stock      Int         @default(0)
+  attributes Json // e.g. { Color: "Black", Size: "L", Material: "Cotton" }
+  images     Json? // Variant-specific image URLs array
+  weight     Float?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  orderItems OrderItem[]
+
+  @@index([productId])
 }
 
 model ProductQuestion {
@@ -482,23 +488,25 @@ model ProductQuestion {
   helpfulVotes Int       @default(0)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+
+  @@index([productId])
 }
 
 model Review {
-  id                String          @id @default(uuid())
-  productId         String
-  product           Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  customerProfileId String
-  customerProfile   CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
-  rating            Int             // 1 to 5
-  comment           String?
-  vendorReply       String?
-  vendorRepliedAt   DateTime?
-  helpfulVotes      Int             @default(0)
-  images            Json?           // Customer uploaded review photos
-  isVerifiedPurchase Boolean        @default(true)
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  id                 String          @id @default(uuid())
+  productId          String
+  product            Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  customerProfileId  String
+  customerProfile    CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
+  rating             Int // 1 to 5
+  comment            String?
+  vendorReply        String?
+  vendorRepliedAt    DateTime?
+  helpfulVotes       Int             @default(0)
+  images             Json? // Customer uploaded review photos
+  isVerifiedPurchase Boolean         @default(true)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
 
   @@index([productId, rating])
   @@index([customerProfileId])
@@ -510,6 +518,8 @@ model Order {
   customerProfile   CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
   status            String          @default("PROCESSING") // "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED"
   totalAmount       Float
+  couponCode        String?
+  discountAmount    Float?          @default(0)
   shippingAddress   Json?
   paymentMethod     String?
   paymentStatus     String          @default("PAID")
@@ -520,20 +530,21 @@ model Order {
 
   @@index([customerProfileId, createdAt])
   @@index([status, createdAt])
+  @@index([paymentStatus])
 }
 
 model OrderItem {
-  id             String  @id @default(uuid())
-  orderId        String
-  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId      String
-  product        Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  quantity       Int
-  price          Float   // effective (campaign-adjusted) price at time of purchase
-  originalPrice  Float?  // base product price before any discount
-  discountAmount Float?  // GH₵ saved per unit by the campaign
-  campaignId     String? // snapshot: campaign that was applied (nullable)
-  campaignName   String? // snapshot: campaign name preserved after campaign deletion
+  id                  String          @id @default(uuid())
+  orderId             String
+  order               Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId           String
+  product             Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity            Int
+  price               Float // effective (campaign-adjusted) price at time of purchase
+  originalPrice       Float? // base product price before any discount
+  discountAmount      Float? // GH₵ saved per unit by the campaign
+  campaignId          String? // snapshot: campaign that was applied (nullable)
+  campaignName        String? // snapshot: campaign name preserved after campaign deletion
   storeId             String
   store               Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
   variantId           String?
@@ -547,28 +558,34 @@ model OrderItem {
 }
 
 model LoginHistory {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  ipAddress String?
-  userAgent String?
-  browser   String?
-  os        String?
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress  String?
+  userAgent  String?
+  browser    String?
+  os         String?
   deviceType String?
-  country   String?
-  success   Boolean
-  createdAt DateTime @default(now())
+  country    String?
+  success    Boolean
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }
 
 model AuditLog {
   id             String   @id @default(uuid())
   actorId        String?
   user           User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
-  action         String   // e.g. "USER_REGISTER", "ROLE_UPGRADE", "PASSWORD_RESET"
-  targetResource String?  // e.g. "Store:123"
+  action         String // e.g. "USER_REGISTER", "ROLE_UPGRADE", "PASSWORD_RESET"
+  targetResource String? // e.g. "Store:123"
   metadata       Json?
   ipAddress      String?
   createdAt      DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
 }
 
 model Conversation {
@@ -582,11 +599,12 @@ model Conversation {
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
-  messages          Message[]
+  messages Message[]
 
   @@unique([customerProfileId, storeId])
   @@index([customerProfileId, lastMessageAt])
   @@index([storeId, lastMessageAt])
+  @@index([lastMessageAt])
 }
 
 model Message {
@@ -594,13 +612,14 @@ model Message {
   conversationId String
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   senderId       String
-  senderType     String       // "CUSTOMER" | "VENDOR"
+  senderType     String // "CUSTOMER" | "VENDOR"
   text           String
   attachments    Json?
   isRead         Boolean      @default(false)
   createdAt      DateTime     @default(now())
 
   @@index([conversationId, createdAt])
+  @@index([senderId])
 }
 
 model Notification {
@@ -623,48 +642,51 @@ model SupportTicket {
   userId       String
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   subject      String
-  category     String   // "Orders" | "Payments" | "Products" | "Shipping" | "Account" | "Technical"
+  category     String // "Orders" | "Payments" | "Products" | "Shipping" | "Account" | "Technical"
   priority     String   @default("medium") // "low" | "medium" | "high" | "urgent"
   status       String   @default("open") // "open" | "in-progress" | "pending" | "resolved" | "closed"
   message      String
   lastUpdate   DateTime @default(now())
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status, createdAt])
 }
 
 model MarketingCampaign {
-  id                     String            @id @default(uuid())
+  id                     String    @id @default(uuid())
   storeId                String
-  store                  Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  store                  Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name                   String
   slug                   String
-  type                   String            @default("FLASH_SALE") // "FLASH_SALE" | "BLACK_FRIDAY" | "CLEARANCE" | "SEASONAL" | "NEW_ARRIVAL" | "PROMOTION"
+  type                   String    @default("FLASH_SALE") // "FLASH_SALE" | "BLACK_FRIDAY" | "CLEARANCE" | "SEASONAL" | "NEW_ARRIVAL" | "PROMOTION"
   description            String?
   banner                 String?
-  badge                  String?           // e.g. "BLACK FRIDAY 30% OFF"
-  color                  String?           // e.g. "#EF4444"
-  startDate              DateTime          @default(now())
+  badge                  String? // e.g. "BLACK FRIDAY 30% OFF"
+  color                  String? // e.g. "#EF4444"
+  startDate              DateTime  @default(now())
   endDate                DateTime
-  isActive               Boolean           @default(true)
-  status                 String            @default("ACTIVE") // "DRAFT" | "SCHEDULED" | "ACTIVE" | "PAUSED" | "EXPIRED" | "CANCELLED"
-  visibility             String            @default("PUBLIC") // "PUBLIC" | "UNLISTED"
-  discountType           String            @default("PERCENTAGE") // "PERCENTAGE" | "FIXED" | "NONE"
-  discountValue          Float?            // e.g. 30 for 30% off or 15 for $15 off
-  priority               Int               @default(0)
-  targetScope            String            @default("PRODUCT") // "PRODUCT" | "CATEGORY" | "BRAND" | "STORE" | "MARKETPLACE"
-  targetCategories       Json?             // Array of category names or IDs
-  targetBrands           Json?             // Array of brand names
+  isActive               Boolean   @default(true)
+  status                 String    @default("ACTIVE") // "DRAFT" | "SCHEDULED" | "ACTIVE" | "PAUSED" | "EXPIRED" | "CANCELLED"
+  visibility             String    @default("PUBLIC") // "PUBLIC" | "UNLISTED"
+  discountType           String    @default("PERCENTAGE") // "PERCENTAGE" | "FIXED" | "NONE"
+  discountValue          Float? // e.g. 30 for 30% off or 15 for $15 off
+  priority               Int       @default(0)
+  targetScope            String    @default("PRODUCT") // "PRODUCT" | "CATEGORY" | "BRAND" | "STORE" | "MARKETPLACE"
+  targetCategories       Json? // Array of category names or IDs
+  targetBrands           Json? // Array of brand names
   perCustomerLimit       Int?
   minimumOrderValue      Float?
   maximumDiscount        Float?
-  eligibleCustomerGroups Json?             // Array of group names e.g. ["ALL", "VIP"]
+  eligibleCustomerGroups Json? // Array of group names e.g. ["ALL", "VIP"]
   maxUses                Int?
-  usedCount              Int               @default(0)
-  viewsCount             Int               @default(0)
-  salesCount             Int               @default(0)
-  revenueGenerated       Float             @default(0)
-  createdAt              DateTime          @default(now())
-  updatedAt              DateTime          @updatedAt
+  usedCount              Int       @default(0)
+  viewsCount             Int       @default(0)
+  salesCount             Int       @default(0)
+  revenueGenerated       Float     @default(0)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
   deletedAt              DateTime?
 
   campaignProducts CampaignProduct[]
@@ -689,41 +711,41 @@ model CampaignProduct {
 }
 
 model RefundPolicy {
-  id               String    @id @default(uuid())
-  storeId          String
-  store            Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  name             String
-  description      String?
-  eligibilityPeriod String   @default("7 days") // "7 days", "14 days", "30 days"
-  refundType       String    @default("FULL_REFUND") // "FULL_REFUND", "PARTIAL_REFUND", "STORE_CREDIT", "EXCHANGE_ONLY", "NO_REFUND"
-  conditions       String?
-  excludedProducts String?
-  processingTime   String?   // e.g. "3-5 Business Days"
-  isActive         Boolean   @default(true)
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
-  deletedAt        DateTime?
+  id                String    @id @default(uuid())
+  storeId           String
+  store             Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name              String
+  description       String?
+  eligibilityPeriod String    @default("7 days") // "7 days", "14 days", "30 days"
+  refundType        String    @default("FULL_REFUND") // "FULL_REFUND", "PARTIAL_REFUND", "STORE_CREDIT", "EXCHANGE_ONLY", "NO_REFUND"
+  conditions        String?
+  excludedProducts  String?
+  processingTime    String? // e.g. "3-5 Business Days"
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
 
-  products         Product[]
+  products Product[]
 }
 
 model ReturnPolicy {
-  id                    String    @id @default(uuid())
-  storeId               String
-  store                 Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  name                  String
-  description           String?
-  returnWindow          String    @default("14 days") // e.g. "14 days"
-  returnConditions      String?
-  shippingResponsibility String   @default("CUSTOMER") // "CUSTOMER", "MERCHANT", "FREE"
-  acceptedReasons       String?
-  inspectionReqs        String?
-  isActive              Boolean   @default(true)
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
-  deletedAt             DateTime?
+  id                     String    @id @default(uuid())
+  storeId                String
+  store                  Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name                   String
+  description            String?
+  returnWindow           String    @default("14 days") // e.g. "14 days"
+  returnConditions       String?
+  shippingResponsibility String    @default("CUSTOMER") // "CUSTOMER", "MERCHANT", "FREE"
+  acceptedReasons        String?
+  inspectionReqs         String?
+  isActive               Boolean   @default(true)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  deletedAt              DateTime?
 
-  products              Product[]
+  products Product[]
 }
 
 model WarrantyPolicy {
@@ -741,7 +763,7 @@ model WarrantyPolicy {
   updatedAt        DateTime  @updatedAt
   deletedAt        DateTime?
 
-  products         Product[]
+  products Product[]
 }
 
 model StorePolicy {
@@ -751,8 +773,8 @@ model StorePolicy {
   name                     String
   description              String?
   termsConditions          String?
-  customerResponsibilities  String?
-  sellerResponsibilities    String?
+  customerResponsibilities String?
+  sellerResponsibilities   String?
   orderAcceptanceRules     String?
   productRestrictions      String?
   cancellationRules        String?
@@ -763,7 +785,7 @@ model StorePolicy {
   updatedAt                DateTime  @updatedAt
   deletedAt                DateTime?
 
-  assignedStores           Store[]   @relation("AssignedStorePolicy")
+  assignedStores Store[] @relation("AssignedStorePolicy")
 }
 
 model PrivacyPolicy {
@@ -787,7 +809,7 @@ model PrivacyPolicy {
   updatedAt          DateTime  @updatedAt
   deletedAt          DateTime?
 
-  assignedStores     Store[]   @relation("AssignedPrivacyPolicy")
+  assignedStores Store[] @relation("AssignedPrivacyPolicy")
 }
 
 model StoreFollow {
@@ -860,5 +882,9 @@ model AdminApprovalRequest {
   @@index([reviewerId])
 }
 
-
-
+model NewsletterSubscriber {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  source    String?  @default("storefront")
+  createdAt DateTime @default(now())
+}

@@ -24,6 +24,40 @@ export function isAllowedOrigin(origin: string | null | undefined): boolean {
   return getAllowedOrigins().includes(origin);
 }
 
+/** Extracts the origin from a Referer header, tolerating malformed values. */
+export function originFromReferer(referer: string | null | undefined): string | null {
+  if (!referer) return null;
+  try {
+    return new URL(referer).origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * CSRF guard for state-changing requests.
+ *
+ * A cross-site attacker cannot read or set the browser's `Origin` header, so a
+ * mutating request whose Origin (or Referer fallback) points at a foreign site —
+ * or a browser-declared `Sec-Fetch-Site: cross-site` request with no Origin — is
+ * rejected. Same-origin and explicitly allowed origins (the storefront and the
+ * separate admin app) pass. Headerless clients (server-to-server, curl) with no
+ * cross-site signal are allowed; they do not carry ambient cookie credentials.
+ */
+export function isStateChangeOriginAllowed(
+  origin: string | null | undefined,
+  referer: string | null | undefined,
+  secFetchSite: string | null | undefined,
+  requestOriginUrl: string,
+): boolean {
+  const effectiveOrigin = origin || originFromReferer(referer);
+  if (effectiveOrigin) {
+    return effectiveOrigin === requestOriginUrl || isAllowedOrigin(effectiveOrigin);
+  }
+  // No Origin/Referer: only reject when the browser explicitly says cross-site.
+  return secFetchSite !== "cross-site";
+}
+
 export const CORS_ALLOWED_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
 export const CORS_ALLOWED_HEADERS = "Content-Type, Authorization, X-Requested-With";
 

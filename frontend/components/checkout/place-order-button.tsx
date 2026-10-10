@@ -31,7 +31,7 @@ export default function PlaceOrderButton({
       ) : (
         <>
           <Lock className="h-5 w-5 mr-2" />
-          {total ? `Place Order - $${total}` : "Place Order"}
+          {total ? `Place Order - GH₵${total.toFixed(2)}` : "Place Order"}
         </>
       )}
     </Button>

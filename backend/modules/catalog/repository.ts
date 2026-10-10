@@ -51,14 +51,14 @@ export class CatalogRepository {
 
     if (rawCategories.length > 0) {
       const categorySlugToName: Record<string, string> = {
-        "electronics-gadget": "Electronics & Gadget",
+        "electronics-gadget": "Electronics & Gadgets",
         "home-living": "Home & Living",
-        "fashion-appeal": "Fashion & Appeal",
+        "fashion-appeal": "Fashion & Apparel",
         "beauty-personal-care": "Beauty & Personal Care",
-        "food-gorrices": "Food & Gorrices",
+        "food-gorrices": "Food & Groceries",
         "pharmacy-health": "Pharmacy & Health",
         "automotive-automobile": "Automotive & Automobile",
-        "sorts-fitness": "Sorts & Fitness",
+        "sorts-fitness": "Sports & Fitness",
         "books-stationery": "Books & Stationery",
       };
 
@@ -143,14 +143,14 @@ export class CatalogRepository {
    */
   async findCategories() {
     const OFFICIAL_CATEGORIES = [
-      { name: "Electronics & Gadget", slug: "electronics-gadget", description: "Consumer electronics, smartphones, accessories, computing, and home entertainment." },
+      { name: "Electronics & Gadgets", slug: "electronics-gadget", description: "Consumer electronics, smartphones, accessories, computing, and home entertainment." },
       { name: "Home & Living", slug: "home-living", description: "Furniture, home decor, kitchenware, bedding, lighting, and home improvement." },
-      { name: "Fashion & Appeal", slug: "fashion-appeal", description: "Clothing, footwear, jewelry, watches, bags, and fashion accessories." },
+      { name: "Fashion & Apparel", slug: "fashion-appeal", description: "Clothing, footwear, jewelry, watches, bags, and fashion accessories." },
       { name: "Beauty & Personal Care", slug: "beauty-personal-care", description: "Cosmetics, skincare, haircare, fragrances, and personal grooming products." },
-      { name: "Food & Gorrices", slug: "food-gorrices", description: "Fresh produce, packaged foods, beverages, snacks, and daily household essentials." },
+      { name: "Food & Groceries", slug: "food-gorrices", description: "Fresh produce, packaged foods, beverages, snacks, and daily household essentials." },
       { name: "Pharmacy & Health", slug: "pharmacy-health", description: "Over-the-counter health products, vitamins, supplements, and medical wellness supplies." },
       { name: "Automotive & Automobile", slug: "automotive-automobile", description: "Vehicle parts, auto accessories, car care, tools, and automotive electronics." },
-      { name: "Sorts & Fitness", slug: "sorts-fitness", description: "Sports gear, outdoor equipment, athletic wear, fitness instruments, and activewear." },
+      { name: "Sports & Fitness", slug: "sorts-fitness", description: "Sports gear, outdoor equipment, athletic wear, fitness instruments, and activewear." },
       { name: "Books & Stationery", slug: "books-stationery", description: "Educational books, literature, office supplies, art materials, and stationery items." },
     ];
 

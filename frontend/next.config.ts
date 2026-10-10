@@ -31,11 +31,12 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: __dirname,
   images: {
     formats: ["image/avif", "image/webp"],
+    // Only the media origins actually used by the app are allowed. Avoid the
+    // previous hostname "**" wildcard, which let next/image optimise/proxy any
+    // remote host (an SSRF/abuse vector).
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "**",
-      },
+      { protocol: "https", hostname: "res.cloudinary.com" },
+      { protocol: "https", hostname: "images.unsplash.com" },
     ],
   },
   experimental: {

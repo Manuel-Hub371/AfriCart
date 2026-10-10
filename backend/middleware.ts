@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { isAllowedOrigin, buildCorsHeaders, handleCorsPreflight } from "@/lib/cors";
+import {
+  isAllowedOrigin,
+  buildCorsHeaders,
+  handleCorsPreflight,
+  isStateChangeOriginAllowed,
+} from "@/lib/cors";
 import { logger } from "@/lib/logger";
+
+const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /**
  * Per-request logging for the API boundary.
@@ -38,6 +45,26 @@ export async function middleware(request: NextRequest) {
     preflight.headers.set("x-request-id", requestId);
     logApiRequest(request, requestId, "preflight_allowed");
     return preflight;
+  }
+
+  // CSRF guard: reject state-changing requests that clearly originate from a
+  // foreign site (Origin/Referer mismatch or browser-declared cross-site).
+  if (STATE_CHANGING_METHODS.has(request.method)) {
+    const referer = request.headers.get("referer");
+    const secFetchSite = request.headers.get("sec-fetch-site");
+    const allowed = isStateChangeOriginAllowed(
+      requestOrigin,
+      referer,
+      secFetchSite,
+      request.nextUrl.origin,
+    );
+    if (!allowed) {
+      logApiRequest(request, requestId, "csrf_denied");
+      return NextResponse.json(
+        { error: "Request blocked: cross-site origin is not allowed" },
+        { status: 403, headers: { "x-request-id": requestId } },
+      );
+    }
   }
 
   const response = NextResponse.next();

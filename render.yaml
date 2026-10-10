@@ -52,25 +52,28 @@ services:
     startCommand: npm run start
     healthCheckPath: /api/health
     envVars:
-      # DATABASE_URL = the LIVE/legacy production database (this repo is private,
-      # so the connection string is committed here and kept in sync by deploys).
-      # The former Render-managed demo database (africart-db below) is no longer
-      # referenced by this service and can be deleted later to stop charges.
+      # SECURITY: the production connection string MUST NOT be committed. Set it
+      # in the Render dashboard (Environment -> Environment Variables) instead.
+      # Any value that previously lived in this file is compromised and must be
+      # rotated (see AUDIT.md §7).
       - key: DATABASE_URL
-        value: postgresql://africart_database_user:v38CqgUYl7beOrw68n6K0ptrab0fEn2J@dpg-db3e7jd9fdbs73ddirc0-a/africart_database
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: NODE_ENV
         value: production
       - key: NEXT_PUBLIC_APP_URL
         value: https://africart-3bt5.onrender.com
-      # Comma-separated frontend origins allowed for CORS. This MUST match the real
-      # deployed frontend origin(s) or the browser blocks every cross-origin request
-      # (login/register will fail). Add each frontend URL:
-      #   - https://africart-3bt5.onrender.com   (the actual deployed frontend)
-      #   - https://www.africart.com             (future production domain)
+      # Comma-separated frontend origins allowed for CORS AND for the CSRF
+      # Origin check on state-changing requests. This MUST include every real
+      # deployed UI origin (storefront AND the separate admin app) or their
+      # login/register POSTs will be rejected with a 403.
+      #   - https://africart-3bt5.onrender.com  (deployed storefront)
+      #   - https://www.africart.com            (future storefront domain)
+      #   - https://admin.africart.com          (separate administrator app)
+      #   - https://africart-admin.onrender.com (deployed admin app)
       - key: ALLOWED_ORIGINS
-        value: https://africart-3bt5.onrender.com,https://www.africart.com
+        value: https://africart-3bt5.onrender.com,https://www.africart.com,https://admin.africart.com,https://africart-admin.onrender.com
       # Auth cookies are FIRST-PARTY: the browser only ever talks to the same-origin
       # /api/* (the frontend proxies /api/* -> this backend). A cross-origin (CORS)
       # setup is NOT used here, so SameSite=lax is correct and keeps cookies working
@@ -92,19 +95,17 @@ services:
       # bootstrap step (the script stays idempotent regardless).
       - key: BOOTSTRAP_LIVE_MARKETPLACE
         value: "false"
-      # Cloudinary media uploads. The cloud name is dvvapksyx (the human label
-      # "AfriCart-Website" is just the key's name, NOT the cloud name). This key
-      # has Upload permission and is verified working (HTTP 200 upload test).
+      # Cloudinary media uploads. cloud name is NOT a secret (it appears in every
+      # delivery URL); the API key/secret are, and MUST be set in the Render
+      # dashboard. The previously committed key/secret are compromised -> rotate.
       - key: CLOUDINARY_CLOUD_NAME
         value: dvvapksyx
       - key: CLOUDINARY_API_KEY
-        value: "428552251957679"
+        sync: false
       - key: CLOUDINARY_API_SECRET
-        value: ziCyknLjLrKeVe4NXQRbtj1Izbw
-      # Keep the canonical URL in sync with the per-field vars above so any
-      # stale value in the dashboard cannot shadow the rotated credentials.
+        sync: false
       - key: CLOUDINARY_URL
-        value: cloudinary://428552251957679:ziCyknLjLrKeVe4NXQRbtj1Izbw@dvvapksyx
+        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: SENDGRID_API_KEY
@@ -121,9 +122,35 @@ services:
     schedule: "0 3 * * *"
     startCommand: npm run job:maintenance
     envVars:
-      # Maintenance must prune tokens in the LIVE database too.
+      # Maintenance must prune tokens in the LIVE database too. Set in dashboard.
       - key: DATABASE_URL
-        value: postgresql://africart_database_user:v38CqgUYl7beOrw68n6K0ptrab0fEn2J@dpg-db3e7jd9fdbs73ddirc0-a/africart_database
+        sync: false
+
+  # Separate administrator application (admin/). Deployed as its own web service
+  # so admin.africart.com is an independent build/bundle from the storefront.
+  # The browser talks to THIS app's own /api/* which is proxied to the backend
+  # (first-party admin cookies; no cross-site cookie problems).
+  - type: web
+    name: africart-admin
+    rootDir: admin
+    env: node
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Server-side backend base used by the /api/* rewrite proxy. Point this at
+      # the africart-api service.
+      - key: API_INTERNAL_URL
+        value: https://africart-api.onrender.com
+      # Canonical origin of the admin app itself (used for absolute links and,
+      # if ever switching to cross-origin, for CORS).
+      - key: NEXT_PUBLIC_APP_URL
+        value: https://admin.africart.com
+      # Leave NEXT_PUBLIC_API_URL empty to use the same-origin proxy (recommended).
+      - key: NEXT_PUBLIC_API_URL
+        value: ""
 
 databases:
   - name: africart-db

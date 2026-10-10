@@ -9,26 +9,31 @@ import ShippingOptions from "@/components/checkout/shipping-options";
 import VendorOrderReview from "@/components/checkout/vendor-order-review";
 import PaymentMethods from "@/components/checkout/payment-methods";
 import OrderSummary from "@/components/checkout/order-summary";
-import CouponBox from "@/components/checkout/coupon-box";
+import CouponBox, { type AppliedCoupon } from "@/components/checkout/coupon-box";
 import PlaceOrderButton from "@/components/checkout/place-order-button";
-import { Shield, Lock, Loader2 } from "lucide-react";
+import { Shield, Lock, Loader2, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
 
+// The checkout page combines delivery + payment review; the Confirmation step
+// is only reached after an order is placed.
+const CHECKOUT_STEP = 3;
+
 export default function CheckoutPage() {
   const router = useRouter();
-  const [currentStep] = useState(2);
+  const [currentStep] = useState(CHECKOUT_STEP);
   const [addresses, setAddresses] = useState<any[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<any | null>(null);
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [cartItems, setCartItems] = useState<any[]>([]);
   const [savedPaymentMethods, setSavedPaymentMethods] = useState<any[]>([]);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<any | null>(null);
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
   const [agreeToTerms, setAgreeToTerms] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Fetch real addresses, cart items, and saved dashboard payment methods on mount
   const fetchData = useCallback(async () => {
@@ -202,21 +207,23 @@ export default function CheckoutPage() {
     return totalShipping;
   };
 
-  const calculateDiscount = () => (appliedCoupon ? 50 : 0);
+  const calculateDiscount = () => appliedCoupon?.discount ?? 0;
   const calculateTax = () => Math.round(calculateSubtotal() * 0.025);
   const calculateTotal = () => Math.max(0, calculateSubtotal() + calculateShipping() - calculateDiscount() + calculateTax());
 
   const handlePlaceOrder = async () => {
+    setFormError(null);
+
     if (!agreeToTerms) {
-      alert("Please agree to the terms and conditions");
+      setFormError("Please agree to the terms and conditions");
       return;
     }
     if (!selectedAddress) {
-      alert("Please select or add a shipping address");
+      setFormError("Please select or add a shipping address");
       return;
     }
     if (cartItems.length === 0) {
-      alert("Your cart is empty");
+      setFormError("Your cart is empty");
       return;
     }
 
@@ -239,6 +246,7 @@ export default function CheckoutPage() {
           paymentMethod: selectedPaymentMethod?.provider || "MOBILE_MONEY",
           paymentMethodId: selectedPaymentMethod?.id,
           paymentPhone: selectedPaymentMethod?.phone || selectedPaymentMethod?.accountNumber,
+          couponCode: appliedCoupon?.code,
         }),
       });
 
@@ -248,9 +256,9 @@ export default function CheckoutPage() {
       }
 
       const data = await res.json();
-      router.push(`/profile/orders?newOrder=${data.order.id}`);
+      router.push(`/checkout/success?orderId=${data.order.id}`);
     } catch (e: any) {
-      alert(e.message);
+      setFormError(e?.message || "Something went wrong while placing your order");
     } finally {
       setIsProcessing(false);
     }
@@ -301,6 +309,13 @@ export default function CheckoutPage() {
       {/* Main Content */}
       {!loading && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {formError && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3 mb-6" role="alert">
+              <AlertCircle className="h-5 w-5 text-red-600 mt-0.5 flex-shrink-0" />
+              <p className="text-sm font-medium text-red-700">{formError}</p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Left Column - Forms */}
             <div className="lg:col-span-2 space-y-6">
@@ -475,6 +490,7 @@ export default function CheckoutPage() {
                 <CouponBox
                   appliedCoupon={appliedCoupon}
                   onApplyCoupon={setAppliedCoupon}
+                  subtotal={calculateSubtotal()}
                 />
                 <OrderSummary
                   subtotal={calculateSubtotal()}

@@ -1,7 +1,53 @@
 import Link from "next/link";
 import { Facebook, Twitter, Instagram, Linkedin, Youtube, Mail, MapPin, Phone } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { NewsletterForm } from "@/components/home/newsletter-form";
+
+const socialLinks = [
+  { icon: Facebook, href: "https://facebook.com/africart", label: "Facebook" },
+  { icon: Twitter, href: "https://x.com/africart", label: "Twitter / X" },
+  { icon: Instagram, href: "https://instagram.com/africart", label: "Instagram" },
+  { icon: Linkedin, href: "https://linkedin.com/company/africart", label: "LinkedIn" },
+  { icon: Youtube, href: "https://youtube.com/@africart", label: "YouTube" },
+];
+
+const linkGroups: { title: string; links: { label: string; href: string }[] }[] = [
+  {
+    title: "Marketplace",
+    links: [
+      { label: "About Us", href: "/about" },
+      { label: "Contact", href: "/contact" },
+      { label: "Careers", href: "/about#careers" },
+      { label: "FAQs", href: "/faq" },
+    ],
+  },
+  {
+    title: "Customer",
+    links: [
+      { label: "Help Center", href: "/help" },
+      { label: "Shipping Info", href: "/help#shipping" },
+      { label: "Returns", href: "/return-policy" },
+      { label: "Track Order", href: "/profile/orders" },
+    ],
+  },
+  {
+    title: "Seller",
+    links: [
+      { label: "Become a Seller", href: "/auth/vendor-registration" },
+      { label: "Seller Guide", href: "/help#selling" },
+      { label: "Seller Dashboard", href: "/vendor" },
+      { label: "Seller Support", href: "/help#support" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "Terms & Conditions", href: "/terms" },
+      { label: "Cookie Policy", href: "/privacy#cookies" },
+      { label: "Disclaimer", href: "/terms#disclaimer" },
+    ],
+  },
+];
 
 export function Footer() {
   return (
@@ -18,15 +64,8 @@ export function Footer() {
                 Get the latest updates on new products and exclusive deals!
               </p>
             </div>
-            <div className="flex w-full md:w-auto gap-2 max-w-md">
-              <Input
-                type="email"
-                placeholder="Enter your email address"
-                className="h-9 sm:h-12 px-3 sm:px-4 bg-gray-800 border-gray-700 text-white placeholder:text-gray-500 focus:border-green-500 text-xs sm:text-sm rounded-xl"
-              />
-              <Button className="gradient-primary h-9 sm:h-12 px-4 sm:px-6 text-xs sm:text-sm font-bold rounded-xl shadow-md flex-shrink-0">
-                Subscribe
-              </Button>
+            <div className="w-full md:w-auto">
+              <NewsletterForm variant="dark" source="footer" />
             </div>
           </div>
         </div>
@@ -46,7 +85,7 @@ export function Footer() {
               Your trusted multi-vendor marketplace for quality products from
               verified sellers across Africa.
             </p>
-            
+
             {/* Contact Info */}
             <div className="space-y-2 mb-4 sm:mb-6">
               <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-400">
@@ -59,24 +98,23 @@ export function Footer() {
               </div>
               <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-400">
                 <Mail className="h-3.5 w-3.5 text-green-400 flex-shrink-0" />
-                <span>support@africart.com</span>
+                <a href="mailto:support@africart.com" className="hover:text-green-400 transition-colors">
+                  support@africart.com
+                </a>
               </div>
             </div>
 
             {/* Social Links */}
             <div className="flex gap-2 sm:gap-3">
-              {[
-                { icon: Facebook, href: "#" },
-                { icon: Twitter, href: "#" },
-                { icon: Instagram, href: "#" },
-                { icon: Linkedin, href: "#" },
-                { icon: Youtube, href: "#" }
-              ].map((social, index) => {
+              {socialLinks.map((social) => {
                 const Icon = social.icon;
                 return (
                   <a
-                    key={index}
+                    key={social.label}
                     href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={social.label}
                     className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-800 hover:bg-gradient-to-br hover:from-green-600 hover:to-emerald-600 rounded-lg sm:rounded-xl flex items-center justify-center transition-all duration-300 group"
                   >
                     <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400 group-hover:text-white transition-colors" />
@@ -86,75 +124,41 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Marketplace Column */}
-          <div>
-            <h3 className="text-white font-bold mb-3 sm:mb-5 text-xs sm:text-sm uppercase tracking-wider">Marketplace</h3>
-            <ul className="space-y-2 text-xs sm:text-sm text-gray-400">
-              {["About Us", "Contact", "Careers", "Press", "Blog"].map((item) => (
-                <li key={item}>
-                  <Link href={`/${item.toLowerCase().replace(" ", "")}`} className="hover:text-green-400 transition-colors">
-                    {item}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Customer Column */}
-          <div>
-            <h3 className="text-white font-bold mb-3 sm:mb-5 text-xs sm:text-sm uppercase tracking-wider">Customer</h3>
-            <ul className="space-y-2 text-xs sm:text-sm text-gray-400">
-              {["Help Center", "Shipping Info", "Returns", "FAQs", "Track Order"].map((item) => (
-                <li key={item}>
-                  <Link href={`/${item.toLowerCase().replace(" ", "")}`} className="hover:text-green-400 transition-colors">
-                    {item}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Seller Column */}
-          <div>
-            <h3 className="text-white font-bold mb-3 sm:mb-5 text-xs sm:text-sm uppercase tracking-wider">Seller</h3>
-            <ul className="space-y-2 text-xs sm:text-sm text-gray-400">
-              {["Become a Seller", "Seller Guide", "Seller Dashboard", "Seller Support"].map((item) => (
-                <li key={item}>
-                  <Link href={`/${item.toLowerCase().replace(/ /g, "-")}`} className="hover:text-green-400 transition-colors">
-                    {item}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Legal Column */}
-          <div>
-            <h3 className="text-white font-bold mb-3 sm:mb-5 text-xs sm:text-sm uppercase tracking-wider">Legal</h3>
-            <ul className="space-y-2 text-xs sm:text-sm text-gray-400">
-              {["Privacy Policy", "Terms & Conditions", "Cookie Policy", "Disclaimer"].map((item) => (
-                <li key={item}>
-                  <Link href={`/${item.toLowerCase().replace(/ /g, "-").replace("&", "")}`} className="hover:text-green-400 transition-colors">
-                    {item}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {/* Link Columns */}
+          {linkGroups.map((group) => (
+            <div key={group.title}>
+              <h3 className="text-white font-bold mb-3 sm:mb-5 text-xs sm:text-sm uppercase tracking-wider">
+                {group.title}
+              </h3>
+              <ul className="space-y-2 text-xs sm:text-sm text-gray-400">
+                {group.links.map((item) => (
+                  <li key={item.label}>
+                    <Link href={item.href} className="hover:text-green-400 transition-colors">
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
 
         {/* Bottom Bar */}
         <div className="pt-6 border-t border-gray-800">
           <div className="flex flex-col sm:flex-row justify-between items-center gap-3">
             <p className="text-xs text-gray-400 text-center sm:text-left">
-              © 2024 AfriCart. All rights reserved. Made with <span className="text-red-500">❤</span> in Africa
+              © {new Date().getFullYear()} AfriCart. All rights reserved.
             </p>
             <div className="flex gap-4 text-xs text-gray-400">
-              {["Sitemap", "Accessibility", "Security"].map((item) => (
-                <Link key={item} href={`/${item.toLowerCase()}`} className="hover:text-green-400 transition-colors">
-                  {item}
-                </Link>
-              ))}
+              <Link href="/about#accessibility" className="hover:text-green-400 transition-colors">
+                Accessibility
+              </Link>
+              <Link href="/help#security" className="hover:text-green-400 transition-colors">
+                Security
+              </Link>
+              <Link href="/help" className="hover:text-green-400 transition-colors">
+                Sitemap
+              </Link>
             </div>
           </div>
         </div>
