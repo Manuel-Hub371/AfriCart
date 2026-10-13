@@ -94,7 +94,7 @@ export function AdminSidebarContent({
   const isEmptyNav = nav.length === 0;
 
   return (
-    <div className="flex h-full w-full flex-col bg-white">
+    <div className="flex h-full w-full flex-col bg-white dark:bg-neutral-900 border-r border-neutral-200 dark:border-neutral-800 transition-colors duration-200">
       <AdminSidebarHeader
         collapsed={collapsed}
         onToggleCollapse={onToggleCollapse}
@@ -106,7 +106,7 @@ export function AdminSidebarContent({
         className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-3 space-y-1"
       >
         {isEmptyNav ? (
-          <p className="px-3 text-xs font-medium text-neutral-500">
+          <p className="px-3 text-xs font-medium text-neutral-500 dark:text-neutral-400">
             No navigation available for this account.
           </p>
         ) : (
@@ -127,7 +127,7 @@ export function AdminSidebarContent({
         )}
       </nav>
 
-      <div className="border-t border-neutral-200 bg-neutral-50 p-3">
+      <div className="border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/50 p-3">
         <AdminAccountMenu collapsed={collapsed} />
       </div>
     </div>

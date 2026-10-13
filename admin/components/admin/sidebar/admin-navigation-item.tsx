@@ -23,7 +23,7 @@ function CollapsedTooltip({ label }: { label: string }) {
   return (
     <span
       role="tooltip"
-      className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-900 opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 lg:block"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-2.5 py-1.5 text-xs font-medium text-neutral-900 dark:text-neutral-100 opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 lg:block"
     >
       {label}
     </span>
@@ -50,12 +50,12 @@ export function AdminNavigationItem({
   const badgeValue = item.badgeKey ? counts[item.badgeKey] : undefined;
 
   const baseRow =
-    "group relative flex w-full items-center gap-2.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1";
+    "group relative flex w-full items-center gap-2.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:ring-primary-400 focus-visible:ring-offset-1 dark:ring-offset-neutral-900";
   const size = depth === 0 ? "px-3 py-2" : "px-3 py-1.5";
 
-  const activeLeaf = "bg-primary-50 text-primary-700 font-semibold";
-  const activeIcon = "text-primary-700";
-  const idle = "text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900";
+  const activeLeaf = "bg-primary-50 dark:bg-primary-950/50 text-primary-700 dark:text-primary-400 font-semibold";
+  const activeIcon = "text-primary-700 dark:text-primary-400";
+  const idle = "text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-white";
 
   const content = (
     <>
@@ -63,7 +63,7 @@ export function AdminNavigationItem({
         <Icon
           className={cn(
             "h-5 w-5 shrink-0 transition-colors",
-            isActive ? activeIcon : "text-neutral-500 group-hover:text-neutral-700"
+            isActive ? activeIcon : "text-neutral-500 dark:text-neutral-400 group-hover:text-neutral-700 dark:group-hover:text-neutral-300"
           )}
           aria-hidden="true"
         />
@@ -72,7 +72,7 @@ export function AdminNavigationItem({
           aria-hidden="true"
           className={cn(
             "ml-1 h-1.5 w-1.5 shrink-0 rounded-full transition-colors",
-            isActive ? "bg-primary-600" : "bg-neutral-400 group-hover:bg-neutral-600"
+            isActive ? "bg-primary-600 dark:bg-primary-400" : "bg-neutral-400 dark:bg-neutral-600 group-hover:bg-neutral-600 dark:group-hover:bg-neutral-400"
           )}
         />
       )}
@@ -82,9 +82,9 @@ export function AdminNavigationItem({
       {!collapsed && hasChildren && (
         <ChevronRight
           className={cn(
-            "h-4 w-4 shrink-0 text-neutral-400 transition-transform duration-200",
+            "h-4 w-4 shrink-0 text-neutral-400 dark:text-neutral-500 transition-transform duration-200",
             isOpen && "rotate-90",
-            isActive && "text-primary-600"
+            isActive && "text-primary-600 dark:text-primary-400"
           )}
           aria-hidden="true"
         />
@@ -127,7 +127,7 @@ export function AdminNavigationItem({
         </button>
 
         {!collapsed && isOpen && (
-          <ul className="mt-0.5 space-y-0.5 border-l-2 border-neutral-200 pl-3 ml-6">
+          <ul className="mt-0.5 space-y-0.5 border-l-2 border-neutral-200 dark:border-neutral-700 pl-3 ml-6">
             {item.children!.map((child) => (
               <AdminNavigationItem
                 key={child.id}

@@ -33,7 +33,7 @@ export function AdminNavigationGroup({
     if (isEmpty) return null;
     return (
       <div className="py-1">
-        <div className="mx-2 my-1.5 border-t border-neutral-200" aria-hidden="true" />
+        <div className="mx-2 my-1.5 border-t border-neutral-200 dark:border-neutral-800" aria-hidden="true" />
         <ul className="space-y-0.5">
           {section.items.map((item) => (
             <AdminNavigationItem
@@ -56,12 +56,12 @@ export function AdminNavigationGroup({
 
   return (
     <div className="space-y-1">
-      <h2 className="px-3 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+      <h2 className="px-3 text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
         {section.label}
       </h2>
 
       {isEmpty ? (
-        <p className="px-3 py-1 text-xs font-medium text-neutral-400">
+        <p className="px-3 py-1 text-xs font-medium text-neutral-400 dark:text-neutral-500">
           {EMPTY_SECTION_NOTE}
         </p>
       ) : (

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import Link from "next/link";
 import { AdminSidebarShell } from "./admin-sidebar-shell";
-import { Bell, Search } from "lucide-react";
+import { Bell, Search, ExternalLink } from "lucide-react";
 
 const COLLAPSE_KEY = "africart_admin_sidebar_collapsed";
 
@@ -27,7 +27,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
   return (
     <ProtectedRoute allowedRoles={["admin"]} redirectTo="/admin/login">
-      <div className="min-h-screen bg-neutral-50">
+      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 transition-colors duration-200">
         {/* Admin Sidebar (desktop + mobile) */}
         <AdminSidebarShell desktopCollapsed={collapsed} onDesktopToggle={setCollapsed} />
 
@@ -37,31 +37,35 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             collapsed ? "lg:ml-20" : "lg:ml-64"
           }`}
         >
-          {/* Top Header */}
-          <header className="sticky top-0 z-30 h-16 bg-white border-b border-neutral-200 px-6 flex items-center justify-between">
+          {/* Top Header - Modern Design */}
+          <header className="sticky top-0 z-30 h-16 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-lg border-b border-neutral-200 dark:border-neutral-800 px-6 flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-4 flex-1">
               <div className="relative max-w-md w-full">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 dark:text-neutral-500" />
                 <input
                   type="search"
                   placeholder="Search..."
-                  className="w-full pl-10 pr-4 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2 text-sm bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-transparent transition-all"
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <button className="relative p-2 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg transition-colors">
+              <button 
+                className="relative p-2 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
+                aria-label="Notifications"
+              >
                 <Bell className="w-5 h-5" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-primary-600 rounded-full"></span>
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-primary-600 dark:bg-primary-500 rounded-full ring-2 ring-white dark:ring-neutral-900"></span>
               </button>
               
               <Link
                 href="/"
                 target="_blank"
-                className="text-sm font-medium text-neutral-700 hover:text-primary-700 px-3 py-1.5 hover:bg-neutral-100 rounded-lg transition-colors"
+                className="inline-flex items-center gap-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:text-primary-700 dark:hover:text-primary-400 px-3 py-2 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
               >
-                View Storefront
+                <ExternalLink className="w-4 h-4" />
+                <span>View Storefront</span>
               </Link>
             </div>
           </header>
