@@ -4,31 +4,26 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 0 0% 98%;
+    --foreground: 240 10% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 240 10% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 240 10% 10%;
     --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 214 32% 91%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 214 32% 91%;
-    --muted-foreground: 215 16% 47%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
     --accent: 221 83% 53%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 73% 41%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
+    --border: 240 6% 90%;
+    --input: 240 6% 90%;
     --ring: 221 83% 53%;
     --radius: 0.5rem;
-    --chart-1: 221 83% 53%;
-    --chart-2: 217 91% 60%;
-    --chart-3: 212 95% 68%;
-    --chart-4: 195 92% 56%;
-    --chart-5: 173 58% 39%;
   }
 }
 
@@ -36,65 +31,155 @@
   * {
     @apply border-border;
   }
+  
   body {
     @apply bg-neutral-50 text-neutral-900 antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
   
   html {
     scroll-behavior: smooth;
   }
 
-  /* Professional Scrollbar Styling */
+  /* Premium Scrollbar Design */
   * {
     scrollbar-width: thin;
-    scrollbar-color: #CBD5E1 #F1F5F9;
+    scrollbar-color: #D4D4D4 #F5F5F5;
   }
 
-  /* Webkit browsers (Chrome, Safari, Edge) */
   *::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
 
   *::-webkit-scrollbar-track {
-    background: #F1F5F9;
+    background: #F5F5F5;
     border-radius: 3px;
   }
 
   *::-webkit-scrollbar-thumb {
-    background: #CBD5E1;
+    background: #D4D4D4;
     border-radius: 3px;
     transition: background 0.2s ease;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background: #94A3B8;
+    background: #A3A3A3;
+  }
+
+  /* Focus visible improvements */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-primary-500 ring-offset-2;
   }
 }
 
 @layer components {
-  .admin-card {
-    @apply bg-white border border-neutral-200 shadow-sm rounded-lg;
+  /* Premium Card Variants */
+  .card-premium {
+    @apply bg-white border border-neutral-200 shadow-premium rounded-xl transition-all duration-200;
   }
   
-  .admin-card-hover {
-    @apply transition-all duration-200 hover:shadow-md hover:border-neutral-300;
+  .card-premium-hover {
+    @apply hover:shadow-premium-lg hover:border-neutral-300 hover:-translate-y-0.5;
   }
-  
-  .status-badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+
+  /* Premium Metric Cards */
+  .metric-card {
+    @apply bg-white border border-neutral-200 rounded-xl p-6 transition-all duration-200;
   }
-  
+
+  .metric-card-hover {
+    @apply hover:shadow-lg hover:border-primary-200 hover:-translate-y-1;
+  }
+
+  /* Status Badge Variants */
+  .badge-success {
+    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200;
+  }
+
+  .badge-warning {
+    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200;
+  }
+
+  .badge-error {
+    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200;
+  }
+
+  .badge-info {
+    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200;
+  }
+
+  .badge-neutral {
+    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200;
+  }
+
+  /* Premium Button Styles */
   .btn-primary {
-    @apply bg-primary-700 text-white hover:bg-primary-800 px-4 py-2 rounded-md font-medium transition-colors;
+    @apply inline-flex items-center justify-center px-4 py-2.5 bg-primary-600 text-white rounded-lg font-medium transition-all duration-200 hover:bg-primary-700 hover:shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2;
   }
-  
+
   .btn-secondary {
-    @apply bg-white text-neutral-700 border border-neutral-300 hover:bg-neutral-50 px-4 py-2 rounded-md font-medium transition-colors;
+    @apply inline-flex items-center justify-center px-4 py-2.5 bg-white text-neutral-700 border border-neutral-300 rounded-lg font-medium transition-all duration-200 hover:bg-neutral-50 hover:border-neutral-400 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2;
+  }
+
+  /* Premium Table Styles */
+  .table-premium {
+    @apply w-full text-left border-separate border-spacing-0;
+  }
+
+  .table-premium thead {
+    @apply bg-neutral-50;
+  }
+
+  .table-premium th {
+    @apply px-6 py-4 text-xs font-semibold text-neutral-600 uppercase tracking-wider border-b border-neutral-200 first:rounded-tl-lg last:rounded-tr-lg;
+  }
+
+  .table-premium tbody tr {
+    @apply bg-white transition-colors duration-150 hover:bg-neutral-50;
+  }
+
+  .table-premium td {
+    @apply px-6 py-4 text-sm text-neutral-900 border-b border-neutral-100;
+  }
+
+  .table-premium tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .table-premium tbody tr:last-child td:first-child {
+    @apply rounded-bl-lg;
+  }
+
+  .table-premium tbody tr:last-child td:last-child {
+    @apply rounded-br-lg;
+  }
+
+  /* Form Controls */
+  .input-premium {
+    @apply w-full px-4 py-2.5 bg-white border border-neutral-300 rounded-lg text-sm text-neutral-900 placeholder:text-neutral-400 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent hover:border-neutral-400;
+  }
+
+  /* Loading States */
+  .skeleton {
+    @apply animate-pulse bg-neutral-200 rounded;
+  }
+
+  /* Premium Shadows */
+  .shadow-premium {
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+  }
+
+  .shadow-premium-lg {
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
   }
 }
 
 @layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -102,6 +187,12 @@
 
   .no-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+
+  /* Glass effect for premium overlays */
+  .glass-effect {
+    backdrop-filter: blur(12px) saturate(180%);
+    background-color: rgba(255, 255, 255, 0.9);
   }
 }
 
