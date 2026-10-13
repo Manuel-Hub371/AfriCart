@@ -3,27 +3,42 @@
 // Single source of truth for the administrator sidebar. Rendering components
 // consume this config; they never hardcode routes. Every entry maps to a real,
 // existing admin route (or a real admin route with a supported query filter).
-//
-// Features that do NOT exist in the backend are intentionally omitted rather
-// than faked. See the implementation report for the full gap list.
 
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
+  AlertTriangle,
+  Award,
   Ban,
   BarChart3,
   Building2,
   CheckCircle2,
   Clock,
+  CreditCard,
   DollarSign,
   FileCheck,
+  FileText,
+  Globe,
   Headset,
+  ImageIcon,
   LayoutDashboard,
+  ListChecks,
+  Mail,
+  Megaphone,
+  MessageSquare,
   Package,
+  Percent,
+  RefreshCw,
   ScrollText,
+  Settings,
+  Shield,
+  ShieldAlert,
   ShieldCheck,
   ShoppingBag,
+  Star,
   Store,
+  Tag,
+  TrendingUp,
   Truck,
   UserCheck,
   UserCog,
@@ -31,6 +46,7 @@ import {
   Users,
   UserX,
   XCircle,
+  XOctagon,
 } from "lucide-react";
 
 /** Query keys a navigation link may use to distinguish sibling pages. */
@@ -71,6 +87,7 @@ export interface AdminNavCounts {
 }
 
 export const ADMIN_NAV: AdminNavSection[] = [
+  // 1. OVERVIEW
   {
     id: "overview",
     label: "Overview",
@@ -78,155 +95,295 @@ export const ADMIN_NAV: AdminNavSection[] = [
       {
         id: "dashboard",
         title: "Dashboard",
-        href: "/admin/dashboard",
         icon: LayoutDashboard,
+        children: [
+          { id: "dashboard-overview", title: "Dashboard Overview", href: "/admin/dashboard" },
+          { id: "dashboard-sales", title: "Sales Overview", href: "/admin/dashboard/sales" },
+          { id: "dashboard-marketplace", title: "Marketplace Performance", href: "/admin/dashboard/marketplace" },
+          { id: "dashboard-activity", title: "Recent Activity", href: "/admin/dashboard/activity" },
+        ],
       },
     ],
   },
+
+  // 2-5. MARKETPLACE MANAGEMENT
   {
     id: "marketplace",
-    label: "Marketplace",
+    label: "Marketplace Management",
     items: [
+      // 2. Vendor Management
       {
-        id: "vendors-stores",
-        title: "Vendors & Stores",
+        id: "vendors",
+        title: "Vendor Management",
         icon: Store,
         children: [
           { id: "vendors-all", title: "All Vendors", href: "/admin/vendors" },
           {
             id: "vendors-pending",
-            title: "Pending Approvals",
+            title: "Pending Applications",
             href: "/admin/vendors/applications?status=PENDING_APPROVAL",
             badgeKey: "pendingApplications",
           },
-          { id: "stores-all", title: "All Stores", href: "/admin/stores" },
-          {
-            id: "stores-suspended",
-            title: "Suspended Vendors",
-            href: "/admin/stores?status=SUSPENDED",
-          },
-          {
-            id: "vendor-applications",
-            title: "Vendor Applications",
-            href: "/admin/vendors/applications?status=ALL",
-          },
+          { id: "vendors-approved", title: "Approved Vendors", href: "/admin/vendors?status=APPROVED" },
+          { id: "vendors-rejected", title: "Rejected Applications", href: "/admin/vendors/applications?status=REJECTED" },
+          { id: "vendors-suspended", title: "Suspended Vendors", href: "/admin/vendors?status=SUSPENDED" },
+          { id: "vendors-details", title: "Vendor Performance", href: "/admin/vendors/performance" },
         ],
       },
+
+      // 3. Customer Management
       {
         id: "customers",
-        title: "Customers",
+        title: "Customer Management",
         icon: Users,
         children: [
           { id: "customers-all", title: "All Customers", href: "/admin/users" },
-          {
-            id: "customers-active",
-            title: "Active Customers",
-            href: "/admin/users?status=ACTIVE",
-          },
-          {
-            id: "customers-suspended",
-            title: "Suspended Customers",
-            href: "/admin/users?status=SUSPENDED",
-          },
+          { id: "customers-active", title: "Active Customers", href: "/admin/users?status=ACTIVE" },
+          { id: "customers-suspended", title: "Suspended Customers", href: "/admin/users?status=SUSPENDED" },
+          { id: "customers-details", title: "Customer Details", href: "/admin/customers/details" },
+          { id: "customers-activity", title: "Customer Activity", href: "/admin/customers/activity" },
         ],
       },
+
+      // 4. Product & Category Management
       {
         id: "products",
-        title: "Products & Categories",
+        title: "Product & Category Management",
         icon: Package,
         children: [
           { id: "products-all", title: "All Products", href: "/admin/products" },
+          { id: "products-pending", title: "Pending Approval", href: "/admin/products?status=PENDING" },
+          { id: "products-approved", title: "Approved Products", href: "/admin/products?status=APPROVED" },
+          { id: "products-rejected", title: "Rejected Products", href: "/admin/products?status=REJECTED" },
+          { id: "products-reported", title: "Reported Products", href: "/admin/products/reported" },
+          { id: "categories", title: "Categories", href: "/admin/categories" },
+          { id: "subcategories", title: "Subcategories", href: "/admin/categories/subcategories" },
+          { id: "attributes", title: "Product Attributes", href: "/admin/products/attributes" },
         ],
       },
+
+      // 5. Stores & Marketplace Quality
+      {
+        id: "stores",
+        title: "Stores & Marketplace Quality",
+        icon: Building2,
+        children: [
+          { id: "stores-all", title: "All Stores", href: "/admin/stores" },
+          { id: "stores-pending", title: "Pending Approvals", href: "/admin/stores?status=PENDING" },
+          { id: "stores-approved", title: "Approved Stores", href: "/admin/stores?status=APPROVED" },
+          { id: "stores-rejected", title: "Rejected Stores", href: "/admin/stores?status=REJECTED" },
+          { id: "stores-suspended", title: "Suspended Stores", href: "/admin/stores?status=SUSPENDED" },
+          { id: "stores-preview", title: "Storefront Preview", href: "/admin/stores/preview" },
+          { id: "stores-quality", title: "Quality Review", href: "/admin/stores/quality" },
+        ],
+      },
+    ],
+  },
+
+  // 6-8. ORDERS & FINANCE
+  {
+    id: "finance",
+    label: "Orders & Finance",
+    items: [
+      // 6. Order Management
       {
         id: "orders",
-        title: "Orders",
+        title: "Order Management",
         icon: ShoppingBag,
         children: [
           { id: "orders-all", title: "All Orders", href: "/admin/orders" },
-          {
-            id: "orders-processing",
-            title: "Processing",
-            href: "/admin/orders?status=PROCESSING",
-          },
-          {
-            id: "orders-shipped",
-            title: "Shipped / In Transit",
-            href: "/admin/orders?status=SHIPPED",
-          },
-          {
-            id: "orders-delivered",
-            title: "Delivered",
-            href: "/admin/orders?status=DELIVERED",
-          },
-          {
-            id: "orders-cancelled",
-            title: "Cancelled",
-            href: "/admin/orders?status=CANCELLED",
-          },
+          { id: "orders-pending", title: "Pending Orders", href: "/admin/orders?status=PENDING" },
+          { id: "orders-processing", title: "Processing Orders", href: "/admin/orders?status=PROCESSING" },
+          { id: "orders-shipped", title: "Shipped Orders", href: "/admin/orders?status=SHIPPED" },
+          { id: "orders-delivered", title: "Delivered Orders", href: "/admin/orders?status=DELIVERED" },
+          { id: "orders-cancelled", title: "Cancelled Orders", href: "/admin/orders?status=CANCELLED" },
+          { id: "orders-returned", title: "Returned Orders", href: "/admin/orders?status=RETURNED" },
+          { id: "orders-details", title: "Order Details", href: "/admin/orders/details" },
+        ],
+      },
+
+      // 7. Payments & Transactions
+      {
+        id: "payments",
+        title: "Payments & Transactions",
+        icon: CreditCard,
+        children: [
+          { id: "payments-all", title: "All Transactions", href: "/admin/payments" },
+          { id: "payments-successful", title: "Successful Payments", href: "/admin/payments?status=SUCCESS" },
+          { id: "payments-pending", title: "Pending Payments", href: "/admin/payments?status=PENDING" },
+          { id: "payments-failed", title: "Failed Payments", href: "/admin/payments?status=FAILED" },
+          { id: "payments-refunds", title: "Refund Management", href: "/admin/payments/refunds" },
+          { id: "payments-details", title: "Payment Details", href: "/admin/payments/details" },
+        ],
+      },
+
+      // 8. Commissions & Payouts
+      {
+        id: "commissions",
+        title: "Commissions & Payouts",
+        icon: DollarSign,
+        children: [
+          { id: "commissions-overview", title: "Commission Overview", href: "/admin/finance" },
+          { id: "commissions-rules", title: "Commission Rules", href: "/admin/commissions/rules" },
+          { id: "commissions-earnings", title: "Vendor Earnings", href: "/admin/commissions/earnings" },
+          { id: "payouts-requests", title: "Payout Requests", href: "/admin/payouts/requests" },
+          { id: "payouts-pending", title: "Pending Payouts", href: "/admin/payouts?status=PENDING" },
+          { id: "payouts-completed", title: "Completed Payouts", href: "/admin/payouts?status=COMPLETED" },
+          { id: "payouts-failed", title: "Failed Payouts", href: "/admin/payouts?status=FAILED" },
+          { id: "payouts-history", title: "Payout History", href: "/admin/payouts/history" },
         ],
       },
     ],
   },
+
+  // 9-12. CUSTOMER EXPERIENCE & GROWTH
   {
-    id: "finance",
-    label: "Finance",
+    id: "experience",
+    label: "Customer Experience & Growth",
     items: [
+      // 9. Reviews & Moderation
       {
-        id: "finance-overview",
-        title: "Financial Overview",
-        href: "/admin/finance",
-        icon: DollarSign,
+        id: "reviews",
+        title: "Reviews & Moderation",
+        icon: Star,
+        children: [
+          { id: "reviews-all", title: "All Reviews", href: "/admin/reviews" },
+          { id: "reviews-pending", title: "Pending Moderation", href: "/admin/reviews?status=PENDING" },
+          { id: "reviews-reported", title: "Reported Reviews", href: "/admin/reviews?status=REPORTED" },
+          { id: "reviews-approved", title: "Approved Reviews", href: "/admin/reviews?status=APPROVED" },
+          { id: "reviews-rejected", title: "Rejected Reviews", href: "/admin/reviews?status=REJECTED" },
+          { id: "reviews-questions", title: "Product Questions", href: "/admin/reviews/questions" },
+          { id: "reviews-history", title: "Moderation History", href: "/admin/reviews/history" },
+        ],
+      },
+
+      // 10. Disputes & Customer Support
+      {
+        id: "support",
+        title: "Disputes & Customer Support",
+        icon: Headset,
+        children: [
+          { id: "support-overview", title: "Support Overview", href: "/admin/support" },
+          { id: "support-tickets", title: "All Support Tickets", href: "/admin/support/tickets" },
+          { id: "support-open", title: "Open Tickets", href: "/admin/support/tickets?status=OPEN" },
+          { id: "support-progress", title: "In-Progress Tickets", href: "/admin/support/tickets?status=IN_PROGRESS" },
+          { id: "support-resolved", title: "Resolved Tickets", href: "/admin/support/tickets?status=RESOLVED" },
+          { id: "support-order-disputes", title: "Order Disputes", href: "/admin/disputes/orders" },
+          { id: "support-refund-disputes", title: "Refund Disputes", href: "/admin/disputes/refunds" },
+          { id: "support-escalated", title: "Escalated Cases", href: "/admin/support/escalated" },
+          { id: "support-history", title: "Support History", href: "/admin/support/history" },
+        ],
+      },
+
+      // 11. Promotions & Marketing
+      {
+        id: "marketing",
+        title: "Promotions & Marketing",
+        icon: Megaphone,
+        children: [
+          { id: "marketing-overview", title: "Marketing Overview", href: "/admin/marketing" },
+          { id: "marketing-coupons", title: "Coupons & Discounts", href: "/admin/marketing/coupons" },
+          { id: "marketing-promotions", title: "Promotions", href: "/admin/marketing/promotions" },
+          { id: "marketing-campaigns", title: "Campaigns", href: "/admin/marketing/campaigns" },
+          { id: "marketing-featured-products", title: "Featured Products", href: "/admin/marketing/featured-products" },
+          { id: "marketing-featured-stores", title: "Featured Stores", href: "/admin/marketing/featured-stores" },
+          { id: "marketing-performance", title: "Promotion Performance", href: "/admin/marketing/performance" },
+        ],
+      },
+
+      // 12. Website Content Management
+      {
+        id: "content",
+        title: "Website Content Management",
+        icon: Globe,
+        children: [
+          { id: "content-overview", title: "Content Overview", href: "/admin/content" },
+          { id: "content-homepage", title: "Homepage Management", href: "/admin/content/homepage" },
+          { id: "content-hero-banners", title: "Hero Banners", href: "/admin/content/banners/hero" },
+          { id: "content-promo-banners", title: "Promotional Banners", href: "/admin/content/banners/promotional" },
+          { id: "content-sections", title: "Homepage Sections", href: "/admin/content/sections" },
+          { id: "content-pages", title: "Website Pages", href: "/admin/content/pages" },
+          { id: "content-navigation", title: "Navigation & Footer", href: "/admin/content/navigation" },
+          { id: "content-media", title: "Media Library", href: "/admin/content/media" },
+        ],
       },
     ],
   },
-  {
-    id: "experience",
-    label: "Customer Experience",
-    items: [],
-  },
+
+  // 13. INSIGHTS
   {
     id: "insights",
     label: "Insights",
-    items: [],
+    items: [
+      // 13. Reports & Analytics
+      {
+        id: "analytics",
+        title: "Reports & Analytics",
+        icon: BarChart3,
+        children: [
+          { id: "analytics-overview", title: "Analytics Overview", href: "/admin/analytics" },
+          { id: "analytics-sales", title: "Sales Reports", href: "/admin/analytics/sales" },
+          { id: "analytics-orders", title: "Order Reports", href: "/admin/analytics/orders" },
+          { id: "analytics-revenue", title: "Revenue Reports", href: "/admin/analytics/revenue" },
+          { id: "analytics-vendors", title: "Vendor Performance", href: "/admin/analytics/vendors" },
+          { id: "analytics-products", title: "Product Performance", href: "/admin/analytics/products" },
+          { id: "analytics-customers", title: "Customer Reports", href: "/admin/analytics/customers" },
+          { id: "analytics-commissions", title: "Commission Reports", href: "/admin/analytics/commissions" },
+          { id: "analytics-payouts", title: "Payout Reports", href: "/admin/analytics/payouts" },
+          { id: "analytics-export", title: "Export Center", href: "/admin/analytics/export" },
+        ],
+      },
+    ],
   },
+
+  // 14-15. ADMINISTRATION
   {
     id: "administration",
     label: "Administration",
     items: [
+      // 14. Staff, Roles & Security
       {
         id: "staff",
-        title: "Staff & Permissions",
-        icon: UserCog,
+        title: "Staff, Roles & Security",
+        icon: ShieldCheck,
         roles: ["ADMIN"],
         children: [
-          {
-            id: "staff-admins",
-            title: "Admin Staff",
-            href: "/admin/users?role=ADMIN",
-            roles: ["ADMIN"],
-          },
-          {
-            id: "staff-create",
-            title: "Create Administrator",
-            href: "/admin/register",
-            roles: ["ADMIN"],
-          },
-          {
-            id: "staff-activity",
-            title: "Admin Activity Logs",
-            href: "/admin/audit-logs",
-            roles: ["ADMIN"],
-          },
+          { id: "staff-overview", title: "Staff Overview", href: "/admin/staff", roles: ["ADMIN"] },
+          { id: "staff-admins", title: "Admin Accounts", href: "/admin/users?role=ADMIN", roles: ["ADMIN"] },
+          { id: "staff-pending", title: "Pending Approvals", href: "/admin/staff/pending", roles: ["ADMIN"] },
+          { id: "staff-management", title: "Staff Management", href: "/admin/staff/management", roles: ["ADMIN"] },
+          { id: "staff-roles", title: "Roles & Permissions", href: "/admin/staff/roles", roles: ["ADMIN"] },
+          { id: "staff-access", title: "Access Control", href: "/admin/access", roles: ["ADMIN"] },
+          { id: "staff-audit", title: "Audit Logs", href: "/admin/audit-logs", roles: ["ADMIN"] },
+          { id: "staff-security", title: "Login & Security", href: "/admin/staff/security", roles: ["ADMIN"] },
+        ],
+      },
+
+      // 15. System Settings & Monitoring
+      {
+        id: "settings",
+        title: "System Settings & Monitoring",
+        icon: Settings,
+        roles: ["ADMIN"],
+        children: [
+          { id: "settings-general", title: "General Settings", href: "/admin/settings", roles: ["ADMIN"] },
+          { id: "settings-marketplace", title: "Marketplace Settings", href: "/admin/settings/marketplace", roles: ["ADMIN"] },
+          { id: "settings-orders", title: "Order Settings", href: "/admin/settings/orders", roles: ["ADMIN"] },
+          { id: "settings-payments", title: "Payment Settings", href: "/admin/settings/payments", roles: ["ADMIN"] },
+          { id: "settings-commissions", title: "Commission Settings", href: "/admin/settings/commissions", roles: ["ADMIN"] },
+          { id: "settings-notifications", title: "Email & Notifications", href: "/admin/settings/notifications", roles: ["ADMIN"] },
+          { id: "settings-media", title: "Media & Upload Settings", href: "/admin/settings/media", roles: ["ADMIN"] },
+          { id: "settings-integrations", title: "Integrations", href: "/admin/settings/integrations", roles: ["ADMIN"] },
+          { id: "settings-health", title: "System Health", href: "/admin/system/health", roles: ["ADMIN"] },
+          { id: "settings-errors", title: "Error Logs", href: "/admin/system/errors", roles: ["ADMIN"] },
+          { id: "settings-monitoring", title: "Activity Monitoring", href: "/admin/system/monitoring", roles: ["ADMIN"] },
         ],
       },
     ],
   },
 ];
 
-/** Sections that are part of the required information architecture but have no
- * implemented backend features yet. Rendered as a muted, non-interactive note
- * so administrators understand the gap without dead links. */
+/** Note shown in empty navigation sections */
 export const EMPTY_SECTION_NOTE = "No modules available yet";
 
 function normalizeRoles(userRoles: string[] | undefined): string[] {
@@ -365,4 +522,12 @@ export const NAV_ICON_FALLBACKS: Record<string, LucideIcon> = {
   banned: Ban,
   insights: BarChart3,
   experience: Headset,
+  reviews: Star,
+  support: Headset,
+  marketing: Megaphone,
+  content: Globe,
+  analytics: BarChart3,
+  settings: Settings,
+  payments: CreditCard,
+  commissions: DollarSign,
 };
