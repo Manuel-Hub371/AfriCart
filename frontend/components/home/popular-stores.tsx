@@ -8,7 +8,7 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
 
 export function PopularStores({ initialStores }: { initialStores?: any[] }) {
-  const [stores, setStores] = useState<any[]>(initialStores || []);
+  const [stores, setStores] = useState<any[]>((initialStores || []).slice(0, 5));
   const [isLoading, setIsLoading] = useState(!initialStores || initialStores.length === 0);
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export function PopularStores({ initialStores }: { initialStores?: any[] }) {
         const res = await apiFetch("/api/stores");
         if (res.ok) {
           const data = await res.json();
-          setStores(data.slice(0, 4));
+          setStores(data.slice(0, 5));
         }
       } catch (err) {
         console.error("Failed to load popular stores:", err);
@@ -48,13 +48,13 @@ export function PopularStores({ initialStores }: { initialStores?: any[] }) {
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-2 md:grid-cols-2 gap-3 sm:gap-6">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-36 sm:h-44 bg-gray-100 rounded-2xl animate-pulse"></div>
+          <div className="flex gap-3 sm:gap-6 overflow-x-auto no-scrollbar pb-2">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="h-36 sm:h-44 bg-gray-100 rounded-2xl animate-pulse flex-shrink-0 w-[70%] sm:w-[45%] lg:w-[calc((100%-3rem)/3)]"></div>
             ))}
           </div>
         ) : stores.length > 0 ? (
-          <div className="grid grid-cols-2 md:grid-cols-2 gap-3 sm:gap-6">
+          <div className="flex gap-3 sm:gap-6 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2">
             {stores.map((store) => {
               const isLogoUrl = Boolean(
                 store.logo && (store.logo.startsWith("http") || store.logo.startsWith("/") || store.logo.startsWith("data:image/"))
@@ -67,7 +67,7 @@ export function PopularStores({ initialStores }: { initialStores?: any[] }) {
               return (
                 <Card
                   key={store.id}
-                  className="overflow-hidden border border-gray-200 rounded-2xl sm:rounded-3xl hover:shadow-xl transition-all group bg-white flex flex-col justify-between"
+                  className="overflow-hidden border border-gray-200 rounded-2xl sm:rounded-3xl hover:shadow-xl transition-all group bg-white flex flex-col justify-between flex-shrink-0 snap-start w-[70%] sm:w-[45%] lg:w-[calc((100%-3rem)/3)]"
                 >
                   {/* Store Banner */}
                   <div className="h-16 sm:h-28 relative bg-gradient-to-r from-emerald-500 via-teal-600 to-green-600 overflow-hidden">
