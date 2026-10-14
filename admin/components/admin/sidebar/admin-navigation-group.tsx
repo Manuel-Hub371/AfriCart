@@ -8,24 +8,18 @@ export interface AdminNavigationGroupProps {
   section: AdminNavSection;
   activeIds: Set<string>;
   collapsed: boolean;
-  expandedGroups: Set<string>;
-  onToggleGroup: (id: string) => void;
   counts: AdminNavCounts;
   countsLoading?: boolean;
   onNavigate: () => void;
-  onExpandSidebar: () => void;
 }
 
 export function AdminNavigationGroup({
   section,
   activeIds,
   collapsed,
-  expandedGroups,
-  onToggleGroup,
   counts,
   countsLoading = false,
   onNavigate,
-  onExpandSidebar,
 }: AdminNavigationGroupProps) {
   const isEmpty = section.items.length === 0;
 
@@ -41,12 +35,9 @@ export function AdminNavigationGroup({
               item={item}
               activeIds={activeIds}
               collapsed={collapsed}
-              expandedGroups={expandedGroups}
-              onToggleGroup={onToggleGroup}
               counts={counts}
               countsLoading={countsLoading}
               onNavigate={onNavigate}
-              onExpandSidebar={onExpandSidebar}
             />
           ))}
         </ul>
@@ -72,12 +63,9 @@ export function AdminNavigationGroup({
               item={item}
               activeIds={activeIds}
               collapsed={collapsed}
-              expandedGroups={expandedGroups}
-              onToggleGroup={onToggleGroup}
               counts={counts}
               countsLoading={countsLoading}
               onNavigate={onNavigate}
-              onExpandSidebar={onExpandSidebar}
             />
           ))}
         </ul>

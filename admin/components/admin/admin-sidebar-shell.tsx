@@ -49,11 +49,6 @@ export function AdminSidebarShell({
     });
   };
 
-  const handleExpandSidebar = () => {
-    setCollapsed(false);
-    onDesktopToggle?.(false);
-  };
-
   const handleCloseMobile = () => setMobileOpen(false);
 
   const railClasses = `hidden lg:fixed lg:inset-y-0 lg:flex lg:flex-col z-50 bg-white border-r border-neutral-200 transition-[width] duration-200 ${
@@ -80,7 +75,6 @@ export function AdminSidebarShell({
         <AdminSidebarContent
           collapsed={desktopCollapsed ?? collapsed}
           onToggleCollapse={handleToggleCollapse}
-          onExpandSidebar={handleExpandSidebar}
           onNavigate={() => {}}
           counts={counts}
           countsLoading={loading}
@@ -103,7 +97,6 @@ export function AdminSidebarShell({
             <AdminSidebarContent
               collapsed={false}
               onToggleCollapse={handleCloseMobile}
-              onExpandSidebar={handleExpandSidebar}
               onNavigate={handleCloseMobile}
               counts={counts}
               countsLoading={loading}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import Link from "next/link";
 import { AdminSidebarShell } from "./admin-sidebar-shell";
+import { AdminModuleTabs } from "./admin-module-tabs";
 import { Bell, Search, ExternalLink } from "lucide-react";
 
 const COLLAPSE_KEY = "africart_admin_sidebar_collapsed";
@@ -72,6 +73,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
           {/* Content Area */}
           <main className="p-6">
+            <AdminModuleTabs />
             {children}
           </main>
         </div>

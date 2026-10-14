@@ -94,7 +94,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
     items: [
       {
         id: "dashboard",
-        title: "Dashboard",
+        title: "Dashboard Overview",
         icon: LayoutDashboard,
         children: [
           { id: "dashboard-overview", title: "Dashboard Overview", href: "/admin/dashboard" },
@@ -449,10 +449,12 @@ function filterQueryMatches(item: AdminNavItem, current: URLSearchParams): boole
  *
  * Handles two important cases:
  *  - Nested/detail routes (pathname prefix matching) so a vendor application
- *    detail page keeps "Vendors & Stores" active.
- *  - Sibling links that share a pathname but differ by query (e.g. Orders
- *    statuses). A query-specific link wins; a bare link is only active when no
- *    specific sibling matches. This prevents false multi-active states.
+ *    detail page keeps its module active.
+ *  - Links that share a pathname but differ by query (e.g. Orders statuses, or
+ *    /admin/users vs /admin/users?role=ADMIN). Query-qualified links win
+ *    *globally*: when any link whose href carries a filter query matches the URL,
+ *    only those links (and their ancestor modules) are marked active. This keeps
+ *    a bare sibling link in a different module from also lighting up.
  */
 export function getActiveNavIds(
   nav: AdminNavSection[],
@@ -462,30 +464,87 @@ export function getActiveNavIds(
   const current = new URLSearchParams(search || "");
   const active = new Set<string>();
 
-  const visit = (items: AdminNavItem[]): boolean => {
-    const leaves = items.filter((i) => i.href);
-    const qualified = leaves.filter(
-      (i) => hasFilterQuery(i) && pathnameMatches(i, pathname) && filterQueryMatches(i, current)
-    );
-
-    if (qualified.length > 0) {
-      qualified.forEach((i) => active.add(i.id));
-    } else {
-      leaves.filter((i) => pathnameMatches(i, pathname)).forEach((i) => active.add(i.id));
-    }
-
+  const leaves: Array<{ item: AdminNavItem; ancestors: string[] }> = [];
+  const collect = (items: AdminNavItem[], ancestors: string[]) => {
     items.forEach((item) => {
+      if (item.href) leaves.push({ item, ancestors });
       if (item.children && item.children.length > 0) {
-        const childActive = visit(item.children);
-        if (childActive) active.add(item.id);
+        collect(item.children, [...ancestors, item.id]);
       }
     });
-
-    return items.some((item) => active.has(item.id));
   };
+  nav.forEach((section) => collect(section.items, []));
 
-  nav.forEach((section) => visit(section.items));
+  const pathMatches = leaves.filter(({ item }) => pathnameMatches(item, pathname));
+  const qualified = pathMatches.filter(
+    ({ item }) => hasFilterQuery(item) && filterQueryMatches(item, current)
+  );
+  const chosen =
+    qualified.length > 0 ? qualified : pathMatches.filter(({ item }) => !hasFilterQuery(item));
+
+  chosen.forEach(({ item, ancestors }) => {
+    active.add(item.id);
+    ancestors.forEach((id) => active.add(id));
+  });
+
   return active;
+}
+
+/** Default landing href for a module: its own link, or its first child link. */
+export function getModuleDefaultHref(item: AdminNavItem): string | undefined {
+  if (item.href) return item.href;
+  return item.children?.find((child) => child.href)?.href;
+}
+
+/** First badge key found anywhere in a module's subtree (for sidebar badges). */
+export function findModuleBadgeKey(item: AdminNavItem): AdminNavBadgeKey | undefined {
+  if (item.badgeKey) return item.badgeKey;
+  for (const child of item.children || []) {
+    const found = findModuleBadgeKey(child);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/**
+ * Resolve the top-level module that owns the current location. Active nav ids
+ * are checked first (honoring query filters); the longest path prefix is used as
+ * a fallback so detail pages (e.g. /admin/vendors/applications/:id) keep their
+ * module context and the in-page subsection tabs.
+ */
+export function getActiveModuleId(
+  nav: AdminNavSection[],
+  pathname: string,
+  search: string
+): string | undefined {
+  const active = getActiveNavIds(nav, pathname, search);
+  const current = new URLSearchParams(search || "");
+  let fallback: { id: string; score: number } | undefined;
+
+  for (const section of nav) {
+    for (const item of section.items) {
+      if (active.has(item.id)) return item.id;
+
+      const leaves = item.children && item.children.length > 0 ? item.children : [item];
+      for (const leaf of leaves) {
+        if (!leaf.href) continue;
+        const { pathname: leafPath, search: leafQuery } = hrefParts(leaf.href);
+        const pathOk = pathname === leafPath || pathname.startsWith(`${leafPath}/`);
+        if (!pathOk) continue;
+
+        let queryOk = true;
+        leafQuery.forEach((value, key) => {
+          if (current.get(key) !== value) queryOk = false;
+        });
+        if (!queryOk) continue;
+
+        const score = leafPath.length + (leafQuery.toString() ? 1000 : 0);
+        if (!fallback || score > fallback.score) fallback = { id: item.id, score };
+      }
+    }
+  }
+
+  return fallback?.id;
 }
 
 /** All leaf hrefs — used by tests/verification to assert no dead links. */
