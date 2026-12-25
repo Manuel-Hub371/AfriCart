@@ -269,46 +269,45 @@ export default function StoresPage() {
           </div>
 
           <div className="shop-toolbar">
-            <div className="category-tabs">
-              <button
-                type="button"
-                className={selectedCategory === "all" ? "category-tab active" : "category-tab"}
-                onClick={() => setSelectedCategory("all")}
+            <label className="category-select-control">
+              Category
+              <select
+                className="category-select"
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                aria-label="Filter shops by category"
               >
-                All shops
-              </button>
-              {OFFICIAL_STORE_CATEGORIES.map((cat) => (
-                <button
-                  type="button"
-                  key={cat.slug}
-                  className={selectedCategory === cat.slug ? "category-tab active" : "category-tab"}
-                  onClick={() => setSelectedCategory(cat.slug)}
-                >
-                  {cat.name}
-                </button>
-              ))}
+                <option value="all">All shops</option>
+                {OFFICIAL_STORE_CATEGORIES.map((cat) => (
+                  <option key={cat.slug} value={cat.slug}>{cat.name}</option>
+                ))}
+              </select>
+            </label>
+
+            <div className="shop-toolbar-actions">
               <button
                 type="button"
-                className={showExtraFilters ? "category-tab active" : "category-tab"}
+                className={showExtraFilters || hasActiveFilters ? "category-tab active" : "category-tab"}
                 onClick={() => setShowExtraFilters(!showExtraFilters)}
+                aria-expanded={showExtraFilters}
+                aria-controls="shop-extra-filters"
               >
                 Filters
               </button>
+              <label className="sort-control">
+                Sort by
+                <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                  <option value="recommended">Recommended</option>
+                  <option value="name">Shop name</option>
+                  <option value="products">Most products</option>
+                  <option value="rating">Highest rated</option>
+                </select>
+              </label>
             </div>
-
-            <label className="sort-control">
-              Sort by
-              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                <option value="recommended">Recommended</option>
-                <option value="name">Shop name</option>
-                <option value="products">Most products</option>
-                <option value="rating">Highest rated</option>
-              </select>
-            </label>
           </div>
 
           {showExtraFilters && (
-            <div className="extra-filters">
+            <div className="extra-filters" id="shop-extra-filters">
               <select
                 value={selectedLocation}
                 onChange={(e) => setSelectedLocation(e.target.value)}
