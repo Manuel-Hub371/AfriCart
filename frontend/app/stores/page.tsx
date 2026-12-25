@@ -253,22 +253,21 @@ export default function StoresPage() {
               <h2>Explore all shops</h2>
               <p>Discover businesses and independent sellers across the marketplace.</p>
             </div>
-            <div className="discovery-actions">
-              <div className="shop-search">
-                <span aria-hidden="true">⌕</span>
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search shops and brands..."
-                  aria-label="Search shops"
-                />
-              </div>
-              <div className="shop-count"><span>{stores.length}</span> shops</div>
-            </div>
           </div>
 
           <div className="shop-toolbar">
+            <div className="shop-search">
+              <span aria-hidden="true">?</span>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search shops and brands..."
+                aria-label="Search shops"
+              />
+            </div>
+            <div className="shop-count"><span>{stores.length}</span> shops</div>
+
             <label className="category-select-control">
               Category
               <select
