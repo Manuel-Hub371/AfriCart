@@ -262,27 +262,34 @@
 .ac-products-page .product {
   position: relative;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #e7e8e3;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035);
+  overflow: hidden;
 }
 
 .ac-products-page .photo {
   position: relative;
   display: block;
   aspect-ratio: 4/4.55;
-  background: #f2f0e9;
-  border-radius: 7px;
+  background: #f5f5f2;
   overflow: hidden;
 }
 
 .ac-products-page .photo img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  padding: 10px;
   display: block;
   transition: transform 0.35s;
 }
 
 .ac-products-page .product:hover .photo img {
-  transform: scale(1.045);
+  transform: scale(1.03);
 }
 
 .ac-products-page .tag {
@@ -325,7 +332,10 @@
 }
 
 .ac-products-page .product-info {
-  padding: 12px 2px 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 12px 12px 14px;
 }
 
 .ac-products-page .store-name {
@@ -342,6 +352,7 @@
   font-weight: 700;
   margin: 0 0 6px;
   color: #27332a;
+  min-height: 2.7em;
 }
 
 .ac-products-page .rating {
@@ -359,7 +370,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 7px;
+  margin-top: auto;
+  padding-top: 8px;
 }
 
 .ac-products-page .price {
@@ -381,25 +393,22 @@
 }
 
 .ac-products-page .quick-add {
-  position: absolute;
-  right: 0;
-  bottom: 0;
+  margin-top: 10px;
+  width: 100%;
   border: 1px solid var(--green);
   background: #fff;
   color: var(--green);
   font-size: 10px;
   font-weight: 750;
-  padding: 6px 9px;
-  border-radius: 4px;
-  opacity: 0;
-  transform: translateY(4px);
+  padding: 9px 10px;
+  border-radius: 8px;
   transition: 0.2s;
 }
 
-.ac-products-page .product:hover .quick-add,
-.ac-products-page .quick-add:focus {
-  opacity: 1;
-  transform: none;
+.ac-products-page .quick-add:hover:not(:disabled),
+.ac-products-page .quick-add:focus-visible:not(:disabled) {
+  background: var(--green);
+  color: #fff;
 }
 
 .ac-products-page .quick-add:disabled {

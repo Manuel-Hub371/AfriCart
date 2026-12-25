@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Package, Store, User, Heart, X, Menu, ShoppingBag } from "lucide-react";
+import { Bell, Package, Store, User, Heart, X, Menu, ShoppingBag, UserRound } from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
 import { apiFetch } from "@/lib/api/client";
 
@@ -157,7 +157,7 @@ export function Navbar() {
                   className="flex flex-col items-center text-africart-green"
                   aria-label="Account"
                 >
-                  <span className="text-[19px] leading-none">♙</span>
+                  <UserRound className="h-[20px] w-[20px]" strokeWidth={1.8} />
                   <small className="text-[10px] text-[#536057]">Account</small>
                 </button>
                 {profileOpen && (
@@ -200,18 +200,18 @@ export function Navbar() {
               </div>
             ) : (
               <Link href="/auth/login" className="flex flex-col items-center text-africart-green">
-                <span className="text-[19px] leading-none">♙</span>
+                <UserRound className="h-[20px] w-[20px]" strokeWidth={1.8} />
                 <small className="text-[10px] text-[#536057]">Account</small>
               </Link>
             )}
 
             <Link href="/profile/wishlist" className="flex flex-col items-center text-africart-green">
-              <span className="text-[19px] leading-none">♡</span>
+              <Heart className="h-[20px] w-[20px]" strokeWidth={1.8} />
               <small className="text-[10px] text-[#536057]">Wishlist</small>
             </Link>
 
             <Link href="/cart" className="relative flex flex-col items-center text-africart-green">
-              <span className="text-[19px] leading-none">▢</span>
+              <ShoppingBag className="h-[20px] w-[20px]" strokeWidth={1.8} />
               <small className="text-[10px] text-[#536057]">Cart</small>
               {cartItemCount > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 grid place-items-center rounded-full bg-africart-terra text-white text-[8px] font-bold">
