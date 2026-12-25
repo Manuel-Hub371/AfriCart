@@ -100,6 +100,10 @@ export class NotificationService {
     await notificationRepository.markAsRead(userId, notificationId);
   }
 
+  async setReadStatus(userId: string, notificationId: string, isRead: boolean): Promise<void> {
+    await notificationRepository.setReadStatus(userId, notificationId, isRead);
+  }
+
   /**
    * Mark all notifications as read for user
    */

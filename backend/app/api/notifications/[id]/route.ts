@@ -17,7 +17,9 @@ export async function PATCH(
     }
 
     const { id: notificationId } = await params;
-    await notificationService.markAsRead(userId, notificationId);
+    const body = await request.json().catch(() => ({}));
+    const isRead = typeof body.isRead === "boolean" ? body.isRead : true;
+    await notificationService.setReadStatus(userId, notificationId, isRead);
     return NextResponse.json({ success: true });
   } catch (error: any) {
     console.error("PATCH /api/notifications/[id] error:", error);

@@ -37,6 +37,13 @@ export class NotificationRepository {
     });
   }
 
+  async setReadStatus(userId: string, notificationId: string, isRead: boolean) {
+    return db.notification.updateMany({
+      where: { id: notificationId, userId },
+      data: { isRead },
+    });
+  }
+
   /**
    * Mark all notifications as read for a user
    */
