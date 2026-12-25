@@ -1,25 +1,12 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import DashboardSidebar from "@/components/profile/dashboard-sidebar";
-import DashboardHeader from "@/components/profile/dashboard-header";
-import StatCard from "@/components/profile/stat-card";
-import OrderCard from "@/components/profile/order-card";
-import {
-  ShoppingBag,
-  Heart,
-  Star,
-  DollarSign,
-  ArrowRight,
-  Loader2,
-  ShoppingCart,
-  AlertCircle,
-  LogOut,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
 import { apiFetch } from "@/lib/api/client";
+import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
+import "./profile-dashboard.css";
 
 interface DashboardData {
   stats: {
@@ -39,37 +26,61 @@ interface DashboardData {
   }[];
 }
 
+function formatMoney(amount: number) {
+  return `GH?${Number(amount || 0).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function formatCompactMoney(amount: number) {
+  return `GH?${Number(amount || 0).toLocaleString("en-GH", { maximumFractionDigits: 0 })}`;
+}
+
+function statusLabel(status: string) {
+  const s = String(status || "").toUpperCase();
+  if (s === "DELIVERED") return { text: "Delivered", cls: "delivered" };
+  if (s === "SHIPPED") return { text: "In Transit", cls: "transit" };
+  if (s === "CANCELLED") return { text: "Cancelled", cls: "cancelled" };
+  return { text: "Processing", cls: "processing" };
+}
+
+function ratingStars(rating: number) {
+  const full = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
+  return "?????".slice(0, full) + "?????".slice(0, 5 - full);
+}
+
 export default function DashboardPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
   const { user, logout } = useAuth();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const [data, setData] = useState<DashboardData | null>(null);
+  const [wishlistItems, setWishlistItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [addingToCart, setAddingToCart] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const handleProfileLogout = async () => {
-    try {
-      setIsLoggingOut(true);
-      await logout();
-    } catch (err) {
-      console.error("Logout failed:", err);
-      setIsLoggingOut(false);
-    }
-  };
-
   const fetchDashboard = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch("/api/profile/dashboard");
-      if (!res.ok) {
-        const d = await res.json();
+      const [dashRes, wishlistRes] = await Promise.all([
+        apiFetch("/api/profile/dashboard"),
+        apiFetch("/api/wishlist"),
+      ]);
+      if (!dashRes.ok) {
+        const d = await dashRes.json().catch(() => ({}));
         throw new Error(d.error ?? "Failed to load dashboard");
       }
-      setData(await res.json());
+      setData(await dashRes.json());
+      if (wishlistRes.ok) {
+        const w = await wishlistRes.json().catch(() => []);
+        setWishlistItems(Array.isArray(w) ? w : []);
+      } else {
+        setWishlistItems([]);
+      }
     } catch (e: any) {
-      setError(e.message);
+      setError(e.message || "Failed to load dashboard");
     } finally {
       setLoading(false);
     }
@@ -79,6 +90,16 @@ export default function DashboardPage() {
     fetchDashboard();
   }, [fetchDashboard]);
 
+  const handleLogout = async () => {
+    try {
+      setIsLoggingOut(true);
+      await logout();
+    } catch (err) {
+      console.error("Logout failed:", err);
+      setIsLoggingOut(false);
+    }
+  };
+
   const handleAddToCart = async (productId: string) => {
     setAddingToCart(productId);
     try {
@@ -87,7 +108,6 @@ export default function DashboardPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ productId, quantity: 1 }),
       });
-      // Trigger cart refresh via custom event
       window.dispatchEvent(new CustomEvent("cart:updated"));
     } catch {
       // silently fail
@@ -96,272 +116,266 @@ export default function DashboardPage() {
     }
   };
 
+  const onSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = search.trim();
+    router.push(q ? `/products?query=${encodeURIComponent(q)}` : "/products");
+  };
+
+  const displayName = user?.firstName ? `${user.firstName}${user.lastName ? ` ${user.lastName}` : ""}` : "Customer";
+  const initials = `${user?.firstName?.[0] || "C"}${user?.lastName?.[0] || ""}`.toUpperCase();
+  const isNonVendor = !!user && !user.roles?.includes("VENDOR") && !user.roles?.includes("ADMIN");
+
+  const navMain = [
+    { href: "/profile", icon: "?", label: "Dashboard" },
+    { href: "/profile/orders", icon: "?", label: "My Orders" },
+    { href: "/profile/wishlist", icon: "?", label: "Wishlist" },
+    { href: "/profile/messages", icon: "?", label: "Messages" },
+    { href: "/profile/reviews", icon: "?", label: "My Reviews" },
+  ];
+  const navSettings = [
+    { href: "/profile/addresses", icon: "?", label: "Addresses" },
+    { href: "/profile/payments", icon: "?", label: "Payment Methods" },
+    { href: "/profile/notifications", icon: "?", label: "Notifications" },
+    { href: "/profile/settings", icon: "?", label: "Settings" },
+    ...(isNonVendor ? [{ href: "/profile/become-vendor", icon: "??", label: "Become a Vendor" }] : []),
+  ];
+
+  const recentOrders = (data?.recentOrders || []).slice(0, 3);
+  const recommended = (data?.featuredProducts || []).slice(0, 4);
+  const wishlistPreview = wishlistItems.slice(0, 2);
+
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      <DashboardSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+    <div className="ac-customer-dashboard">
+      <div className={sidebarOpen ? "sidebar-overlay open" : "sidebar-overlay"} onClick={() => setSidebarOpen(false)} />
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
+      <aside className={sidebarOpen ? "sidebar open" : "sidebar"}>
+        <Link href="/" className="logo" onClick={() => setSidebarOpen(false)}>
+          <div className="logo-mark">A</div>
+          <div className="logo-name">Afri<span>Cart</span></div>
+        </Link>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
-          {/* Welcome Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-xl border border-gray-200/80 shadow-2xs">
+        <div className="profile">
+          <div className="avatar">
+            {user?.avatar ? <img src={user.avatar} alt={displayName} /> : initials}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div className="profile-name">{displayName}</div>
+            <div className="profile-email">{user?.email || "customer@africart.com"}</div>
+          </div>
+        </div>
+
+        <div className="nav-heading">My Account</div>
+        <nav className="navigation">
+          {navMain.map((item) => (
+            <Link key={item.href} href={item.href} className={pathname === item.href ? "nav-link active" : "nav-link"} onClick={() => setSidebarOpen(false)}>
+              <span className="nav-icon">{item.icon}</span> {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="nav-heading">Account Settings</div>
+        <nav className="navigation">
+          {navSettings.map((item) => (
+            <Link key={item.href} href={item.href} className={pathname === item.href ? "nav-link active" : "nav-link"} onClick={() => setSidebarOpen(false)}>
+              <span className="nav-icon">{item.icon}</span> {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <button type="button" className="nav-link signout" onClick={handleLogout} disabled={isLoggingOut}>
+            <span className="nav-icon">?</span> {isLoggingOut ? "Signing Out..." : "Sign Out"}
+          </button>
+        </div>
+      </aside>
+
+      <main className="main">
+        <div className="mobile-topbar">
+          <button type="button" className="menu-btn" aria-label="Open menu" onClick={() => setSidebarOpen(true)}>?</button>
+          <div className="breadcrumb">Home / <span>My Account</span></div>
+          <Link href="/profile/notifications" className="header-btn" aria-label="Notifications">?</Link>
+        </div>
+
+        <header className="header">
+          <div className="breadcrumb">Home / <span>My Account</span></div>
+          <div className="header-right">
+            <form className="search" onSubmit={onSearch}>
+              <span aria-hidden="true">?</span>
+              <input type="search" placeholder="Search products..." value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search products" />
+            </form>
+            <Link href="/profile/messages" className="header-btn" aria-label="Messages">?</Link>
+            <Link href="/profile/notifications" className="header-btn" aria-label="Notifications">
+              ?
+              <span className="dot" />
+            </Link>
+            <Link href="/profile/settings" className="header-btn" aria-label="Account settings">?</Link>
+          </div>
+        </header>
+
+        <section className="page-intro">
+          <div>
+            <h1>My Account</h1>
+            <p>Welcome back, {user?.firstName || "there"}. Here&apos;s an overview of your account.</p>
+          </div>
+          <Link href="/profile/settings" className="edit-profile">Edit Profile</Link>
+        </section>
+
+        {error && <div className="empty-note" style={{ marginBottom: 20 }}>{error} <button type="button" className="text-link" onClick={fetchDashboard} style={{ background: "none", border: 0, cursor: "pointer" }}>Retry</button></div>}
+
+        <section className="summary-grid">
+          <div className="summary-card">
+            <div className="summary-top"><span className="summary-label">Total Orders</span><span className="summary-icon">?</span></div>
+            <div className="summary-value">{loading ? "?" : (data?.stats.totalOrders ?? 0)}</div>
+            <div className="summary-description">All your purchases</div>
+          </div>
+          <div className="summary-card">
+            <div className="summary-top"><span className="summary-label">Wishlist</span><span className="summary-icon">?</span></div>
+            <div className="summary-value">{loading ? "?" : (data?.stats.wishlistCount ?? wishlistItems.length ?? 0)}</div>
+            <div className="summary-description">Saved products</div>
+          </div>
+          <div className="summary-card">
+            <div className="summary-top"><span className="summary-label">Reviews</span><span className="summary-icon">?</span></div>
+            <div className="summary-value">{loading ? "?" : (data?.stats.reviewCount ?? 0)}</div>
+            <div className="summary-description">Reviews submitted</div>
+          </div>
+          <div className="summary-card">
+            <div className="summary-top"><span className="summary-label">Total Spent</span><span className="summary-icon">?</span></div>
+            <div className="summary-value">{loading ? "?" : formatCompactMoney(data?.stats.totalSpend ?? 0)}</div>
+            <div className="summary-description">Lifetime purchases</div>
+          </div>
+        </section>
+
+        <section className="section">
+          <div className="section-heading">
             <div>
-              <h1 className="text-lg sm:text-2xl font-extrabold text-gray-900 tracking-tight">
-                Welcome back{user?.firstName ? `, ${user.firstName}` : ""}
-              </h1>
-              <p className="text-xs text-gray-500 font-medium mt-0.5">
-                Overview of your recent orders, saved wishlist items, and account activity
-              </p>
+              <h2>Recent Orders</h2>
+              <p>Keep track of your recent purchases.</p>
             </div>
-
-            {/* Quick Action Navigation Bar */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <Link href="/profile/orders">
-                <Button variant="outline" size="sm" className="h-8 px-3 text-xs font-bold rounded-lg border-gray-200 hover:bg-gray-50">
-                  <ShoppingBag className="h-3.5 w-3.5 mr-1 text-emerald-600" />
-                  <span>Orders</span>
-                </Button>
-              </Link>
-              <Link href="/profile/messages">
-                <Button variant="outline" size="sm" className="h-8 px-3 text-xs font-bold rounded-lg border-gray-200 hover:bg-gray-50">
-                  <span>Messages</span>
-                </Button>
-              </Link>
-              <Link href="/profile/wishlist">
-                <Button variant="outline" size="sm" className="h-8 px-3 text-xs font-bold rounded-lg border-gray-200 hover:bg-gray-50">
-                  <Heart className="h-3.5 w-3.5 mr-1 text-pink-600" />
-                  <span>Wishlist</span>
-                </Button>
-              </Link>
-            </div>
+            <Link href="/profile/orders" className="text-link">View all orders ?</Link>
           </div>
 
-          {/* Error Banner */}
-          {error && (
-            <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
-              <AlertCircle className="h-4 w-4 flex-shrink-0" />
-              <span>{error}</span>
-              <button
-                onClick={fetchDashboard}
-                className="ml-auto text-xs font-bold underline hover:no-underline"
-              >
-                Retry
-              </button>
+          {loading ? (
+            <div className="empty-note">Loading your orders...</div>
+          ) : recentOrders.length === 0 ? (
+            <div className="empty-note">No orders yet. <Link href="/products" className="text-link">Start shopping</Link></div>
+          ) : (
+            <div className="table-container">
+              <table className="orders-table">
+                <thead>
+                  <tr>
+                    <th>ORDER</th>
+                    <th>DATE</th>
+                    <th>AMOUNT</th>
+                    <th>STATUS</th>
+                    <th>ACTION</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentOrders.map((order: any) => {
+                    const st = statusLabel(order.status);
+                    return (
+                      <tr key={order.fullId || order.orderId}>
+                        <td>
+                          <div className="order-id">#{String(order.orderId || "").toUpperCase()}</div>
+                          <div className="order-date">Order reference</div>
+                        </td>
+                        <td>{order.date}</td>
+                        <td><strong>{formatMoney(Number(order.total || 0))}</strong></td>
+                        <td><span className={`status ${st.cls}`}>{st.text}</span></td>
+                        <td><Link href={`/profile/orders/${order.fullId || order.orderId}`} className="order-details">{st.cls === "transit" ? "Track ?" : "Details ?"}</Link></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
+        </section>
 
-          {/* Stats Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            {loading ? (
-              Array.from({ length: 4 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-20 bg-white rounded-xl border border-gray-200/80 animate-pulse"
-                />
-              ))
-            ) : (
-              <>
-                <StatCard
-                  icon={ShoppingBag}
-                  label="Total Orders"
-                  value={data?.stats.totalOrders ?? 0}
-                  iconColor="text-blue-600"
-                  iconBg="bg-blue-50/80"
-                />
-                <StatCard
-                  icon={Heart}
-                  label="Wishlist"
-                  value={data?.stats.wishlistCount ?? 0}
-                  iconColor="text-pink-600"
-                  iconBg="bg-pink-50/80"
-                />
-                <StatCard
-                  icon={Star}
-                  label="Reviews"
-                  value={data?.stats.reviewCount ?? 0}
-                  iconColor="text-amber-600"
-                  iconBg="bg-amber-50/80"
-                />
-                <StatCard
-                  icon={DollarSign}
-                  label="Total Spent"
-                  value={`GH₵${(data?.stats.totalSpend ?? 0).toFixed(0)}`}
-                  iconColor="text-emerald-600"
-                  iconBg="bg-emerald-50/80"
-                />
-              </>
-            )}
+        <section className="section">
+          <div className="section-heading">
+            <div>
+              <h2>Recommended for You</h2>
+              <p>Products you might be interested in.</p>
+            </div>
+            <Link href="/products" className="text-link">Explore products ?</Link>
           </div>
 
-          {/* Recent Orders Section */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight">Recent Orders</h2>
-                <p className="text-xs text-gray-500 font-medium">Track your active and past purchases</p>
-              </div>
-              <Link href="/profile/orders">
-                <Button variant="outline" size="sm" className="gap-1 text-xs font-bold h-8 px-3 rounded-lg border-gray-200 hover:bg-gray-50">
-                  <span>View All Orders</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
-            </div>
-
-            {loading ? (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {Array.from({ length: 2 }).map((_, i) => (
-                  <div key={i} className="h-32 bg-white rounded-xl border border-gray-200/80 animate-pulse" />
-                ))}
-              </div>
-            ) : !data?.recentOrders.length ? (
-              <div className="text-center py-8 bg-white rounded-xl border border-dashed border-gray-200 p-6">
-                <ShoppingBag className="h-9 w-9 text-gray-300 mx-auto mb-2" />
-                <p className="text-gray-900 font-bold text-xs sm:text-sm">No orders yet</p>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  Your placed orders will appear here once you make a purchase.
-                </p>
-                <Link href="/products" className="mt-3 inline-block">
-                  <Button size="sm" className="gradient-primary text-white font-bold text-xs h-8 px-4 rounded-lg shadow-2xs">
-                    Start Shopping
-                  </Button>
-                </Link>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
-                {data.recentOrders.map((order) => (
-                  <OrderCard key={order.fullId} order={order} />
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Recommended Products Section */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight">Recommended for You</h2>
-                <p className="text-xs text-gray-500 font-medium">Curated picks based on popular marketplace trends</p>
-              </div>
-              <Link href="/products">
-                <Button variant="outline" size="sm" className="gap-1 text-xs font-bold h-8 px-3 rounded-lg border-gray-200 hover:bg-gray-50">
-                  <span>Explore Catalog</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
-            </div>
-
-            {loading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-52 bg-white rounded-xl border border-gray-200/80 animate-pulse" />
-                ))}
-              </div>
-            ) : !data?.featuredProducts.length ? (
-              <div className="text-center py-6 bg-white rounded-xl border border-gray-200/80 p-4">
-                <p className="text-gray-400 text-xs">No products available right now</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                {data.featuredProducts.map((product) => (
-                  <div
-                    key={product.id}
-                    className="bg-white rounded-xl border border-gray-200/80 overflow-hidden hover:border-gray-300 transition-all group flex flex-col justify-between"
-                  >
-                    <div>
+          {loading ? (
+            <div className="empty-note">Loading recommendations...</div>
+          ) : recommended.length === 0 ? (
+            <div className="empty-note">No recommendations available right now.</div>
+          ) : (
+            <div className="product-grid">
+              {recommended.map((product) => {
+                const image = extractCoverImage(product.image, product.name) || getCategoryFallbackImage(product.name);
+                return (
+                  <article className="product-card" key={product.id}>
+                    <div className="product-image">
                       <Link href={`/product/${product.id}`}>
-                        {product.image ? (
-                          <img
-                            src={product.image}
-                            alt={product.name}
-                            className="h-32 sm:h-40 w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        ) : (
-                          <div className="h-32 sm:h-40 bg-gradient-to-br from-emerald-100 to-emerald-200 flex items-center justify-center text-emerald-700 font-bold text-xl">
-                            {product.name[0]}
-                          </div>
-                        )}
+                        <img src={image} alt={product.name} loading="lazy" onError={(e) => { const t = e.currentTarget; const fb = getCategoryFallbackImage(product.name); if (t.src !== fb) t.src = fb; }} />
                       </Link>
-                      <div className="p-3 space-y-1">
-                        <Link href={`/product/${product.id}`}>
-                          <h3 className="font-bold text-gray-900 text-xs truncate hover:text-emerald-600">
-                            {product.name}
-                          </h3>
-                        </Link>
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs sm:text-sm font-extrabold text-emerald-700">
-                            GH₵{product.price.toFixed(2)}
-                          </span>
-                          {product.rating > 0 && (
-                            <div className="flex items-center gap-0.5 text-[10px]">
-                              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                              <span className="font-bold text-gray-700">
-                                {product.rating.toFixed(1)}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                        {product.stock <= 0 && (
-                          <p className="text-[10px] text-red-500 font-bold">Out of Stock</p>
-                        )}
+                      <button className="favorite" type="button" aria-label="Save to wishlist" onClick={() => router.push(`/product/${product.id}`)}>?</button>
+                    </div>
+                    <div className="product-info">
+                      <div className="store-name">AfriCart Marketplace</div>
+                      <Link href={`/product/${product.id}`} className="product-name">{product.name}</Link>
+                      <div className="rating">{product.rating > 0 ? `${ratingStars(product.rating)} ${Number(product.rating).toFixed(1)}` : "No reviews yet"}</div>
+                      <div className="product-footer">
+                        <div className="price">{formatMoney(product.price)}</div>
+                        <button className="add-cart" type="button" disabled={product.stock <= 0 || addingToCart === product.id} onClick={() => handleAddToCart(product.id)}>
+                          {product.stock <= 0 ? "Out of Stock" : addingToCart === product.id ? "Adding..." : "Add to Cart"}
+                        </button>
                       </div>
                     </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
-                    <div className="p-3 pt-0">
-                      <Button
-                        className="w-full gap-1 h-8 text-[11px] font-bold gradient-primary text-white rounded-lg"
-                        size="sm"
-                        disabled={product.stock <= 0 || addingToCart === product.id}
-                        onClick={() => handleAddToCart(product.id)}
-                      >
-                        {addingToCart === product.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <ShoppingCart className="h-3.5 w-3.5" />
-                        )}
-                        <span>{addingToCart === product.id ? "Adding..." : "Add to Cart"}</span>
-                      </Button>
+        <section className="bottom-grid">
+          <div className="content-panel">
+            <div className="section-heading">
+              <h2>My Wishlist</h2>
+              <Link href="/profile/wishlist" className="text-link">View all ?</Link>
+            </div>
+
+            {loading ? (
+              <div className="empty-note" style={{ border: 0, padding: "12px 0" }}>Loading wishlist...</div>
+            ) : wishlistPreview.length === 0 ? (
+              <div className="empty-note" style={{ border: 0, padding: "12px 0" }}>No saved items yet.</div>
+            ) : (
+              wishlistPreview.map((item: any) => {
+                const product = item.product || {};
+                const image = extractCoverImage(product.images || product.image, product.name) || getCategoryFallbackImage(product.name || product.category || "Wishlist item");
+                const name = product.name || "Saved product";
+                const store = product.store?.name || product.vendor?.name || "AfriCart seller";
+                return (
+                  <Link href={product.id ? `/product/${product.id}` : "/profile/wishlist"} className="wishlist-row" key={item.id || product.id || name}>
+                    <img src={image} alt={name} loading="lazy" onError={(e) => { const t = e.currentTarget; const fb = getCategoryFallbackImage(name); if (t.src !== fb) t.src = fb; }} />
+                    <div className="wishlist-description">
+                      <strong>{name}</strong>
+                      <small>{store}</small>
                     </div>
-                  </div>
-                ))}
-              </div>
+                    <div className="wishlist-price">{formatMoney(Number(product.price || 0))}</div>
+                  </Link>
+                );
+              })
             )}
           </div>
 
-          {/* Account Security & Sign Out Footer Strip */}
-          <div className="bg-white rounded-xl border border-gray-200/80 p-4 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-3 text-center sm:text-left">
-              <div className="w-8 h-8 rounded-lg bg-gray-100 text-gray-600 flex items-center justify-center shrink-0">
-                <LogOut className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="font-bold text-gray-900 text-xs sm:text-sm">Account Security</h3>
-                <p className="text-[11px] text-gray-500 font-medium">Logged in as {user?.email || "Customer"}</p>
-              </div>
-            </div>
-
-            <Button
-              variant="outline"
-              disabled={isLoggingOut}
-              onClick={handleProfileLogout}
-              className="w-full sm:w-auto h-8 px-4 rounded-lg font-bold text-xs text-red-600 border-red-200 hover:bg-red-50 gap-1.5"
-            >
-              {isLoggingOut ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>Logging Out...</span>
-                </>
-              ) : (
-                <>
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>Sign Out</span>
-                </>
-              )}
-            </Button>
+          <div className="content-panel">
+            <div className="panel-title">Account Information</div>
+            <Link href="/profile/settings" className="account-link"><span>Personal Information</span><span>?</span></Link>
+            <Link href="/profile/addresses" className="account-link"><span>Delivery Addresses</span><span>?</span></Link>
+            <Link href="/profile/payments" className="account-link"><span>Payment Methods</span><span>?</span></Link>
+            <Link href="/profile/settings" className="account-link"><span>Account Settings</span><span>?</span></Link>
           </div>
-        </main>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }
