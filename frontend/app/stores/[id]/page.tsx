@@ -12,7 +12,7 @@ import { Loader2, Store as StoreIcon } from "lucide-react";
 
 function formatPrice(value: any): string {
   const amount = Number(value);
-  return `GH₵ ${Number.isFinite(amount) ? amount.toFixed(2) : "0.00"}`;
+  return `GHâ‚µ ${Number.isFinite(amount) ? amount.toFixed(2) : "0.00"}`;
 }
 
 function getProductTag(product: any): string | null {
@@ -39,7 +39,7 @@ function StoreProductCard({ product, onToast }: { product: any; onToast: (messag
 
   const inStock = product.stock === undefined || product.stock > 0;
   const tag = getProductTag(product);
-  const stars = "★".repeat(Math.max(0, Math.min(5, Math.round(Number(product.rating) || 0))));
+  const stars = "â˜…".repeat(Math.max(0, Math.min(5, Math.round(Number(product.rating) || 0))));
 
   const handleWishlist = async () => {
     try {
@@ -111,7 +111,7 @@ function StoreProductCard({ product, onToast }: { product: any; onToast: (messag
           onClick={handleWishlist}
           aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
         >
-          {wishlisted ? "♥" : "♡"}
+          {wishlisted ? "â™¥" : "â™¡"}
         </button>
       </div>
       <div className="product-info">
@@ -139,6 +139,14 @@ function StoreProductCard({ product, onToast }: { product: any; onToast: (messag
   );
 }
 
+type StorefrontTab = "products" | "about" | "reviews" | "policies";
+const STOREFRONT_TABS: StorefrontTab[] = ["products", "about", "reviews", "policies"];
+
+function getTabFromHash(hash: string): StorefrontTab | null {
+  const normalized = hash.replace("#", "").trim().toLowerCase();
+  return STOREFRONT_TABS.includes(normalized as StorefrontTab) ? (normalized as StorefrontTab) : null;
+}
+
 function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
   const storeId = resolvedParams.id;
@@ -156,6 +164,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   const [sortBy, setSortBy] = useState("featured");
   const [visibleCount, setVisibleCount] = useState(6);
   const [toastMessage, setToastMessage] = useState("");
+  const [activeTab, setActiveTab] = useState<StorefrontTab>("products");
 
   useEffect(() => {
     async function fetchStore() {
@@ -189,16 +198,41 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   }, [toastMessage]);
 
   useEffect(() => {
-    const tab = searchParams?.get("tab");
-    const hash = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "";
-    const target = hash || (tab === "about" || tab === "reviews" || tab === "policies" ? tab : "");
-    if (target && store) {
-      const timer = setTimeout(() => {
-        document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 120);
-      return () => clearTimeout(timer);
+    const syncTabFromLocation = () => {
+      const hashTab = getTabFromHash(window.location.hash);
+      if (hashTab) {
+        setActiveTab(hashTab);
+        return;
+      }
+      const tabParam = searchParams?.get("tab");
+      setActiveTab(getTabFromHash(tabParam ? `#${tabParam}` : "") || "products");
+    };
+
+    syncTabFromLocation();
+    window.addEventListener("hashchange", syncTabFromLocation);
+    return () => window.removeEventListener("hashchange", syncTabFromLocation);
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!store) return;
+    const shouldSyncHash = window.location.hash || (searchParams?.get("tab") && getTabFromHash(`#${searchParams.get("tab")}`));
+    if (shouldSyncHash) {
+      const timer = window.setTimeout(() => {
+        const target = document.getElementById(activeTab);
+        if (target && window.matchMedia("(max-width: 760px)").matches) {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 80);
+      return () => window.clearTimeout(timer);
     }
-  }, [searchParams, store]);
+  }, [activeTab, searchParams, store]);
+
+  const handleTabSelect = (tab: StorefrontTab) => {
+    setActiveTab(tab);
+    if (typeof window === "undefined") return;
+    const nextUrl = `${window.location.pathname}${window.location.search}#${tab}`;
+    window.history.pushState(null, "", nextUrl);
+  };
 
   useEffect(() => {
     setVisibleCount(6);
@@ -356,7 +390,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
       text: shippingPolicy?.deliveryTime
         ? [shippingPolicy.shippingMethod, shippingPolicy.deliveryTime, shippingPolicy.processingTime && `Processing: ${shippingPolicy.processingTime}`]
             .filter(Boolean)
-            .join(" · ")
+            .join(" Â· ")
         : store.shippingPolicy || "Delivery options and fees are confirmed at checkout.",
     },
     {
@@ -392,7 +426,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             title: warrantyPolicy.name || "Warranty Policy",
             text: [warrantyPolicy.warrantyType, warrantyPolicy.warrantyDuration && `Duration: ${warrantyPolicy.warrantyDuration}`, warrantyPolicy.coverage]
               .filter(Boolean)
-              .join(" · "),
+              .join(" Â· "),
           },
         ]
       : []),
@@ -404,9 +438,13 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   const storeRating = store.numReviews > 0 ? Number(store.rating).toFixed(1) : "0.0";
   const productCount = store.productCount ?? products.length;
   const reviews = Array.isArray(store.reviews) ? store.reviews : [];
+  const panelState = (tab: StorefrontTab) => (activeTab === tab ? "active" : "inactive");
+  const panelHidden = (tab: StorefrontTab) => activeTab !== tab;
+  const tabId = (tab: StorefrontTab) => `store-tab-${tab}`;
+  const panelId = (tab: StorefrontTab) => `store-panel-${tab}`;
 
   return (
-    <div className="ac-storefront min-h-screen flex flex-col justify-between">
+    <div className={`ac-storefront tab-${activeTab} min-h-screen flex flex-col justify-between`}>
       <Navbar />
 
       <main className="flex-1 pb-16">
@@ -432,23 +470,23 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             <div className="store-details">
               <div className="store-name-row">
                 <h1>{store.name}</h1>
-                {store.verified && <span className="verified">✓ Verified Seller</span>}
+                {store.verified && <span className="verified">âœ“ Verified Seller</span>}
               </div>
               <p className="store-description">
                 {store.description || "Thoughtfully selected goods, delivered across Ghana with care."}
               </p>
               <div className="store-meta">
-                <span>⌖ <strong>{store.location || "Accra, Ghana"}</strong></span>
-                <span>★ <strong>{storeRating}</strong> ({store.numReviews || 0} reviews)</span>
+                <span>âŒ– <strong>{store.location || "Accra, Ghana"}</strong></span>
+                <span>â˜… <strong>{storeRating}</strong> ({store.numReviews || 0} reviews)</span>
                 <span><strong>{productCount}</strong> Products</span>
                 <span>On AfriCart since <strong>{joinedYear}</strong></span>
               </div>
             </div>
             <div className="store-actions">
               <button type="button" className="btn btn-primary" onClick={handleFollowToggle}>
-                {isFollowing ? "✓ Following" : "+ Follow Shop"}
+                {isFollowing ? "âœ“ Following" : "+ Follow Shop"}
               </button>
-              <button type="button" className="btn btn-outline" onClick={handleShareStore}>↗ Share</button>
+              <button type="button" className="btn btn-outline" onClick={handleShareStore}>â†— Share</button>
               <button type="button" className="btn btn-outline" onClick={handleMessageStore} disabled={isStartingChat}>
                 Message
               </button>
@@ -456,26 +494,136 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
           </div>
 
           <nav className="store-nav" aria-label="Store sections">
-            <div className="store-nav-inner">
-              <a href="#products" className="active">All Products</a>
-              <a href="#about">About Shop</a>
-              <a href="#reviews">Reviews ({store.numReviews || 0})</a>
-              <a href="#policies">Store Policies</a>
+            <div className="store-nav-inner" role="tablist" aria-label="Storefront sections">
+              <a
+                id={tabId("products")}
+                href="#products"
+                role="tab"
+                aria-selected={activeTab === "products"}
+                aria-controls={panelId("products")}
+                tabIndex={activeTab === "products" ? 0 : -1}
+                className={activeTab === "products" ? "active" : ""}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleTabSelect("products");
+                }}
+              >
+                All Products
+              </a>
+              <a
+                id={tabId("about")}
+                href="#about"
+                role="tab"
+                aria-selected={activeTab === "about"}
+                aria-controls={panelId("about")}
+                tabIndex={activeTab === "about" ? 0 : -1}
+                className={activeTab === "about" ? "active" : ""}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleTabSelect("about");
+                }}
+              >
+                About Shop
+              </a>
+              <a
+                id={tabId("reviews")}
+                href="#reviews"
+                role="tab"
+                aria-selected={activeTab === "reviews"}
+                aria-controls={panelId("reviews")}
+                tabIndex={activeTab === "reviews" ? 0 : -1}
+                className={activeTab === "reviews" ? "active" : ""}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleTabSelect("reviews");
+                }}
+              >
+                Reviews ({store.numReviews || 0})
+              </a>
+              <a
+                id={tabId("policies")}
+                href="#policies"
+                role="tab"
+                aria-selected={activeTab === "policies"}
+                aria-controls={panelId("policies")}
+                tabIndex={activeTab === "policies" ? 0 : -1}
+                className={activeTab === "policies" ? "active" : ""}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleTabSelect("policies");
+                }}
+              >
+                Store Policies
+              </a>
             </div>
           </nav>
 
-          <div className="store-content">
-            <aside className="sidebar">
-              <div className="sidebar-card">
-                <h3>Shop Categories</h3>
-                <div className="category-list">
+          <section
+            id="products"
+            className={`store-tab-panel ${panelState("products")}`}
+            role="tabpanel"
+            aria-labelledby={tabId("products")}
+            aria-hidden={panelHidden("products")}
+            hidden={panelHidden("products")}
+          >
+            <div className="store-content">
+              <aside className="sidebar">
+                <div className="sidebar-card">
+                  <h3>Shop Categories</h3>
+                  <div className="category-list">
+                    <button
+                      type="button"
+                      className={selectedCategory === "all" ? "active" : ""}
+                      onClick={() => setSelectedCategory("all")}
+                    >
+                      <span>All Products</span>
+                      <small>{products.length}</small>
+                    </button>
+                    {categories.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        className={selectedCategory === cat ? "active" : ""}
+                        onClick={() => setSelectedCategory(cat)}
+                      >
+                        <span>{cat}</span>
+                        <small>{categoryCounts[cat]}</small>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="sidebar-card">
+                  <h3>About this Seller</h3>
+                  <div className="sidebar-info">
+                    <div><strong>Location</strong>{store.location || "Accra, Ghana"}</div>
+                    <div><strong>Seller Status</strong>{store.verified ? "Verified Seller" : "Independent Seller"}</div>
+                    <div><strong>Response Time</strong>{store.responseTime || "Usually within 24 hours"}</div>
+                    <div><strong>Member Since</strong>{joinedYear}</div>
+                  </div>
+                </div>
+
+                <div className="sidebar-card">
+                  <h3>Shopping Information</h3>
+                  <div className="sidebar-info">
+                    <div><strong>Delivery</strong>Available across Ghana through AfriCart checkout</div>
+                    <div><strong>Payment</strong>Secure mobile money and card payments</div>
+                    <div>
+                      <strong>Returns</strong>
+                      {returnPolicy?.returnWindow ? `Within ${returnPolicy.returnWindow}` : "Subject to seller policy"}
+                    </div>
+                  </div>
+                </div>
+              </aside>
+
+              <div>
+                <div className="mobile-category-tabs">
                   <button
                     type="button"
                     className={selectedCategory === "all" ? "active" : ""}
                     onClick={() => setSelectedCategory("all")}
                   >
-                    <span>All Products</span>
-                    <small>{products.length}</small>
+                    All Products
                   </button>
                   {categories.map((cat) => (
                     <button
@@ -484,106 +632,68 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                       className={selectedCategory === cat ? "active" : ""}
                       onClick={() => setSelectedCategory(cat)}
                     >
-                      <span>{cat}</span>
-                      <small>{categoryCounts[cat]}</small>
+                      {cat}
                     </button>
                   ))}
                 </div>
-              </div>
 
-              <div className="sidebar-card">
-                <h3>About this Seller</h3>
-                <div className="sidebar-info">
-                  <div><strong>Location</strong>{store.location || "Accra, Ghana"}</div>
-                  <div><strong>Seller Status</strong>{store.verified ? "Verified Seller" : "Independent Seller"}</div>
-                  <div><strong>Response Time</strong>{store.responseTime || "Usually within 24 hours"}</div>
-                  <div><strong>Member Since</strong>{joinedYear}</div>
-                </div>
-              </div>
-
-              <div className="sidebar-card">
-                <h3>Shopping Information</h3>
-                <div className="sidebar-info">
-                  <div><strong>Delivery</strong>Available across Ghana through AfriCart checkout</div>
-                  <div><strong>Payment</strong>Secure mobile money and card payments</div>
+                <div className="catalogue-header">
                   <div>
-                    <strong>Returns</strong>
-                    {returnPolicy?.returnWindow ? `Within ${returnPolicy.returnWindow}` : "Subject to seller policy"}
+                    <div className="eyebrow">The {store.name} collection</div>
+                    <h2>Shop all products</h2>
+                    <p>Discover the latest pieces from this store.</p>
+                  </div>
+                  <div className="catalogue-controls">
+                    <input
+                      type="text"
+                      placeholder="Search this shop..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      aria-label="Search this shop"
+                    />
+                    <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort products">
+                      <option value="featured">Featured</option>
+                      <option value="price_low">Price: Low to High</option>
+                      <option value="price_high">Price: High to Low</option>
+                      <option value="name">Name: A-Z</option>
+                    </select>
                   </div>
                 </div>
-              </div>
-            </aside>
 
-            <div>
-              <div id="products" className="mobile-category-tabs">
-                <button
-                  type="button"
-                  className={selectedCategory === "all" ? "active" : ""}
-                  onClick={() => setSelectedCategory("all")}
-                >
-                  All Products
-                </button>
-                {categories.map((cat) => (
+                {visibleProducts.length > 0 ? (
+                  <div className="products">
+                    {visibleProducts.map((product: any) => (
+                      <StoreProductCard key={product.id} product={product} onToast={showToast} />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="empty-state">
+                    No products match your search in this shop. Try another keyword or category.
+                  </div>
+                )}
+
+                {visibleCount < filteredProducts.length && (
                   <button
-                    key={cat}
                     type="button"
-                    className={selectedCategory === cat ? "active" : ""}
-                    onClick={() => setSelectedCategory(cat)}
+                    className="btn btn-outline load-more"
+                    onClick={() => setVisibleCount((count) => count + 6)}
                   >
-                    {cat}
+                    Load More Products
                   </button>
-                ))}
+                )}
               </div>
-
-              <div className="catalogue-header">
-                <div>
-                  <div className="eyebrow">The {store.name} collection</div>
-                  <h2>Shop all products</h2>
-                  <p>Discover the latest pieces from this store.</p>
-                </div>
-                <div className="catalogue-controls">
-                  <input
-                    type="text"
-                    placeholder="Search this shop..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    aria-label="Search this shop"
-                  />
-                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort products">
-                    <option value="featured">Featured</option>
-                    <option value="price_low">Price: Low to High</option>
-                    <option value="price_high">Price: High to Low</option>
-                    <option value="name">Name: A–Z</option>
-                  </select>
-                </div>
-              </div>
-
-              {visibleProducts.length > 0 ? (
-                <div className="products">
-                  {visibleProducts.map((product: any) => (
-                    <StoreProductCard key={product.id} product={product} onToast={showToast} />
-                  ))}
-                </div>
-              ) : (
-                <div className="empty-state">
-                  No products match your search in this shop. Try another keyword or category.
-                </div>
-              )}
-
-              {visibleCount < filteredProducts.length && (
-                <button
-                  type="button"
-                  className="btn btn-outline load-more"
-                  onClick={() => setVisibleCount((count) => count + 6)}
-                >
-                  Load More Products
-                </button>
-              )}
             </div>
-          </div>
+          </section>
 
-          <section id="about" className="information-section">
-            <div className="information-grid">
+          <section
+            id="about"
+            className={`information-section store-tab-panel ${panelState("about")}`}
+            role="tabpanel"
+            aria-labelledby={tabId("about")}
+            aria-hidden={panelHidden("about")}
+            hidden={panelHidden("about")}
+          >
+            <div className="information-grid single-column">
               <div>
                 <div className="eyebrow">Our story</div>
                 <h2>About {store.name}</h2>
@@ -591,13 +701,29 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                   {store.description || "Welcome to our storefront on AfriCart. We offer carefully selected products and dependable delivery across Ghana."}
                 </p>
                 {store.businessName && (
-                  <p><strong>Business:</strong> {store.businessName}{store.businessType ? ` · ${store.businessType}` : ""}</p>
+                  <p><strong>Business:</strong> {store.businessName}{store.businessType ? ` ï¿½ï¿½ ${store.businessType}` : ""}</p>
                 )}
                 {store.businessAddress && (
                   <p><strong>Location:</strong> {store.businessAddress}</p>
                 )}
+                <p><strong>Location:</strong> {store.location || "Accra, Ghana"}</p>
+                <p><strong>Seller status:</strong> {store.verified ? "Verified Seller" : "Independent Seller"}</p>
+                <p><strong>Response time:</strong> {store.responseTime || "Usually within 24 hours"}</p>
+                <p><strong>Member since:</strong> {joinedYear}</p>
               </div>
-              <div id="policies">
+            </div>
+          </section>
+
+          <section
+            id="policies"
+            className={`information-section store-tab-panel ${panelState("policies")}`}
+            role="tabpanel"
+            aria-labelledby={tabId("policies")}
+            aria-hidden={panelHidden("policies")}
+            hidden={panelHidden("policies")}
+          >
+            <div className="information-grid single-column">
+              <div>
                 <div className="eyebrow">Shopping with confidence</div>
                 <h2>Store Policies</h2>
                 <div className="policy-list">
@@ -612,13 +738,20 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             </div>
           </section>
 
-          <section id="reviews" className="information-section">
+          <section
+            id="reviews"
+            className={`information-section store-tab-panel ${panelState("reviews")}`}
+            role="tabpanel"
+            aria-labelledby={tabId("reviews")}
+            aria-hidden={panelHidden("reviews")}
+            hidden={panelHidden("reviews")}
+          >
             <div className="eyebrow">Customer feedback</div>
             <h2>Reviews from {store.name} customers</h2>
             <div className="review-summary">
               <div className="review-score">{storeRating}</div>
               <div>
-                <div className="rating">{"★".repeat(Math.max(0, Math.min(5, Math.round(Number(store.rating) || 0))))}</div>
+                <div className="rating">{"ï¿½~.".repeat(Math.max(0, Math.min(5, Math.round(Number(store.rating) || 0))))}</div>
                 <p>Based on {store.numReviews || 0} customer reviews</p>
               </div>
             </div>
@@ -626,7 +759,31 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
               reviews.map((rev: any) => (
                 <article key={rev.id} className="review-card">
                   <strong>{rev.customerName || "Customer"}</strong>
-                  <div className="rating">{"★".repeat(Math.max(0, Math.min(5, Math.round(Number(rev.rating) || 0))))}</div>
+                  <div className="rating">{"ï¿½~.".repeat(Math.max(0, Math.min(5, Math.round(Number(rev.rating) || 0))))}</div>
+                  <p>{rev.comment}</p>
+                  <p>{rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : ""}</p>
+                </article>
+              ))
+            ) : (
+              <div className="empty-state">No customer reviews yet. Be the first to shop and leave a review.</div>
+            )}
+          </section>
+
+          <section id="reviews" className="information-section">
+            <div className="eyebrow">Customer feedback</div>
+            <h2>Reviews from {store.name} customers</h2>
+            <div className="review-summary">
+              <div className="review-score">{storeRating}</div>
+              <div>
+                <div className="rating">{"â˜…".repeat(Math.max(0, Math.min(5, Math.round(Number(store.rating) || 0))))}</div>
+                <p>Based on {store.numReviews || 0} customer reviews</p>
+              </div>
+            </div>
+            {reviews.length > 0 ? (
+              reviews.map((rev: any) => (
+                <article key={rev.id} className="review-card">
+                  <strong>{rev.customerName || "Customer"}</strong>
+                  <div className="rating">{"â˜…".repeat(Math.max(0, Math.min(5, Math.round(Number(rev.rating) || 0))))}</div>
                   <p>{rev.comment}</p>
                   <p>{rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : ""}</p>
                 </article>
@@ -653,3 +810,5 @@ export default function StoreDetailsPage({ params }: { params: Promise<{ id: str
     </Suspense>
   );
 }
+
+

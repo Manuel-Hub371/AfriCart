@@ -500,6 +500,16 @@
   margin: 35px auto 0;
 }
 
+.ac-storefront .store-tab-panel {
+  min-width: 0;
+}
+
+@media (min-width: 761px) {
+  .ac-storefront .store-tab-panel[aria-hidden="true"] {
+    display: none !important;
+  }
+}
+
 .ac-storefront .information-section {
   padding: 50px 0;
   border-top: 1px solid var(--line);
@@ -509,6 +519,10 @@
   display: grid;
   grid-template-columns: 1.2fr 1fr;
   gap: 60px;
+}
+
+.ac-storefront .information-grid.single-column {
+  grid-template-columns: 1fr;
 }
 
 .ac-storefront .information-section h2 {
