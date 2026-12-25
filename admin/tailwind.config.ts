@@ -10,20 +10,20 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Premium Blue Palette - Sophisticated depth
+        // AfriCart Brand Green Palette
         primary: {
-          DEFAULT: '#2563EB',
-          50: '#EFF6FF',
-          100: '#DBEAFE',
-          200: '#BFDBFE',
-          300: '#93C5FD',
-          400: '#60A5FA',
-          500: '#3B82F6',
-          600: '#2563EB',
-          700: '#1D4ED8',
-          800: '#1E40AF',
-          900: '#1E3A8A',
-          950: '#172554',
+          DEFAULT: '#315C45',
+          50: '#EEF3EF',
+          100: '#DCE8E0',
+          200: '#BDD4C5',
+          300: '#95B8A2',
+          400: '#6B977D',
+          500: '#4B7B60',
+          600: '#315C45',
+          700: '#244633',
+          800: '#1D3829',
+          900: '#162B20',
+          950: '#0E1B14',
         },
         // Extended neutral palette with more options
         neutral: {
@@ -40,15 +40,15 @@ const config: Config = {
           900: '#171717',
           950: '#0A0A0A',
         },
-        // Sophisticated accent colors
+        // AfriCart accent colors
         accent: {
-          blue: '#2563EB',
-          indigo: '#4F46E5',
-          purple: '#7C3AED',
-          teal: '#0D9488',
-          emerald: '#059669',
-          amber: '#D97706',
-          rose: '#E11D48',
+          blue: '#315C45',
+          indigo: '#244633',
+          purple: '#C49A61',
+          teal: '#4B7B60',
+          emerald: '#315C45',
+          amber: '#C49A61',
+          rose: '#A65D42',
         },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -84,8 +84,8 @@ const config: Config = {
         '2xl': "1rem",
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"DM Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Manrope"', '"DM Sans"', 'system-ui', '-apple-system', 'sans-serif'],
       },
       fontSize: {
         '2xs': ['0.625rem', { lineHeight: '0.75rem' }],

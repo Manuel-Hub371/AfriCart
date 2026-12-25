@@ -1,19 +1,57 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import "./cart.css";
+import { useEffect, useState, useMemo } from "react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/footer/footer";
-import { EmptyCart } from "@/components/cart/empty-cart";
-import { Button } from "@/components/ui/button";
-import { ShoppingBag, ArrowLeft, Trash2, Plus, Minus, Store, Package } from "lucide-react";
 import Link from "next/link";
-import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
+import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api/client";
-import { ProductImage } from "@/components/ui/product-image";
+import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
+
+const FREE_DELIVERY_THRESHOLD = 2500;
+const STANDARD_DELIVERY_FEE = 50;
+
+function formatCurrency(amount: number): string {
+  const value = Number.isFinite(amount) ? amount : 0;
+  return `GH₵${value.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function formatVariant(variantInfo: any): string {
+  if (!variantInfo) return "";
+  if (typeof variantInfo === "string") return variantInfo;
+  if (Array.isArray(variantInfo)) {
+    return variantInfo
+      .map((entry) =>
+        typeof entry === "string"
+          ? entry
+          : `${entry.name || entry.label || ""}: ${entry.value || ""}`.trim()
+      )
+      .filter(Boolean)
+      .join(" · ");
+  }
+  if (typeof variantInfo === "object") {
+    return Object.entries(variantInfo)
+      .map(([key, value]) => `${key.charAt(0).toUpperCase() + key.slice(1)}: ${value}`)
+      .join(" · ");
+  }
+  return "";
+}
 
 export default function CartPage() {
+  const router = useRouter();
   const [cartData, setCartData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
+  const [couponInput, setCouponInput] = useState("");
+  const [couponCode, setCouponCode] = useState("");
+  const [couponDiscount, setCouponDiscount] = useState(0);
+  const [couponMessage, setCouponMessage] = useState<{ text: string; error?: boolean }>({ text: "" });
+  const [recommendations, setRecommendations] = useState<any[]>([]);
+  const [addingRecommendation, setAddingRecommendation] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState("");
+
+  const showToast = (message: string) => setToastMessage(message);
 
   async function loadCart() {
     try {
@@ -31,8 +69,112 @@ export default function CartPage() {
   }
 
   useEffect(() => {
+    document.title = "Shopping Cart | AfriCart";
     loadCart();
   }, []);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = setTimeout(() => setToastMessage(""), 3200);
+    return () => clearTimeout(timer);
+  }, [toastMessage]);
+
+  useEffect(() => {
+    async function loadRecommendations() {
+      try {
+        const res = await apiFetch("/api/products?limit=8&sortBy=featured");
+        if (!res.ok) return;
+        const data = await res.json();
+        setRecommendations((data.products || []).slice(0, 4));
+      } catch (err) {
+        console.error("Failed to load recommendations:", err);
+      }
+    }
+    loadRecommendations();
+  }, []);
+
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      const next: Record<string, boolean> = {};
+      (cartData?.items || []).forEach((item: any) => {
+        next[item.id] = prev[item.id] !== undefined ? prev[item.id] : true;
+      });
+      return next;
+    });
+  }, [cartData]);
+
+  const items = useMemo(() => (Array.isArray(cartData?.items) ? cartData.items : []), [cartData]);
+
+  const selectedItems = useMemo(
+    () => items.filter((item: any) => selectedIds[item.id]),
+    [items, selectedIds]
+  );
+
+  const selectedSubtotal = useMemo(
+    () => selectedItems.reduce((sum: number, item: any) => sum + Number(item.product?.price || 0) * item.quantity, 0),
+    [selectedItems]
+  );
+
+  const selectedItemCount = useMemo(
+    () => selectedItems.reduce((sum: number, item: any) => sum + item.quantity, 0),
+    [selectedItems]
+  );
+
+  useEffect(() => {
+    if (!couponCode) return;
+    if (selectedSubtotal <= 0) {
+      setCouponDiscount(0);
+      return;
+    }
+    let cancelled = false;
+    async function revalidateCoupon() {
+      try {
+        const res = await apiFetch("/api/coupons/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: couponCode, subtotal: selectedSubtotal }),
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        if (!data.valid) {
+          setCouponCode("");
+          setCouponDiscount(0);
+          setCouponMessage({ text: data.error || "Coupon is no longer valid.", error: true });
+        } else {
+          setCouponDiscount(data.discount || 0);
+        }
+      } catch {
+        return;
+      }
+    }
+    revalidateCoupon();
+    return () => {
+      cancelled = true;
+    };
+  }, [couponCode, selectedSubtotal]);
+
+  const deliveryFee =
+    selectedSubtotal >= FREE_DELIVERY_THRESHOLD || selectedSubtotal === 0 ? 0 : STANDARD_DELIVERY_FEE;
+  const total = Math.max(0, selectedSubtotal - couponDiscount + deliveryFee);
+  const remaining = Math.max(0, FREE_DELIVERY_THRESHOLD - selectedSubtotal);
+  const progressPercent = Math.min(100, (selectedSubtotal / FREE_DELIVERY_THRESHOLD) * 100);
+  const allSelected = items.length > 0 && selectedItems.length === items.length;
+
+  const sellerGroups = useMemo(() => {
+    const map = new Map<string, any[]>();
+    items.forEach((item: any) => {
+      const name = item.product?.storeName || item.storeName || "AfriCart Seller";
+      if (!map.has(name)) map.set(name, []);
+      map.get(name)!.push(item);
+    });
+    return Array.from(map.entries()).map(([name, groupItems]) => ({ name, items: groupItems }));
+  }, [items]);
+
+  const applyCartResponse = (data: any) => {
+    setCartData(data);
+    window.dispatchEvent(new Event("cart:updated"));
+  };
 
   const handleQuantityChange = async (itemId: string, newQuantity: number) => {
     if (newQuantity < 1) return;
@@ -43,25 +185,51 @@ export default function CartPage() {
         body: JSON.stringify({ quantity: newQuantity }),
       });
       if (res.ok) {
-        const updated = await res.json();
-        setCartData(updated);
+        applyCartResponse(await res.json());
+      } else {
+        showToast("Could not update quantity");
       }
-    } catch (err) {
-      console.error("Failed to update cart quantity:", err);
+    } catch {
+      showToast("Could not update quantity");
     }
   };
 
   const handleRemove = async (itemId: string) => {
     try {
-      const res = await apiFetch(`/api/cart/${itemId}`, {
-        method: "DELETE",
-      });
+      const res = await apiFetch(`/api/cart/${itemId}`, { method: "DELETE" });
       if (res.ok) {
-        const updated = await res.json();
-        setCartData(updated);
+        applyCartResponse(await res.json());
+        showToast("Item removed from cart");
+      } else {
+        showToast("Could not remove item");
       }
-    } catch (err) {
-      console.error("Failed to remove item from cart:", err);
+    } catch {
+      showToast("Could not remove item");
+    }
+  };
+
+  const handleSaveForLater = async (item: any) => {
+    try {
+      const wishlistRes = await apiFetch("/api/wishlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: item.productId || item.product?.id }),
+      });
+      if (wishlistRes.status === 401) {
+        router.push("/auth/login");
+        return;
+      }
+      if (!wishlistRes.ok) {
+        showToast("Could not save item for later");
+        return;
+      }
+      const removeRes = await apiFetch(`/api/cart/${item.id}`, { method: "DELETE" });
+      if (removeRes.ok) {
+        applyCartResponse(await removeRes.json());
+        showToast("Saved to your wishlist");
+      }
+    } catch {
+      showToast("Could not save item for later");
     }
   };
 
@@ -69,215 +237,390 @@ export default function CartPage() {
     try {
       const res = await apiFetch("/api/cart", { method: "DELETE" });
       if (res.ok) {
-        const updated = await res.json();
-        setCartData(updated);
+        applyCartResponse(await res.json());
+        showToast("Cart cleared");
       }
-    } catch (err) {
-      console.error("Failed to clear cart:", err);
+    } catch {
+      showToast("Could not clear cart");
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <Navbar />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
-          <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading cart...</p>
-        </div>
-        <Footer />
-      </div>
-    );
-  }
+  const toggleSelectAll = () => {
+    const next = !allSelected;
+    const updated: Record<string, boolean> = {};
+    items.forEach((item: any) => {
+      updated[item.id] = next;
+    });
+    setSelectedIds(updated);
+  };
 
-  if (!cartData || !cartData.items || cartData.items.length === 0) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <Navbar />
-        <EmptyCart />
-        <Footer />
-      </div>
-    );
-  }
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponMessage({ text: "Enter a promo code first.", error: true });
+      return;
+    }
+    try {
+      const res = await apiFetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotal: selectedSubtotal }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.valid) {
+        setCouponCode("");
+        setCouponDiscount(0);
+        setCouponMessage({ text: data.error || "This coupon code is invalid.", error: true });
+        return;
+      }
+      setCouponCode(data.code);
+      setCouponDiscount(data.discount || 0);
+      setCouponMessage({ text: `Coupon ${data.code} applied successfully.` });
+    } catch {
+      setCouponMessage({ text: "Could not validate coupon.", error: true });
+    }
+  };
 
-  const subtotal = cartData.subtotal || 0;
-  const shipping = subtotal > 100 ? 0 : 10;
-  const total = subtotal + shipping;
+  const handleAddRecommendation = async (product: any) => {
+    if (addingRecommendation) return;
+    try {
+      setAddingRecommendation(product.id);
+      const res = await apiFetch("/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: product.id, quantity: 1 }),
+      });
+      if (res.status === 401) {
+        router.push("/auth/login");
+        return;
+      }
+      if (res.ok) {
+        applyCartResponse(await res.json());
+        showToast(`${product.name} added to cart`);
+      } else {
+        showToast("Could not add item to cart");
+      }
+    } catch {
+      showToast("Could not add item to cart");
+    } finally {
+      setAddingRecommendation(null);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-between">
+    <div className="ac-cart-page min-h-screen flex flex-col justify-between">
       <Navbar />
 
-      <main className="flex-1 pb-20 lg:pb-12">
-        {/* Cart Header */}
-        <div className="bg-white border-b border-gray-200">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-6">
-            <div className="flex items-center justify-between flex-wrap gap-2.5">
-              <div>
-                <h1 className="text-xl sm:text-3xl font-black text-gray-900 tracking-tight">
-                  Shopping Cart
-                </h1>
-                <p className="text-xs text-gray-500 font-medium mt-0.5">
-                  {cartData.itemCount} {cartData.itemCount === 1 ? "Item" : "Items"} in your cart
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" onClick={handleClear} className="text-red-600 border-red-200 hover:bg-red-50 font-bold text-xs h-8 sm:h-9 px-2.5 rounded-xl">
-                  Clear Cart
-                </Button>
-                <Link href="/products">
-                  <Button variant="outline" size="sm" className="gap-1.5 font-bold text-xs h-8 sm:h-9 px-2.5 rounded-xl">
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    <span>Continue</span>
-                  </Button>
-                </Link>
+      <main className="flex-1 pb-16">
+        <div className="container">
+          <nav className="breadcrumbs" aria-label="Breadcrumb">
+            <Link href="/">Home</Link> / <span>Shopping Cart</span>
+          </nav>
+
+          {isLoading ? (
+            <div className="state-box">
+              <div className="spinner" />
+              <p>Loading cart...</p>
+            </div>
+          ) : items.length === 0 ? (
+            <div className="empty-cart">
+              <div className="empty-icon">🛒</div>
+              <h2>Your cart is empty</h2>
+              <p>You haven&apos;t added any products to your cart yet.</p>
+              <Link href="/products">Start Shopping</Link>
+              <div className="empty-categories">
+                <h3>Popular Categories</h3>
+                <div>
+                  {["Electronics", "Fashion", "Home & Living", "Beauty"].map((category) => (
+                    <Link key={category} href={`/products?category=${category.toLowerCase()}`}>
+                      {category}
+                    </Link>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Main Content */}
-        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-8">
-          <div className="grid lg:grid-cols-3 gap-4 sm:gap-8">
-            {/* Cart Items */}
-            <div className="lg:col-span-2 space-y-2.5 sm:space-y-4">
-              {cartData.items.map((item: any) => {
-                const coverImage = extractCoverImage(item.product.images || item.product.image, item.product.name, item.product.categoryName);
-                const imgUrl = coverImage || getCategoryFallbackImage(item.product.name, item.product.categoryName);
-                const isDiscounted = item.product.isDiscounted && item.product.originalPrice > item.product.price;
-
-                return (
-                  <div key={item.id} className="bg-white rounded-xl sm:rounded-2xl border border-gray-200 p-2.5 sm:p-5 flex gap-3 sm:gap-5 items-center shadow-2xs">
-                    <div className="w-20 h-20 sm:w-24 sm:h-24 flex-shrink-0 rounded-lg sm:rounded-xl border border-gray-100 bg-gray-50">
-                      <ProductImage
-                        src={imgUrl}
-                        alt={item.product.name}
-                        fallback={getCategoryFallbackImage(item.product.name, item.product.categoryName)}
-                      />
-                    </div>
-
-                    <div className="flex-1 min-w-0 space-y-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <Link href={`/product/${item.product.id}`} className="min-w-0 flex-1">
-                          <h3 className="font-extrabold text-gray-900 text-xs sm:text-base hover:text-emerald-600 transition-colors line-clamp-2 leading-snug">
-                            {item.product.name}
-                          </h3>
-                        </Link>
-                        <button
-                          onClick={() => handleRemove(item.id)}
-                          className="p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors shrink-0"
-                          title="Remove item"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-
-                      <p className="text-[10px] sm:text-xs text-gray-500 flex items-center gap-1">
-                        <Store className="h-3 w-3 text-emerald-600 shrink-0" />
-                        <span className="truncate max-w-[140px] sm:max-w-[200px]">{item.product.storeName}</span>
-                      </p>
-
-                      {/* Pricing */}
-                      <div className="flex items-baseline gap-1.5 flex-wrap pt-0.5">
-                        <span className="text-emerald-700 font-black text-xs sm:text-base">
-                          GH₵{item.product.price.toFixed(2)}
-                        </span>
-                        {isDiscounted && (
-                          <span className="text-[10px] sm:text-xs text-gray-400 line-through">
-                            GH₵{item.product.originalPrice.toFixed(2)}
-                          </span>
-                        )}
-                        {isDiscounted && item.product.discountPercent > 0 && (
-                          <span className="text-[8px] sm:text-[10px] font-extrabold bg-red-500 text-white px-1.5 py-0.2 rounded-full">
-                            -{item.product.discountPercent}%
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Quantity Controls */}
-                      <div className="flex items-center justify-between pt-1">
-                        <div className="flex items-center border border-gray-200 rounded-lg bg-gray-50 p-0.5">
-                          <button
-                            onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
-                            disabled={item.quantity <= 1}
-                            className="p-1 hover:bg-white rounded disabled:opacity-30 transition-colors"
-                          >
-                            <Minus className="h-3 w-3 text-gray-600" />
-                          </button>
-                          <span className="w-6 text-center text-xs font-bold text-gray-900">
-                            {item.quantity}
-                          </span>
-                          <button
-                            onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
-                            className="p-1 hover:bg-white rounded transition-colors"
-                          >
-                            <Plus className="h-3 w-3 text-gray-600" />
-                          </button>
-                        </div>
-
-                        <span className="text-xs font-black text-gray-900">
-                          GH₵{(item.product.price * item.quantity).toFixed(2)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Order Summary (Desktop Sideboard & Mobile Card) */}
-            <div>
-              <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-200 p-4 sm:p-6 space-y-4 lg:sticky lg:top-24 shadow-2xs">
-                <h2 className="text-base sm:text-xl font-extrabold text-gray-900 border-b pb-3">Order Summary</h2>
-
-                <div className="space-y-2 text-xs sm:text-sm text-gray-600">
-                  <div className="flex justify-between">
-                    <span>Subtotal</span>
-                    <span className="font-bold text-gray-900">GH₵{subtotal.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Estimated Shipping</span>
-                    <span className="font-bold text-gray-900">
-                      {shipping === 0 ? "Free" : `GH₵${shipping.toFixed(2)}`}
-                    </span>
-                  </div>
-                  <p className="text-[10px] sm:text-xs text-gray-400 -mt-1">
-                    Final delivery cost is calculated at checkout.
+          ) : (
+            <>
+              <div className="page-heading">
+                <div>
+                  <h1>Shopping Cart</h1>
+                  <p id="cartItemDescription">
+                    {items.length} products in your cart · {selectedItemCount} selected units
                   </p>
                 </div>
-
-                <div className="border-t pt-3 flex justify-between items-center text-base sm:text-lg font-black text-gray-900">
-                  <span>Total</span>
-                  <span className="text-emerald-600">GH₵{total.toFixed(2)}</span>
-                </div>
-
-                <Link href="/checkout" className="block">
-                  <Button size="lg" className="w-full gradient-primary text-white font-black text-xs sm:text-sm gap-2 h-10 sm:h-12 rounded-xl shadow-xs">
-                    <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
-                    Proceed to Checkout
-                  </Button>
+                <Link href="/products" className="continue-shopping">
+                  ← Continue Shopping
                 </Link>
               </div>
-            </div>
-          </div>
+
+              <div className="cart-layout">
+                <section className="cart-content">
+                  <div className="cart-panel">
+                    <div className="cart-panel-header">
+                      <h2>Your Items</h2>
+                      <div className="cart-header-actions">
+                        <button type="button" className="clear-cart" onClick={handleClear}>
+                          Clear Cart
+                        </button>
+                        <button type="button" className="select-all" onClick={toggleSelectAll}>
+                          {allSelected ? "Deselect all" : "Select all"}
+                        </button>
+                      </div>
+                    </div>
+
+                    {sellerGroups.map((group) => (
+                      <div key={group.name} className="seller-section">
+                        <div className="seller-header">
+                          <div className="seller-avatar">{group.name.charAt(0).toUpperCase()}</div>
+                          <span className="seller-name">{group.name}</span>
+                          <span className="seller-badge">Seller</span>
+                        </div>
+
+                        {group.items.map((item: any) => {
+                          const product = item.product || {};
+                          const imgUrl =
+                            extractCoverImage(product.image, product.name, product.categoryName) ||
+                            getCategoryFallbackImage(product.name, product.categoryName);
+                          const variant = formatVariant(item.variantInfo);
+                          const isDiscounted =
+                            product.isDiscounted && Number(product.originalPrice) > Number(product.price);
+
+                          return (
+                            <div key={item.id} className="cart-item">
+                              <input
+                                type="checkbox"
+                                className="item-checkbox"
+                                checked={Boolean(selectedIds[item.id])}
+                                onChange={() =>
+                                  setSelectedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
+                                }
+                                aria-label={`Select ${product.name}`}
+                              />
+
+                              <Link href={`/product/${product.id}`}>
+                                <img
+                                  className="product-image"
+                                  src={imgUrl}
+                                  alt={product.name}
+                                  onError={(e) => {
+                                    (e.currentTarget as HTMLImageElement).src = getCategoryFallbackImage(
+                                      product.name,
+                                      product.categoryName
+                                    );
+                                  }}
+                                />
+                              </Link>
+
+                              <div className="product-info">
+                                <p className="product-category">{product.categoryName || "AfriCart"}</p>
+                                <h3 className="product-title">
+                                  <Link href={`/product/${product.id}`}>{product.name}</Link>
+                                </h3>
+                                {variant && <p className="product-variant">{variant}</p>}
+                                <div className="item-actions">
+                                  <button
+                                    type="button"
+                                    className="item-action save-item"
+                                    onClick={() => handleSaveForLater(item)}
+                                  >
+                                    ♡ Save for later
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="item-action remove remove-item"
+                                    onClick={() => handleRemove(item.id)}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="product-price">
+                                <div>
+                                  <p className="current-price">{formatCurrency(Number(product.price) * item.quantity)}</p>
+                                  {isDiscounted && (
+                                    <p className="old-price">
+                                      {formatCurrency(Number(product.originalPrice) * item.quantity)}
+                                    </p>
+                                  )}
+                                </div>
+                                <div className="quantity-control">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
+                                    disabled={item.quantity <= 1}
+                                    aria-label={`Decrease quantity of ${product.name}`}
+                                  >
+                                    −
+                                  </button>
+                                  <span>{item.quantity}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
+                                    disabled={product.stock !== undefined && item.quantity >= product.stock}
+                                    aria-label={`Increase quantity of ${product.name}`}
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
+
+                    <div style={{ padding: "0 22px" }}>
+                      <div className="delivery-note">
+                        <span>✓</span>
+                        <span>Items are supplied by independent sellers and may arrive in separate deliveries.</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="delivery-progress">
+                    <p>
+                      {selectedSubtotal >= FREE_DELIVERY_THRESHOLD ? (
+                        <strong>You&apos;ve qualified for free delivery!</strong>
+                      ) : selectedSubtotal === 0 ? (
+                        "Select products to calculate your free delivery progress."
+                      ) : (
+                        <>
+                          Add <strong>{formatCurrency(remaining)}</strong> more to qualify for free delivery.
+                        </>
+                      )}
+                    </p>
+                    <div className="progress-track">
+                      <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
+                    </div>
+                    <div className="progress-caption">
+                      <span>GH₵0</span>
+                      <span>Free delivery at GH₵2,500</span>
+                    </div>
+                  </div>
+                </section>
+
+                <aside className="summary">
+                  <h2>Order Summary</h2>
+
+                  <div className="coupon-box">
+                    <p className="coupon-title">Have a promo code?</p>
+                    <div className="coupon-input">
+                      <input
+                        type="text"
+                        value={couponInput}
+                        onChange={(e) => setCouponInput(e.target.value)}
+                        placeholder="Enter code"
+                        aria-label="Promo code"
+                      />
+                      <button type="button" onClick={handleApplyCoupon}>
+                        Apply
+                      </button>
+                    </div>
+                    {couponMessage.text && (
+                      <p className={`coupon-message${couponMessage.error ? " error" : ""}`}>
+                        {couponMessage.text}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="summary-row">
+                    <span>Subtotal (<span>{selectedItemCount}</span> items)</span>
+                    <strong>{formatCurrency(selectedSubtotal)}</strong>
+                  </div>
+
+                  <div className="summary-row">
+                    <span>Delivery fee</span>
+                    <strong>{deliveryFee === 0 ? "Free" : formatCurrency(deliveryFee)}</strong>
+                  </div>
+
+                  <div className="summary-row discount">
+                    <span>Discount</span>
+                    <strong>− {formatCurrency(couponDiscount)}</strong>
+                  </div>
+
+                  <hr className="summary-divider" />
+
+                  <div className="total-row">
+                    <span>Total</span>
+                    <span className="total-price">{formatCurrency(total)}</span>
+                  </div>
+
+                  <p className="tax-note">
+                    Final delivery charges and applicable taxes are confirmed at checkout.
+                  </p>
+
+                  <button
+                    type="button"
+                    className="checkout-btn"
+                    disabled={selectedItemCount === 0}
+                    onClick={() => {
+                      if (selectedItemCount > 0) router.push("/checkout");
+                    }}
+                  >
+                    Proceed to Checkout →
+                  </button>
+
+                  <p className="secure-note">♙ Secure checkout · Your information is protected</p>
+
+                  <div className="payment-methods">
+                    <p>Available payment methods</p>
+                    <div className="payment-icons">
+                      <span>Mobile Money</span>
+                      <span>Visa</span>
+                      <span>Mastercard</span>
+                      <span>Bank Transfer</span>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </>
+          )}
+
+          {recommendations.length > 0 && (
+            <section className="recommendations">
+              <div className="section-heading">
+                <h2>You May Also Like</h2>
+                <Link href="/products">View all products →</Link>
+              </div>
+
+              <div className="product-grid">
+                {recommendations.map((product: any) => {
+                  const imgUrl =
+                    extractCoverImage(product.images || product.image, product.name) ||
+                    getCategoryFallbackImage(product.name);
+                  return (
+                    <article key={product.id} className="recommendation-card">
+                      <Link href={`/product/${product.id}`}>
+                        <img src={imgUrl} alt={product.name} loading="lazy" />
+                      </Link>
+                      <div className="recommendation-info">
+                        <h3>
+                          <Link href={`/product/${product.id}`}>{product.name}</Link>
+                        </h3>
+                        <p className="recommendation-price">{formatCurrency(Number(product.price))}</p>
+                        <button
+                          type="button"
+                          className="add-to-cart"
+                          disabled={addingRecommendation === product.id}
+                          onClick={() => handleAddRecommendation(product)}
+                        >
+                          + Add to Cart
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </div>
       </main>
 
-      {/* Sticky Mobile Checkout Bottom Bar */}
-      <div className="fixed bottom-14 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200 p-2.5 flex items-center justify-between shadow-lg lg:hidden">
-        <div className="flex flex-col">
-          <span className="text-[10px] text-gray-500 font-semibold uppercase">Total ({cartData.itemCount} items)</span>
-          <span className="text-sm font-black text-emerald-600">GH₵{total.toFixed(2)}</span>
-        </div>
-        <Link href="/checkout" className="flex-1 ml-4">
-          <Button className="w-full gradient-primary text-white font-extrabold text-xs h-9 rounded-xl shadow-xs gap-1.5">
-            <ShoppingBag className="h-4 w-4" />
-            <span>Checkout Now</span>
-          </Button>
-        </Link>
-      </div>
-
       <Footer />
+      <div className={`toast${toastMessage ? " show" : ""}`} role="status" aria-live="polite">
+        {toastMessage}
+      </div>
     </div>
   );
 }

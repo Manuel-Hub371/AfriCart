@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -5,7 +6,9 @@ interface SectionHeaderProps {
   eyebrow?: string;
   title: ReactNode;
   subtitle?: string;
-  align?: "center" | "left";
+  action?: { label: string; href: string };
+  right?: ReactNode;
+  align?: "left" | "center";
   className?: string;
 }
 
@@ -13,35 +16,36 @@ export function SectionHeader({
   eyebrow,
   title,
   subtitle,
-  align = "center",
+  action,
+  right,
+  align = "left",
   className,
 }: SectionHeaderProps) {
   return (
     <div
       className={cn(
-        "mb-8 sm:mb-12",
-        align === "center" ? "text-center" : "text-left",
+        "flex items-end justify-between gap-5 mb-[26px]",
+        align === "center" && "flex-col items-center text-center",
         className
       )}
     >
-      {eyebrow && (
-        <div className={cn("mb-2 sm:mb-3", align === "center" ? "inline-block" : "inline-flex")}>
-          <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-800 text-xs sm:text-sm font-bold">
-            {eyebrow}
-          </span>
-        </div>
+      <div className={cn(align === "center" && "text-center")}>
+        {eyebrow && <span className="ac-eyebrow">{eyebrow}</span>}
+        <h2 className="font-heading font-extrabold text-[30px] leading-[1.2] tracking-[-1px] text-africart-ink mt-[7px] mb-1 max-[760px]:text-[24px]">
+          {title}
+        </h2>
+        {subtitle && (
+          <p className="text-[11px] text-africart-muted m-0 max-[760px]:text-[9px]">
+            {subtitle}
+          </p>
+        )}
+      </div>
+      {action && (
+        <Link href={action.href} className="ac-more shrink-0 max-[760px]:text-[8px]">
+          {action.label}
+        </Link>
       )}
-      <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 leading-tight">
-        {title}
-      </h2>
-      {subtitle && (
-        <p className={cn(
-          "text-xs sm:text-sm md:text-base text-gray-600 mt-2 sm:mt-3 max-w-2xl font-medium leading-relaxed",
-          align === "center" && "mx-auto"
-        )}>
-          {subtitle}
-        </p>
-      )}
+      {right}
     </div>
   );
 }

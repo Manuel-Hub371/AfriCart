@@ -1,167 +1,100 @@
 import Link from "next/link";
-import { Facebook, Twitter, Instagram, Linkedin, Youtube, Mail, MapPin, Phone } from "lucide-react";
-import { NewsletterForm } from "@/components/home/newsletter-form";
-
-const socialLinks = [
-  { icon: Facebook, href: "https://facebook.com/africart", label: "Facebook" },
-  { icon: Twitter, href: "https://x.com/africart", label: "Twitter / X" },
-  { icon: Instagram, href: "https://instagram.com/africart", label: "Instagram" },
-  { icon: Linkedin, href: "https://linkedin.com/company/africart", label: "LinkedIn" },
-  { icon: Youtube, href: "https://youtube.com/@africart", label: "YouTube" },
-];
 
 const linkGroups: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: "Marketplace",
     links: [
-      { label: "About Us", href: "/about" },
-      { label: "Contact", href: "/contact" },
-      { label: "Careers", href: "/about#careers" },
+      { label: "Browse products", href: "/products" },
+      { label: "Categories", href: "/#categories" },
+      { label: "Best arrivals", href: "/#best-arrivals" },
+      { label: "Deals & offers", href: "/deals" },
+    ],
+  },
+  {
+    title: "Discover shops",
+    links: [
+      { label: "Browse shops", href: "/stores" },
+      { label: "Stores near you", href: "/#nearby-stores" },
+      { label: "Featured stores", href: "/#shops" },
+      { label: "Become a vendor", href: "/auth/vendor-registration" },
+    ],
+  },
+  {
+    title: "Customer care",
+    links: [
+      { label: "Help centre", href: "/help" },
+      { label: "Contact us", href: "/contact" },
       { label: "FAQs", href: "/faq" },
+      { label: "Returns & refunds", href: "/return-policy" },
     ],
   },
   {
-    title: "Customer",
+    title: "About AfriCart",
     links: [
-      { label: "Help Center", href: "/help" },
-      { label: "Shipping Info", href: "/help#shipping" },
-      { label: "Returns", href: "/return-policy" },
-      { label: "Track Order", href: "/profile/orders" },
-    ],
-  },
-  {
-    title: "Seller",
-    links: [
-      { label: "Become a Seller", href: "/auth/vendor-registration" },
-      { label: "Seller Guide", href: "/help#selling" },
-      { label: "Seller Dashboard", href: "/vendor" },
-      { label: "Seller Support", href: "/help#support" },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
-      { label: "Privacy Policy", href: "/privacy" },
-      { label: "Terms & Conditions", href: "/terms" },
-      { label: "Cookie Policy", href: "/privacy#cookies" },
-      { label: "Disclaimer", href: "/terms#disclaimer" },
+      { label: "Our story", href: "/about" },
+      { label: "Privacy policy", href: "/privacy" },
+      { label: "Terms & conditions", href: "/terms" },
+      { label: "Seller guidelines", href: "/help#selling" },
     ],
   },
 ];
 
+const socials = [
+  { label: "Instagram", short: "ig", href: "https://instagram.com/africart" },
+  { label: "Facebook", short: "f", href: "https://facebook.com/africart" },
+  { label: "TikTok", short: "tk", href: "https://tiktok.com/@africart" },
+];
+
 export function Footer() {
   return (
-    <footer className="bg-gradient-to-br from-gray-900 via-slate-900 to-gray-900 text-gray-300">
-      {/* Newsletter Section */}
-      <div className="border-b border-gray-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-8">
-            <div className="text-center md:text-left space-y-1">
-              <h3 className="text-lg sm:text-2xl font-black text-white">
-                Subscribe to Our Newsletter
-              </h3>
-              <p className="text-xs sm:text-base text-gray-400">
-                Get the latest updates on new products and exclusive deals!
-              </p>
-            </div>
-            <div className="w-full md:w-auto">
-              <NewsletterForm variant="dark" source="footer" />
-            </div>
+    <footer className="bg-africart-ink text-white">
+      <div className="ac-container grid grid-cols-[1.5fr_repeat(4,1fr)] gap-[32px] py-[55px] pb-[45px] max-[1100px]:grid-cols-[1.3fr_repeat(2,1fr)] max-[1100px]:row-gap-[28px] max-[760px]:grid-cols-2 max-[760px]:gap-x-[15px] max-[760px]:gap-y-[23px] max-[760px]:py-[38px] max-[760px]:pb-[30px]">
+        <div className="max-[760px]:col-span-2">
+          <Link href="/" className="flex items-center gap-[9px] font-heading font-extrabold text-[22px] tracking-[-1px] text-white">
+            <span className="w-[35px] h-[35px] grid place-items-center rounded-[11px_11px_11px_3px] -rotate-[4deg] bg-[#e8e8e1] text-africart-green text-[19px]">
+              A
+            </span>
+            <span>africart<em className="not-italic text-africart-terra">.</em></span>
+          </Link>
+          <p className="max-w-[235px] text-white/60 text-[9px] leading-[1.8] my-[15px]">
+            A marketplace for discovering products, independent sellers and brands worth knowing.
+          </p>
+          <div className="flex gap-2">
+            {socials.map((s) => (
+              <a
+                key={s.label}
+                href={s.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={s.label}
+                className="w-[27px] h-[27px] grid place-items-center border border-white/30 rounded-full text-[8px] font-bold hover:border-white hover:text-white transition-colors"
+              >
+                {s.short}
+              </a>
+            ))}
           </div>
         </div>
+
+        {linkGroups.map((group) => (
+          <div key={group.title}>
+            <h3 className="font-heading font-bold text-[10px] text-white mt-[5px] mb-[14px] max-[760px]:text-[10px] max-[760px]:mb-[9px]">
+              {group.title}
+            </h3>
+            {group.links.map((item) => (
+              <Link
+                key={item.label}
+                href={item.href}
+                className="block w-fit text-white/60 text-[8px] my-[8px] hover:text-white transition-colors max-[760px]:text-[8px] max-[760px]:my-[7px]"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        ))}
       </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16">
-        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-6 gap-6 sm:gap-8 mb-8 sm:mb-12">
-          {/* Brand Column */}
-          <div className="col-span-2 lg:col-span-2 mb-2 lg:mb-0">
-            <Link href="/" className="flex items-center gap-2 mb-3 sm:mb-6 group">
-              <div className="w-8 h-8 sm:w-11 sm:h-11 gradient-primary rounded-xl flex items-center justify-center shadow-lg">
-                <span className="text-white font-bold text-base sm:text-xl">A</span>
-              </div>
-              <span className="text-lg sm:text-2xl font-bold text-white">AfriCart</span>
-            </Link>
-            <p className="text-xs sm:text-sm text-gray-400 mb-4 sm:mb-6 leading-relaxed max-w-sm">
-              Your trusted multi-vendor marketplace for quality products from
-              verified sellers across Africa.
-            </p>
-
-            {/* Contact Info */}
-            <div className="space-y-2 mb-4 sm:mb-6">
-              <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-400">
-                <MapPin className="h-3.5 w-3.5 text-green-400 flex-shrink-0" />
-                <span>123 Market Street, Lagos, Nigeria</span>
-              </div>
-              <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-400">
-                <Phone className="h-3.5 w-3.5 text-green-400 flex-shrink-0" />
-                <span>+234 800 123 4567</span>
-              </div>
-              <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-400">
-                <Mail className="h-3.5 w-3.5 text-green-400 flex-shrink-0" />
-                <a href="mailto:support@africart.com" className="hover:text-green-400 transition-colors">
-                  support@africart.com
-                </a>
-              </div>
-            </div>
-
-            {/* Social Links */}
-            <div className="flex gap-2 sm:gap-3">
-              {socialLinks.map((social) => {
-                const Icon = social.icon;
-                return (
-                  <a
-                    key={social.label}
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={social.label}
-                    className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-800 hover:bg-gradient-to-br hover:from-green-600 hover:to-emerald-600 rounded-lg sm:rounded-xl flex items-center justify-center transition-all duration-300 group"
-                  >
-                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400 group-hover:text-white transition-colors" />
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Link Columns */}
-          {linkGroups.map((group) => (
-            <div key={group.title}>
-              <h3 className="text-white font-bold mb-3 sm:mb-5 text-xs sm:text-sm uppercase tracking-wider">
-                {group.title}
-              </h3>
-              <ul className="space-y-2 text-xs sm:text-sm text-gray-400">
-                {group.links.map((item) => (
-                  <li key={item.label}>
-                    <Link href={item.href} className="hover:text-green-400 transition-colors">
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        {/* Bottom Bar */}
-        <div className="pt-6 border-t border-gray-800">
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-3">
-            <p className="text-xs text-gray-400 text-center sm:text-left">
-              © {new Date().getFullYear()} AfriCart. All rights reserved.
-            </p>
-            <div className="flex gap-4 text-xs text-gray-400">
-              <Link href="/about#accessibility" className="hover:text-green-400 transition-colors">
-                Accessibility
-              </Link>
-              <Link href="/help#security" className="hover:text-green-400 transition-colors">
-                Security
-              </Link>
-              <Link href="/help" className="hover:text-green-400 transition-colors">
-                Sitemap
-              </Link>
-            </div>
-          </div>
-        </div>
+      <div className="ac-container min-h-[48px] flex items-center justify-between border-t border-white/15 text-white/50 text-[8px] max-[760px]:min-h-[53px] max-[760px]:flex-col max-[760px]:items-start max-[760px]:justify-center max-[760px]:gap-[4px]">
+        <span>© 2026 AfriCart. All rights reserved.</span>
+        <span>Made for discovery. Built for commerce.</span>
       </div>
     </footer>
   );

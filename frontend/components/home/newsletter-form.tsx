@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Mail, Send } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { CheckCircle2 } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 
 type Status = "idle" | "loading" | "success" | "error";
@@ -54,54 +52,39 @@ export function NewsletterForm({ variant = "light", source = "storefront" }: New
     }
   };
 
-  const inputClass = isDark
-    ? "h-9 sm:h-12 px-3 sm:px-4 bg-gray-800 border-gray-700 text-white placeholder:text-gray-500 focus:border-green-500 text-xs sm:text-sm rounded-xl"
-    : "pl-8 sm:pl-9 pr-3 h-9 sm:h-12 bg-white border-0 shadow-md rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-white/50 transition-all";
-
   return (
     <div>
-      <form onSubmit={handleSubmit} className="flex flex-row gap-2 w-full max-w-lg mx-auto">
-        <div className="relative flex-1">
-          {!isDark && (
-            <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-3.5 w-3.5" />
-          )}
-          <Input
-            type="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setStatus("idle");
-              setMessage("");
-            }}
-            placeholder="Enter your email address"
-            className={inputClass}
-            aria-label="Email address"
-          />
-        </div>
-        <Button
-          type="submit"
-          size="sm"
-          disabled={status === "loading"}
-          className={
+      <form onSubmit={handleSubmit} className="flex gap-[7px] w-full">
+        <input
+          type="email"
+          required
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setStatus("idle");
+            setMessage("");
+          }}
+          placeholder="Enter your email address"
+          aria-label="Email address"
+          className={`h-[43px] min-w-0 flex-1 px-3 rounded-[5px] border text-[10px] outline-none transition-colors max-[760px]:h-[41px] ${
             isDark
-              ? "gradient-primary h-9 sm:h-12 px-4 sm:px-6 text-xs sm:text-sm font-bold rounded-xl shadow-md flex-shrink-0"
-              : "bg-white text-green-700 hover:bg-gray-100 h-9 sm:h-12 px-4 sm:px-6 rounded-xl shadow-md font-bold text-xs sm:text-sm transition-all"
-          }
+              ? "bg-white/10 border-white/25 text-white placeholder:text-white/50 focus:border-white/60"
+              : "bg-white border-africart-line text-africart-ink placeholder:text-africart-muted focus:border-africart-green"
+          }`}
+        />
+        <button
+          type="submit"
+          disabled={status === "loading"}
+          className="px-[17px] rounded-[5px] bg-africart-green text-white text-[10px] font-bold hover:bg-africart-green-dark transition-colors disabled:opacity-60 shrink-0 max-[760px]:px-3 max-[760px]:text-[9px]"
         >
-          <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1" />
           {status === "loading" ? "Subscribing..." : "Subscribe"}
-        </Button>
+        </button>
       </form>
-
       {message && (
         <p
           role={status === "error" ? "alert" : "status"}
-          className={`mt-3 text-xs font-medium flex items-center justify-center gap-1.5 ${
-            status === "error"
-              ? "text-red-300"
-              : isDark
-                ? "text-green-400"
-                : "text-white"
+          className={`mt-2 text-[10px] flex items-center gap-1.5 ${
+            status === "error" ? "text-africart-terra" : isDark ? "text-[#e4c69d]" : "text-africart-green"
           }`}
         >
           {status === "success" && <CheckCircle2 className="h-3.5 w-3.5" />}

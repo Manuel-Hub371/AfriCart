@@ -1,25 +1,131 @@
 "use client";
 
 import { useState, useEffect, Suspense, useMemo } from "react";
+import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Search, Filter, SlidersHorizontal, ArrowUpDown, X, Store } from "lucide-react";
+import { Mail, ArrowRight } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/footer/footer";
-import { Breadcrumb } from "@/components/products/breadcrumb";
-import { ProductCard } from "@/components/products/product-card";
-import { FilterSidebar } from "@/components/products/filter-sidebar";
 import { MobileFilterSheet } from "@/components/products/mobile-filter-sheet";
-import { ActiveFilters } from "@/components/products/active-filters";
-import { Pagination } from "@/components/products/pagination";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
 import { apiFetch } from "@/lib/api/client";
+import "./products.css";
+
+function ProductTile({ product }: { product: any }) {
+  const name = product.name || "Product";
+  const brand = product.brand;
+  const primaryImage = extractCoverImage(product.images, name, brand) || getCategoryFallbackImage(name, brand);
+
+  const [imgSrc, setImgSrc] = useState<string>(primaryImage);
+  const [wishlisted, setWishlisted] = useState(false);
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    setImgSrc(extractCoverImage(product.images, name, brand) || getCategoryFallbackImage(name, brand));
+  }, [product.images, name, brand]);
+
+  const inStock = (product.stock ?? 1) > 0;
+  const rating = Number(product.rating) || 0;
+  const filledStars = Math.max(0, Math.min(5, Math.round(rating)));
+
+  let tag: { text: string; gold?: boolean } | null = null;
+  if (product.campaignBadge) {
+    tag = { text: product.campaignBadge, gold: true };
+  } else if (product.isBestSeller) {
+    tag = { text: "Bestseller", gold: true };
+  } else if (product.isFeatured) {
+    tag = { text: "Featured" };
+  } else if (product.isDiscounted && product.discountPercent > 0) {
+    tag = { text: `-${product.discountPercent}%`, gold: true };
+  }
+
+  const handleWishlist = async () => {
+    try {
+      const res = await apiFetch("/api/wishlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: product.id }),
+      });
+      if (res.ok) setWishlisted(true);
+    } catch (err) {
+      console.error("Failed to add to wishlist:", err);
+    }
+  };
+
+  const handleAddToCart = async () => {
+    if (!inStock || added) return;
+    try {
+      const res = await apiFetch("/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: product.id, quantity: 1 }),
+      });
+      if (res.ok) {
+        setAdded(true);
+        window.dispatchEvent(new Event("cart:updated"));
+        setTimeout(() => setAdded(false), 1100);
+      }
+    } catch (err) {
+      console.error("Failed to add to cart:", err);
+    }
+  };
+
+  return (
+    <article className="product">
+      <Link href={`/product/${product.id}`} className="photo">
+        {imgSrc ? (
+          <img
+            src={imgSrc}
+            alt={name}
+            loading="lazy"
+            onError={() => setImgSrc(getCategoryFallbackImage(name, brand))}
+          />
+        ) : null}
+        {tag && <span className={tag.gold ? "tag gold" : "tag"}>{tag.text}</span>}
+      </Link>
+      <button
+        type="button"
+        onClick={handleWishlist}
+        aria-label={wishlisted ? `${name} saved to wishlist` : `Add ${name} to wishlist`}
+        className={wishlisted ? "heart selected" : "heart"}
+      >
+        {wishlisted ? "♥" : "♡"}
+      </button>
+      <div className="product-info">
+        <span className="store-name">{product.store?.name || "Verified Store"}</span>
+        <h3>
+          <Link href={`/product/${product.id}`}>{name}</Link>
+        </h3>
+        <div className="rating">
+          {"★".repeat(filledStars)}
+          {"☆".repeat(5 - filledStars)} <span>({product.numReviews || 0})</span>
+        </div>
+        <div className="price-row">
+          <span className="price">GH₵ {Number(product.price).toFixed(2)}</span>
+          {product.originalPrice && product.originalPrice > product.price && (
+            <span className="old-price">GH₵ {Number(product.originalPrice).toFixed(2)}</span>
+          )}
+        </div>
+        <div className="meta">
+          {[product.category, !inStock ? "Currently unavailable" : null].filter(Boolean).join(" · ")}
+        </div>
+        <button
+          type="button"
+          className="quick-add"
+          disabled={!inStock}
+          onClick={handleAddToCart}
+        >
+          {!inStock ? "Out of stock" : added ? "Added ✓" : "＋ Add to cart"}
+        </button>
+      </div>
+    </article>
+  );
+}
 
 function ProductsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  // URL state extraction
   const query = searchParams.get("query") || searchParams.get("q") || "";
   const rawCategoryParam = searchParams.get("category") || "";
   const selectedCategories = useMemo(() => {
@@ -38,18 +144,25 @@ function ProductsContent() {
   const sortBy = searchParams.get("sortBy") || "newest";
   const page = parseInt(searchParams.get("page") || "1", 10);
 
-  // Local states
-  const [searchInput, setSearchInput] = useState(query);
+  const [minInput, setMinInput] = useState(minPrice !== undefined ? String(minPrice) : "");
+  const [maxInput, setMaxInput] = useState(maxPrice !== undefined ? String(maxPrice) : "");
+  const [inStockOnly, setInStockOnly] = useState(false);
   const [productsData, setProductsData] = useState<any>(null);
   const [categories, setCategories] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [subscribeStatus, setSubscribeStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [subscribeMessage, setSubscribeMessage] = useState("");
 
   useEffect(() => {
-    setSearchInput(query);
-  }, [query]);
+    setMinInput(minPrice !== undefined ? String(minPrice) : "");
+  }, [minPrice]);
 
-  // Fetch products & categories when parameters change
+  useEffect(() => {
+    setMaxInput(maxPrice !== undefined ? String(maxPrice) : "");
+  }, [maxPrice]);
+
   useEffect(() => {
     async function loadData() {
       try {
@@ -70,12 +183,10 @@ function ProductsContent() {
         ]);
 
         if (prodRes.ok) {
-          const pData = await prodRes.json();
-          setProductsData(pData);
+          setProductsData(await prodRes.json());
         }
         if (catRes.ok) {
-          const cData = await catRes.json();
-          setCategories(cData);
+          setCategories(await catRes.json());
         }
       } catch (err) {
         console.error("Failed to load products marketplace data:", err);
@@ -86,7 +197,6 @@ function ProductsContent() {
     loadData();
   }, [query, rawCategoryParam, selectedRating, minPrice, maxPrice, sortBy, page]);
 
-  // Map category slug to human-readable name
   const categoryNamesMap = useMemo(() => {
     const map: Record<string, string> = {
       "electronics-gadget": "Electronics & Gadgets",
@@ -106,7 +216,6 @@ function ProductsContent() {
     return map;
   }, [categories]);
 
-  // Helper to push URL param changes
   const updateQueryParams = (updates: Record<string, string | null>) => {
     const params = new URLSearchParams(searchParams.toString());
     Object.entries(updates).forEach(([key, val]) => {
@@ -116,26 +225,16 @@ function ProductsContent() {
         params.set(key, val);
       }
     });
-    // Reset to page 1 whenever filters change (unless page itself is updated)
     if (!("page" in updates)) {
       params.set("page", "1");
     }
     router.push(`/products?${params.toString()}`);
   };
 
-  // Filter Action Handlers
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateQueryParams({ query: searchInput.trim() || null });
-  };
-
   const handleCategoryToggle = (catSlug: string) => {
-    let nextCategories: string[];
-    if (selectedCategories.includes(catSlug)) {
-      nextCategories = selectedCategories.filter((c) => c !== catSlug);
-    } else {
-      nextCategories = [...selectedCategories, catSlug];
-    }
+    const nextCategories = selectedCategories.includes(catSlug)
+      ? selectedCategories.filter((c) => c !== catSlug)
+      : [...selectedCategories, catSlug];
     updateQueryParams({ category: nextCategories.length > 0 ? nextCategories.join(",") : null });
   };
 
@@ -154,6 +253,12 @@ function ProductsContent() {
     });
   };
 
+  const handleApplyPrice = () => {
+    const min = minInput.trim() !== "" ? parseFloat(minInput) : undefined;
+    const max = maxInput.trim() !== "" ? parseFloat(maxInput) : undefined;
+    handlePriceChange(Number.isNaN(min) ? undefined : min, Number.isNaN(max) ? undefined : max);
+  };
+
   const handleSortChange = (newSort: string) => {
     updateQueryParams({ sortBy: newSort });
   };
@@ -163,285 +268,325 @@ function ProductsContent() {
   };
 
   const handleClearAll = () => {
-    setSearchInput("");
+    setMinInput("");
+    setMaxInput("");
+    setInStockOnly(false);
     router.push("/products");
   };
 
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      setSubscribeStatus("error");
+      setSubscribeMessage("Please enter a valid email address");
+      return;
+    }
+
+    setSubscribeStatus("loading");
+    setSubscribeMessage("");
+    try {
+      const res = await apiFetch("/api/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: clean, source: "products-newsletter" }),
+      });
+      if (res.ok) {
+        setSubscribeStatus("success");
+        setSubscribeMessage("You're subscribed! Watch your inbox for updates.");
+        setEmail("");
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setSubscribeStatus("error");
+        setSubscribeMessage(data?.message || "Could not subscribe right now. Please try again.");
+      }
+    } catch {
+      setSubscribeStatus("error");
+      setSubscribeMessage("Could not subscribe right now. Please try again.");
+    }
+  };
+
+  const allProducts: any[] = productsData?.products || [];
+  const visibleProducts = inStockOnly
+    ? allProducts.filter((p: any) => (p.stock ?? 1) > 0)
+    : allProducts;
+  const resultCount = inStockOnly ? visibleProducts.length : productsData?.total ?? 0;
+  const totalPages = productsData?.totalPages || 1;
+  const currentPage = productsData?.page || page;
+
+  const quickCategories = categories.slice(0, 6);
   const activeFiltersCount =
     (query ? 1 : 0) +
     selectedCategories.length +
     (selectedRating ? 1 : 0) +
     (minPrice !== undefined || maxPrice !== undefined ? 1 : 0) +
-    (sortBy !== "newest" ? 1 : 0);
+    (inStockOnly ? 1 : 0);
 
-  const breadcrumbItems = [
-    { label: "Products Marketplace", href: "/products" },
-    ...(selectedCategories.length === 1
-      ? [{ label: categoryNamesMap[selectedCategories[0]] || selectedCategories[0], href: `/products?category=${selectedCategories[0]}` }]
-      : selectedCategories.length > 1
-      ? [{ label: `${selectedCategories.length} Categories Selected`, href: `/products?category=${rawCategoryParam}` }]
-      : []),
-  ];
+  const lastCategory = selectedCategories.length === 1
+    ? categoryNamesMap[selectedCategories[0]] || selectedCategories[0]
+    : "Products";
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
+    <div className="ac-products-page min-h-screen flex flex-col">
       <Navbar />
 
-      {/* Breadcrumb Header */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <Breadcrumb items={breadcrumbItems} />
+      <main className="container flex-1">
+        <div className="breadcrumb">
+          <Link href="/">Home</Link>
+          {"  ›  "}
+          <Link href="/products">Marketplace</Link>
+          {"  ›  "}
+          <strong>{lastCategory}</strong>
         </div>
-      </div>
 
-      {/* Marketplace Hero & Search Banner */}
-      <div className="bg-gradient-to-b from-white via-emerald-50/20 to-gray-50 border-b border-gray-200 py-4 sm:py-8">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-6">
-            <div>
-              <h1 className="text-xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
-                {selectedCategories.length === 1
-                  ? categoryNamesMap[selectedCategories[0]] || "Products"
-                  : query
-                  ? `Search Results for "${query}"`
-                  : "Explore Products"}
-              </h1>
-              <p className="text-xs sm:text-base text-gray-600 mt-0.5 max-w-2xl">
-                Discover quality products directly from verified African vendors and local creators.
-              </p>
+        <section className="page-intro">
+          <div>
+            <span className="eyebrow">The AfriCart marketplace</span>
+            <h1>Find your next favourite.</h1>
+            <p>
+              Explore products from independent sellers, discover new brands and shop everything you need in one place.
+            </p>
+          </div>
+          <div className="result-note">
+            <span>{resultCount}</span> products to explore
+          </div>
+        </section>
+
+        <section className="catalog" id="products">
+          <aside className="sidebar" aria-label="Product filters">
+            <div className="filter-head">
+              <b>Filter products</b>
+              <button type="button" className="text-btn" onClick={handleClearAll}>
+                Clear all
+              </button>
             </div>
 
-            {/* In-Page Product Search Bar */}
-            <form onSubmit={handleSearchSubmit} className="relative max-w-md w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400 z-10 pointer-events-none" />
-              <Input
-                type="text"
-                placeholder="Search products by name, brand, or tag..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="pl-8 sm:pl-10 pr-20 sm:pr-24 h-9 sm:h-12 text-xs sm:text-sm rounded-xl sm:rounded-2xl bg-white border-gray-200 shadow-2xs focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-              />
-              {searchInput && (
+            <div className="filter-group">
+              <div className="filter-title">Categories <span>−</span></div>
+              <div className="filter-options">
+                {categories.map((cat) => {
+                  const catSlug = cat.slug || cat.id || cat.name.toLowerCase();
+                  return (
+                    <label className="check" key={cat.id || catSlug}>
+                      <input
+                        type="checkbox"
+                        checked={selectedCategories.includes(catSlug)}
+                        onChange={() => handleCategoryToggle(catSlug)}
+                      />
+                      {cat.name}
+                      <span className="count">{cat.productCount || 0}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="filter-group">
+              <div className="filter-title">Price range <span>−</span></div>
+              <div className="price-inputs">
+                <input
+                  id="minPrice"
+                  type="number"
+                  min="0"
+                  placeholder="Min GH₵"
+                  value={minInput}
+                  onChange={(e) => setMinInput(e.target.value)}
+                />
+                <span>—</span>
+                <input
+                  id="maxPrice"
+                  type="number"
+                  min="0"
+                  placeholder="Max GH₵"
+                  value={maxInput}
+                  onChange={(e) => setMaxInput(e.target.value)}
+                />
+              </div>
+              <button type="button" className="apply" onClick={handleApplyPrice}>
+                Apply price
+              </button>
+            </div>
+
+            <div className="filter-group">
+              <div className="filter-title">Customer rating <span>−</span></div>
+              <div className="filter-options">
+                {[4, 3].map((r) => (
+                  <label className="check" key={r}>
+                    <input
+                      type="checkbox"
+                      checked={selectedRating === r}
+                      onChange={() => handleRatingSelect(selectedRating === r ? undefined : r)}
+                    />
+                    {"★".repeat(r)}{"☆".repeat(5 - r)} &amp; up
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="filter-group">
+              <div className="filter-title">Availability <span>−</span></div>
+              <div className="filter-options">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={inStockOnly}
+                    onChange={(e) => setInStockOnly(e.target.checked)}
+                  />
+                  In stock only
+                </label>
+              </div>
+            </div>
+          </aside>
+
+          <div className="listing">
+            <div className="toolbar">
+              <div className="chips">
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearchInput("");
-                    updateQueryParams({ query: null });
-                  }}
-                  className="absolute right-16 sm:right-20 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1 z-10"
+                  className={selectedCategories.length === 0 ? "chip active" : "chip"}
+                  onClick={() => handlePillCategorySelect("")}
                 >
-                  <X className="h-3.5 w-3.5" />
+                  All products
                 </button>
-              )}
-              <Button
-                type="submit"
-                size="sm"
-                className="absolute right-1 top-1/2 -translate-y-1/2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] sm:text-xs rounded-lg sm:rounded-xl px-2.5 sm:px-3.5 h-7 sm:h-10 z-10"
-              >
-                Search
-              </Button>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      {/* Category Pills Navigation (Mobile/Tablet Only) */}
-      {categories.length > 0 && (
-        <div className="lg:hidden bg-white border-b border-gray-200 sticky top-14 z-30 shadow-2xs">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 overflow-x-auto no-scrollbar flex items-center gap-1.5">
-            <button
-              onClick={() => handlePillCategorySelect("")}
-              className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all ${
-                selectedCategories.length === 0
-                  ? "bg-emerald-600 text-white shadow-xs"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-              }`}
-            >
-              All Categories
-            </button>
-
-            {categories.map((cat) => {
-              const catSlug = cat.slug || cat.id || cat.name.toLowerCase();
-              const isSelected = selectedCategories.includes(catSlug);
-              return (
+                {quickCategories.map((cat) => {
+                  const catSlug = cat.slug || cat.id || cat.name.toLowerCase();
+                  const isActive = selectedCategories.length === 1 && selectedCategories[0] === catSlug;
+                  return (
+                    <button
+                      type="button"
+                      key={cat.id || catSlug}
+                      className={isActive ? "chip active" : "chip"}
+                      onClick={() => handlePillCategorySelect(catSlug)}
+                    >
+                      {cat.name}
+                    </button>
+                  );
+                })}
                 <button
-                  key={cat.id || catSlug}
-                  onClick={() => handlePillCategorySelect(catSlug)}
-                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
-                    isSelected
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                  }`}
+                  type="button"
+                  className="chip mobile-filter-btn"
+                  onClick={() => setMobileFilterOpen(true)}
                 >
-                  <span>{cat.name}</span>
-                  <span className={`text-[9px] font-mono px-1 py-0.2 rounded-full ${isSelected ? "bg-emerald-700/50 text-white" : "bg-gray-200 text-gray-600"}`}>
-                    {cat.productCount || 0}
-                  </span>
+                  Filters{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ""}
                 </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Main Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-8">
-        {/* Active Filters Summary Bar */}
-        <ActiveFilters
-          query={query}
-          selectedCategories={selectedCategories}
-          categoryNamesMap={categoryNamesMap}
-          rating={selectedRating}
-          minPrice={minPrice}
-          maxPrice={maxPrice}
-          sortBy={sortBy}
-          onRemoveCategory={handleCategoryToggle}
-          onRemoveRating={() => handleRatingSelect(undefined)}
-          onRemovePrice={() => handlePriceChange(undefined, undefined)}
-          onRemoveQuery={() => {
-            setSearchInput("");
-            updateQueryParams({ query: null });
-          }}
-          onRemoveSort={() => handleSortChange("newest")}
-          onClearAll={handleClearAll}
-        />
-
-        {/* Toolbar & Sort Controls (Sticky Header Bar) */}
-        <div className="sticky top-14 md:top-16 z-30 flex items-center justify-between gap-2 mb-4 bg-white/95 backdrop-blur-md px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl border border-gray-200 shadow-2xs transition-all">
-          <div className="flex items-center gap-2">
-            {/* Mobile Filter Toggle Button */}
-            <Button
-              variant="outline"
-              onClick={() => setMobileFilterOpen(true)}
-              className="lg:hidden gap-1 rounded-lg text-xs font-bold border-gray-200 h-8 px-2.5"
-            >
-              <Filter className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Filter</span>
-              {activeFiltersCount > 0 && (
-                <span className="ml-0.5 bg-emerald-600 text-white rounded-full text-[9px] w-4 h-4 flex items-center justify-center font-bold">
-                  {activeFiltersCount}
-                </span>
-              )}
-            </Button>
-
-            <div className="text-xs text-gray-600 font-medium">
-              <span className="font-bold text-gray-900">{productsData?.products?.length || 0}</span> /{" "}
-              <span className="font-bold text-gray-900">{productsData?.total || 0}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <div className="hidden sm:flex items-center gap-1">
-              <ArrowUpDown className="h-3.5 w-3.5 text-gray-400" />
-              <label htmlFor="sortBySelect" className="text-xs text-gray-600 font-bold whitespace-nowrap">
-                Sort:
+              </div>
+              <label className="sort">
+                Sort by{" "}
+                <select value={sortBy} onChange={(e) => handleSortChange(e.target.value)}>
+                  <option value="newest">Recommended</option>
+                  <option value="best_sellers">Best sellers</option>
+                  <option value="price_asc">Price: low to high</option>
+                  <option value="price_desc">Price: high to low</option>
+                  <option value="rating">Top rated</option>
+                </select>
               </label>
             </div>
-            <select
-              id="sortBySelect"
-              value={sortBy}
-              onChange={(e) => handleSortChange(e.target.value)}
-              className="h-8 px-2.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-800 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer shadow-2xs"
-            >
-              <option value="newest">Newest</option>
-              <option value="best_sellers">Best Sellers</option>
-              <option value="rating">Top Rated</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
-              {query && <option value="relevance">Relevance</option>}
-            </select>
-          </div>
-        </div>
 
-        {/* Desktop & Mobile Grid Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          {/* Desktop Sticky Filter Sidebar (1/4 column) */}
-          <div className="hidden lg:block lg:col-span-1 sticky top-32 self-start max-h-[calc(100vh-9rem)] overflow-y-auto pr-1">
-            <FilterSidebar
-              categories={categories}
-              selectedCategories={selectedCategories}
-              onCategoryToggle={handleCategoryToggle}
-              selectedRating={selectedRating}
-              onRatingSelect={handleRatingSelect}
-              minPrice={minPrice}
-              maxPrice={maxPrice}
-              onPriceChange={handlePriceChange}
-              onClearAll={handleClearAll}
-            />
-          </div>
-
-          {/* Product Results Grid (3/4 column) */}
-          <div className="lg:col-span-3">
             {isLoading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-3 gap-2.5 sm:gap-4 md:gap-6">
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <div key={i} className="bg-white rounded-xl sm:rounded-2xl border border-gray-200 p-2.5 sm:p-4 space-y-2 sm:space-y-4 animate-pulse">
-                    <div className="h-36 sm:h-52 bg-gray-200 rounded-lg sm:rounded-xl"></div>
-                    <div className="h-3 bg-gray-200 rounded w-3/4"></div>
-                    <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-                    <div className="h-8 sm:h-10 bg-gray-200 rounded-lg sm:rounded-xl mt-2"></div>
+              <div className="product-grid">
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                  <div className="product" key={i}>
+                    <div className="photo" />
+                    <div className="product-info">
+                      <span className="store-name">&nbsp;</span>
+                      <h3>&nbsp;</h3>
+                      <div className="rating">&nbsp;</div>
+                      <div className="price-row"><span className="price">&nbsp;</span></div>
+                    </div>
                   </div>
                 ))}
               </div>
-            ) : productsData?.products?.length > 0 ? (
-              <>
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-3 gap-2.5 sm:gap-4 md:gap-6">
-                  {productsData.products.map((product: any) => (
-                    <ProductCard
-                      key={product.id}
-                      id={product.id}
-                      name={product.name}
-                      brand={product.brand}
-                      storeName={product.store?.name || "Verified Store"}
-                      verified={true}
-                      rating={product.rating || 0}
-                      reviews={product.numReviews || 0}
-                      price={product.price}
-                      originalPrice={product.originalPrice ?? undefined}
-                      isDiscounted={product.isDiscounted ?? false}
-                      discountPercent={product.discountPercent ?? 0}
-                      amountSaved={product.amountSaved ?? 0}
-                      campaignBadge={product.campaignBadge}
-                      campaignColor={product.campaignColor}
-                      campaignName={product.campaignName}
-                      image={product.images}
-                      inStock={product.stock > 0}
-                      imagesCount={Array.isArray(product.images) ? product.images.length : 1}
-                      isBestSeller={product.isBestSeller ?? false}
-                    />
-                  ))}
-                </div>
-
-                {/* Server-Side Pagination Controls */}
-                <Pagination
-                  currentPage={productsData.page || page}
-                  totalPages={productsData.totalPages || 1}
-                  onPageChange={handlePageChange}
-                />
-              </>
+            ) : visibleProducts.length > 0 ? (
+              <div className="product-grid" id="productGrid">
+                {visibleProducts.map((product: any) => (
+                  <ProductTile key={product.id} product={product} />
+                ))}
+              </div>
             ) : (
-              /* Clean Empty State */
-              <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center max-w-xl mx-auto my-8 shadow-sm">
-                <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 font-bold">
-                  <Search className="h-8 w-8" />
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">No matching products found</h3>
-                <p className="text-sm text-gray-600 mb-6">
-                  We couldn&apos;t find any items matching your selected filters or search parameters.
-                </p>
-                <Button
-                  onClick={handleClearAll}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl px-6 h-11 shadow-xs"
+              <div className="empty">
+                <strong>No products found</strong>
+                Try changing your search or filters.
+              </div>
+            )}
+
+            {!isLoading && visibleProducts.length > 0 && totalPages > 1 && (
+              <div className="pagination">
+                <button type="button" disabled={currentPage <= 1} onClick={() => handlePageChange(currentPage - 1)}>
+                  ←
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+                  .reduce<(number | string)[]>((acc, p, idx, arr) => {
+                    if (idx > 0 && p - arr[idx - 1] > 1) acc.push("…");
+                    acc.push(p);
+                    return acc;
+                  }, [])
+                  .map((item, idx) =>
+                    typeof item === "string" ? (
+                      <button type="button" key={`ellipsis-${idx}`} disabled>
+                        {item}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        key={item}
+                        className={item === currentPage ? "current" : ""}
+                        onClick={() => handlePageChange(item)}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => handlePageChange(currentPage + 1)}
                 >
-                  Reset All Filters
-                </Button>
+                  Next →
+                </button>
               </div>
             )}
           </div>
-        </div>
+        </section>
+
+        <section className="newsletter">
+          <div>
+            <span className="eyebrow">Stay in the loop</span>
+            <h2>Good finds, straight to your inbox.</h2>
+            <p>Get updates on new arrivals, featured shops and marketplace highlights.</p>
+          </div>
+          <div className="subscribe">
+            <form onSubmit={handleSubscribe} noValidate>
+              <Mail className="mail-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setSubscribeStatus("idle");
+                  setSubscribeMessage("");
+                }}
+                placeholder="Enter your email address"
+                aria-label="Email address"
+              />
+              <button type="submit" disabled={subscribeStatus === "loading"}>
+                {subscribeStatus === "loading" ? "Subscribing..." : "Subscribe"}
+                {subscribeStatus !== "loading" && <ArrowRight size={14} strokeWidth={2.2} aria-hidden="true" />}
+              </button>
+            </form>
+            {subscribeMessage && (
+              <p
+                role={subscribeStatus === "error" ? "alert" : "status"}
+                className={subscribeStatus === "error" ? "form-status error" : "form-status"}
+              >
+                {subscribeMessage}
+              </p>
+            )}
+          </div>
+        </section>
       </main>
 
-      {/* Mobile Filter Drawer */}
       <MobileFilterSheet
         open={mobileFilterOpen}
         onOpenChange={setMobileFilterOpen}
@@ -454,7 +599,7 @@ function ProductsContent() {
         maxPrice={maxPrice}
         onPriceChange={handlePriceChange}
         onClearAll={handleClearAll}
-        resultsCount={productsData?.total || 0}
+        resultsCount={resultCount}
       />
 
       <Footer />
@@ -466,7 +611,7 @@ export default function ProductsPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 text-gray-500 font-medium">
+        <div className="min-h-screen flex items-center justify-center bg-[#fffefa] text-[#788078] font-medium">
           Loading AfriCart Products Marketplace...
         </div>
       }

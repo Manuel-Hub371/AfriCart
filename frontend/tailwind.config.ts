@@ -1,5 +1,19 @@
 import type { Config } from "tailwindcss";
 
+const greenScale = {
+  50: "#EEF3EF",
+  100: "#DCE8E0",
+  200: "#BDD4C5",
+  300: "#95B8A2",
+  400: "#6B977D",
+  500: "#4B7B60",
+  600: "#315C45",
+  700: "#244633",
+  800: "#1D3829",
+  900: "#162B20",
+  950: "#0E1B14",
+};
+
 const config: Config = {
   darkMode: ["class"],
   content: [
@@ -11,18 +25,21 @@ const config: Config = {
     extend: {
       colors: {
         primary: {
-          DEFAULT: '#16A34A',
-          50: '#F0FDF4',
-          100: '#DCFCE7',
-          200: '#BBF7D0',
-          300: '#86EFAC',
-          400: '#4ADE80',
-          500: '#22C55E',
-          600: '#16A34A',
-          700: '#15803D',
-          800: '#166534',
-          900: '#14532D',
-          950: '#052E16',
+          DEFAULT: "#315C45",
+          ...greenScale,
+        },
+        green: greenScale,
+        emerald: greenScale,
+        africart: {
+          green: "#315C45",
+          "green-dark": "#244633",
+          ivory: "#F8F7F2",
+          ink: "#202923",
+          muted: "#6E7971",
+          gold: "#C49A61",
+          terra: "#A65D42",
+          line: "#E6E8E1",
+          soft: "#F0F1EA",
         },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -54,10 +71,21 @@ const config: Config = {
           foreground: "hsl(var(--card-foreground))",
         },
       },
+      fontFamily: {
+        sans: ['"DM Sans"', "Inter", "system-ui", "sans-serif"],
+        heading: ['"Manrope"', '"DM Sans"', "system-ui", "sans-serif"],
+      },
+      maxWidth: {
+        afri: "1320px",
+      },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      boxShadow: {
+        afri: "0 14px 38px rgba(32, 41, 35, 0.08)",
+        "afri-sm": "0 8px 24px rgba(32, 41, 35, 0.06)",
       },
     },
   },

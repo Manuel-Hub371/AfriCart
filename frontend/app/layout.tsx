@@ -4,8 +4,9 @@ import { AuthProvider } from "@/lib/auth/context";
 import { BottomNav } from "@/components/navigation/bottom-nav";
 
 export const metadata: Metadata = {
-  title: "AfriCart - Discover Everything You Need",
-  description: "Shop from trusted sellers, explore thousands of products, and enjoy a seamless shopping experience.",
+  title: "AfriCart | Discover. Shop. Connect.",
+  description: "Discover products from trusted independent sellers on AfriCart.",
+  themeColor: "#315C45",
   icons: {
     icon: "/icon.svg",
     apple: "/icon.svg",
@@ -19,6 +20,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="font-sans antialiased">
         <AuthProvider>
           <div className="pb-16 md:pb-0">

@@ -1,154 +1,65 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { ShoppingBag, Store, Sparkles, TrendingUp, Zap } from "lucide-react";
 import Link from "next/link";
-import { apiFetch } from "@/lib/api/client";
 
-type HeroStats = { totalProducts: number; totalStores: number; totalCustomers: number };
-
-export function HeroSection({ initialStats }: { initialStats?: Record<string, number> | null }) {
-  const [stats, setStats] = useState<HeroStats>({
-    totalProducts: initialStats?.totalProducts || 0,
-    totalStores: initialStats?.totalStores || 0,
-    totalCustomers: initialStats?.totalCustomers || 0,
-  });
-
-  useEffect(() => {
-    if (initialStats) return;
-    async function loadStats() {
-      try {
-        const res = await apiFetch("/api/marketplace/stats");
-        if (res.ok) {
-          const data = await res.json();
-          setStats(data);
-        }
-      } catch {
-        // ignore
-      }
-    }
-    loadStats();
-  }, [initialStats]);
-
+export function HeroSection() {
   return (
-    <section className="relative bg-gradient-to-br from-green-50 via-white to-emerald-50 overflow-hidden">
-      {/* Animated Background Elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-green-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-float"></div>
-        <div className="absolute top-40 right-10 w-72 h-72 bg-indigo-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-float" style={{animationDelay: '2s'}}></div>
-        <div className="absolute -bottom-8 left-1/2 w-72 h-72 bg-pink-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-float" style={{animationDelay: '4s'}}></div>
+    <section className="ac-container min-h-[525px] grid grid-cols-[.95fr_1.05fr] items-center gap-[42px] pt-12 pb-[55px] max-[1100px]:gap-[22px] max-[760px]:flex max-[760px]:flex-col max-[760px]:items-stretch max-[760px]:gap-[18px] max-[760px]:py-[34px]">
+      <div className="pl-[15px] max-w-[600px] max-[760px]:p-0">
+        <span className="ac-eyebrow">A marketplace made for discovery</span>
+        <h1 className="font-heading font-extrabold text-[clamp(43px,4.6vw,64px)] leading-[1.08] tracking-[-2.6px] text-africart-ink mt-[18px] mb-[15px] max-[760px]:text-[clamp(36px,9.5vw,47px)] max-[760px]:tracking-[-1.8px] max-[760px]:my-[13px_10px] max-[380px]:text-[35px]">
+          Discover more.<br />
+          <em className="not-italic text-africart-green">Shop everything.</em>
+        </h1>
+        <p className="max-w-[430px] text-africart-muted text-[13px] leading-[1.85] max-[760px]:text-[11px]">
+          Explore products from independent sellers, discover stores worth knowing and find everything you need in one
+          marketplace.
+        </p>
+        <div className="flex items-center gap-[22px] mt-[25px] max-[760px]:gap-[14px] max-[760px]:mt-[18px]">
+          <Link
+            href="/products"
+            className="ac-btn ac-btn-primary min-[760px]:min-h-[45px] max-[760px]:min-h-[42px] max-[760px]:px-[13px] max-[760px]:text-[9px]"
+          >
+            Browse all products ↗
+          </Link>
+          <Link
+            href="/stores"
+            className="text-[10px] font-bold text-africart-ink hover:text-africart-green transition-colors max-[760px]:text-[9px]"
+          >
+            Explore shops →
+          </Link>
+        </div>
+        <div className="flex items-center gap-3 mt-[34px] text-[9px] max-[760px]:mt-[21px]">
+          <div className="flex">
+            <i className="w-7 h-7 -ml-1 first:ml-0 grid place-items-center border-2 border-africart-ivory rounded-full bg-[#d8c2a2] text-[8px] text-africart-green font-bold not-italic">A</i>
+            <i className="w-7 h-7 -ml-1 grid place-items-center border-2 border-africart-ivory rounded-full bg-[#a8b8a8] text-[8px] text-africart-green font-bold not-italic">G</i>
+            <i className="w-7 h-7 -ml-1 grid place-items-center border-2 border-africart-ivory rounded-full bg-[#d8a18b] text-[8px] text-africart-green font-bold not-italic">K</i>
+          </div>
+          <span>
+            <b className="block font-bold text-africart-ink">A marketplace built around discovery</b>
+            <small className="block text-africart-muted">Bringing shoppers and independent sellers together.</small>
+          </span>
+        </div>
       </div>
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 md:py-16">
-        <div className="grid lg:grid-cols-2 gap-6 md:gap-10 items-center">
-          {/* Left: Content */}
-          <div className="space-y-4 sm:space-y-6 animate-slide-up">
-            {/* Badge */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-100 border border-green-200 shadow-xs">
-              <Sparkles className="h-3 w-3 text-green-600" />
-              <span className="text-[11px] sm:text-xs font-semibold text-green-700">
-                {stats.totalCustomers > 0 ? `Trusted by ${stats.totalCustomers}+ registered shoppers` : "Multi-Vendor Marketplace"}
-              </span>
-            </div>
-
-            <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-tight">
-              Discover{" "}
-              <span className="text-gradient">Everything</span>
-              <br />You Need
-            </h1>
-            
-            <p className="text-xs sm:text-base md:text-lg text-gray-600 leading-normal sm:leading-relaxed max-w-lg">
-              Shop from verified regional sellers, explore thousands of products, and enjoy a seamless shopping experience with fast delivery.
-            </p>
-
-            {/* Stats */}
-            <div className="flex flex-wrap gap-4 sm:gap-6 pt-1 sm:pt-2">
-              <div>
-                <div className="flex items-center gap-1 mb-0.5">
-                  <TrendingUp className="h-3.5 sm:h-4 w-3.5 sm:w-4 text-green-600" />
-                  <span className="text-lg sm:text-2xl font-bold text-gray-900">{stats.totalProducts}</span>
-                </div>
-                <p className="text-[10px] sm:text-xs text-gray-500">Active Products</p>
-              </div>
-              <div>
-                <div className="flex items-center gap-1 mb-0.5">
-                  <Store className="h-3.5 sm:h-4 w-3.5 sm:w-4 text-green-600" />
-                  <span className="text-lg sm:text-2xl font-bold text-gray-900">{stats.totalStores}</span>
-                </div>
-                <p className="text-[10px] sm:text-xs text-gray-500">Verified Stores</p>
-              </div>
-              <div>
-                <div className="flex items-center gap-1 mb-0.5">
-                  <Zap className="h-3.5 sm:h-4 w-3.5 sm:w-4 text-green-600" />
-                  <span className="text-lg sm:text-2xl font-bold text-gray-900">24/7</span>
-                </div>
-                <p className="text-[10px] sm:text-xs text-gray-500">Fulfillment</p>
-              </div>
-            </div>
-
-            <div className="flex flex-row gap-3 pt-1">
-              <Link href="/products" className="flex-1 sm:flex-initial">
-                <Button size="sm" className="w-full sm:w-auto gradient-primary text-white shadow-md hover:shadow-lg transition-all duration-300 h-10 sm:h-11 px-5 text-xs sm:text-sm rounded-xl font-bold">
-                  <ShoppingBag className="h-4 w-4 mr-1.5" />
-                  Shop Now
-                </Button>
-              </Link>
-              <Link href="/stores" className="flex-1 sm:flex-initial">
-                <Button size="sm" variant="outline" className="w-full sm:w-auto border border-green-200 hover:border-green-300 hover:bg-green-50 h-10 sm:h-11 px-5 text-xs sm:text-sm rounded-xl transition-all duration-300 font-bold">
-                  <Store className="h-4 w-4 mr-1.5" />
-                  Explore Stores
-                </Button>
-              </Link>
-            </div>
-          </div>
-
-          {/* Right: Product Showcase Visual */}
-          <div className="relative lg:pl-8">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-4 animate-slide-up">
-                <div className="group bg-white p-5 rounded-3xl shadow-lg hover:shadow-2xl transition-all duration-300 card-hover cursor-pointer">
-                  <div className="w-full h-36 bg-gradient-to-br from-green-100 via-green-200 to-green-300 rounded-2xl mb-4 overflow-hidden relative">
-                    <div className="absolute inset-0 bg-gradient-to-br from-transparent to-green-500/20"></div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="h-2 bg-gray-200 rounded-full w-3/4"></div>
-                    <div className="h-2 bg-gray-200 rounded-full w-1/2"></div>
-                  </div>
-                </div>
-                <div className="group bg-white p-5 rounded-3xl shadow-lg hover:shadow-2xl transition-all duration-300 card-hover cursor-pointer">
-                  <div className="w-full h-36 bg-gradient-to-br from-indigo-100 via-indigo-200 to-indigo-300 rounded-2xl mb-4 overflow-hidden relative">
-                    <div className="absolute inset-0 bg-gradient-to-br from-transparent to-emerald-500/20"></div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="h-2 bg-gray-200 rounded-full w-3/4"></div>
-                    <div className="h-2 bg-gray-200 rounded-full w-1/2"></div>
-                  </div>
-                </div>
-              </div>
-              <div className="space-y-4 mt-8 animate-slide-up" style={{animationDelay: '0.2s'}}>
-                <div className="group bg-white p-5 rounded-3xl shadow-lg hover:shadow-2xl transition-all duration-300 card-hover cursor-pointer">
-                  <div className="w-full h-36 bg-gradient-to-br from-pink-100 via-pink-200 to-pink-300 rounded-2xl mb-4 overflow-hidden relative">
-                    <div className="absolute inset-0 bg-gradient-to-br from-transparent to-pink-500/20"></div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="h-2 bg-gray-200 rounded-full w-3/4"></div>
-                    <div className="h-2 bg-gray-200 rounded-full w-1/2"></div>
-                  </div>
-                </div>
-                <div className="group bg-white p-5 rounded-3xl shadow-lg hover:shadow-2xl transition-all duration-300 card-hover cursor-pointer">
-                  <div className="w-full h-36 bg-gradient-to-br from-amber-100 via-amber-200 to-amber-300 rounded-2xl mb-4 overflow-hidden relative">
-                    <div className="absolute inset-0 bg-gradient-to-br from-transparent to-amber-500/20"></div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="h-2 bg-gray-200 rounded-full w-3/4"></div>
-                    <div className="h-2 bg-gray-200 rounded-full w-1/2"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <div className="h-[420px] relative max-[760px]:h-[280px] max-[760px]:w-full">
+        <div className="absolute w-[70%] h-[94%] right-[7%] overflow-hidden rounded-[47%_47%_12px_12px] bg-[#d9ded5] max-[760px]:w-[72%] max-[760px]:h-[92%]">
+          <img
+            src="https://images.unsplash.com/photo-1531058020387-3be344556be6?auto=format&fit=crop&w=1200&q=85"
+            alt="Creative retail market display"
+            className="w-full h-full object-cover"
+          />
         </div>
+        <div className="absolute w-[36%] h-[44%] left-0 bottom-0 border-[7px] border-africart-ivory overflow-hidden rounded-[48%_48%_9px_9px] bg-[#d9ded5] max-[760px]:h-[43%]">
+          <img
+            src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=650&q=85"
+            alt="Contemporary fashion styling"
+            className="w-full h-full object-cover"
+          />
+        </div>
+        <div className="absolute right-0 bottom-[42px] bg-white rounded-[8px] shadow-afri px-[15px] py-[12px] text-[10px] z-[2] max-[760px]:right-[-2px] max-[760px]:bottom-[17px] max-[760px]:px-[12px] max-[760px]:py-[10px] max-[760px]:text-[9px]">
+          <b className="block font-bold">✳ &nbsp;Made to discover</b>
+          <small className="block text-africart-muted text-[9px] max-[760px]:text-[8px]">Products with a story.</small>
+        </div>
+        <span className="absolute right-0 top-[15px] w-[75px] h-[75px] border border-africart-gold rounded-full max-[760px]:w-[53px] max-[760px]:h-[53px]" />
       </div>
     </section>
   );

@@ -1,11 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar } from "@/components/ui/avatar";
-import { Star, Package, Users, CheckCircle, MapPin, Heart, Loader2 } from "lucide-react";
+import { Heart, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api/client";
@@ -30,6 +26,18 @@ interface StoreCardProps {
   slug?: string;
 }
 
+const coverFallbacks = [
+  "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80",
+  "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?auto=format&fit=crop&w=900&q=80",
+  "https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?auto=format&fit=crop&w=900&q=80",
+];
+
+function fallbackFor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash + name.charCodeAt(i)) % coverFallbacks.length;
+  return coverFallbacks[hash];
+}
+
 export function StoreCard({
   id,
   name,
@@ -43,27 +51,21 @@ export function StoreCard({
   followers,
   followerCount,
   isFollowing = false,
-  category = "General",
+  category = "",
   categories = [],
-  businessType = "Indivual",
-  location = "Ghana",
+  businessType = "",
+  location = "",
   slug,
 }: StoreCardProps) {
   const router = useRouter();
   const [followingState, setFollowingState] = useState(isFollowing);
-  const [followersCountState, setFollowersCountState] = useState(
-    followerCount ?? followers ?? 0
-  );
   const [isTogglingFollow, setIsTogglingFollow] = useState(false);
-
-  const displayCategories = categories && categories.length > 0
-    ? categories
-    : [{ id: "cat-1", name: category, slug: "cat-1" }];
 
   const realProductCount = productCount ?? products ?? 0;
   const isLogoUrl = Boolean(logo && (logo.startsWith("http") || logo.startsWith("/") || logo.startsWith("data:image/")));
   const isBannerUrl = Boolean(banner && (banner.startsWith("http") || banner.startsWith("/") || banner.startsWith("data:image/")));
   const storeHref = `/stores/${slug || id}`;
+  const primaryCategory = categories?.[0]?.name || category || businessType || "";
 
   const handleFollowToggle = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -72,9 +74,7 @@ export function StoreCard({
 
     try {
       setIsTogglingFollow(true);
-      const res = await apiFetch(`/api/stores/${id}/follow`, {
-        method: "POST",
-      });
+      const res = await apiFetch(`/api/stores/${id}/follow`, { method: "POST" });
 
       if (res.status === 401) {
         router.push("/auth/login");
@@ -84,7 +84,6 @@ export function StoreCard({
       if (res.ok) {
         const data = await res.json();
         setFollowingState(data.isFollowing);
-        setFollowersCountState(data.followerCount);
       }
     } catch (err) {
       console.error("Failed to toggle store follow:", err);
@@ -94,119 +93,60 @@ export function StoreCard({
   };
 
   return (
-    <Card className="overflow-hidden border border-gray-200 rounded-2xl sm:rounded-3xl hover:shadow-xl transition-all duration-300 group bg-white flex flex-col justify-between">
-      {/* Banner */}
-      <Link href={storeHref}>
-        <div className="h-16 sm:h-28 relative bg-gradient-to-r from-emerald-500 via-teal-600 to-green-600 overflow-hidden">
-          {isBannerUrl ? (
-            <img
-              src={banner}
-              alt={`${name} Banner`}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            />
+    <article className="overflow-hidden border border-africart-line rounded-[9px] bg-white transition-all duration-200 hover:-translate-y-[3px] hover:shadow-[0_14px_35px_#20292312]">
+      <div className="relative h-[140px] bg-africart-soft overflow-hidden">
+        <img
+          src={isBannerUrl ? banner! : fallbackFor(name)}
+          alt={`${name} storefront`}
+          loading="lazy"
+          className="w-full h-full object-cover"
+        />
+        <button
+          type="button"
+          onClick={handleFollowToggle}
+          aria-label={followingState ? `Unfollow ${name}` : `Follow ${name}`}
+          title={followingState ? "Unfollow Store" : "Follow Store"}
+          className="absolute top-2.5 right-2.5 w-8 h-8 grid place-items-center rounded-full bg-white/95 text-africart-ink shadow-sm hover:text-africart-terra transition-colors"
+        >
+          {isTogglingFollow ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-white/20 font-black text-xl sm:text-4xl">
-              AfriCart
-            </div>
+            <Heart className={`h-3.5 w-3.5 ${followingState ? "fill-africart-terra text-africart-terra" : ""}`} />
           )}
-
-          {/* Follow Heart Button */}
-          <button
-            onClick={handleFollowToggle}
-            title={followingState ? "Unfollow Store" : "Follow Store"}
-            className={`absolute top-1.5 right-1.5 sm:top-3 sm:right-3 p-1 sm:p-2 rounded-full shadow-md transition-all ${
-              followingState
-                ? "bg-red-500 text-white"
-                : "bg-white/90 backdrop-blur-xs text-gray-700 hover:bg-emerald-600 hover:text-white"
-            }`}
-          >
-            {isTogglingFollow ? (
-              <Loader2 className="h-3 w-3 sm:h-4 sm:w-4 animate-spin" />
-            ) : (
-              <Heart className={`h-3 w-3 sm:h-4 sm:w-4 ${followingState ? "fill-white" : ""}`} />
-            )}
-          </button>
-        </div>
-      </Link>
-
-      <div className="px-2.5 pb-2.5 sm:px-6 sm:pb-6 pt-0 relative flex-1 flex flex-col justify-between">
-        {/* Logo Avatar */}
-        <Avatar className="h-10 w-10 sm:h-16 sm:w-16 border-2 sm:border-4 border-white shadow-md bg-white text-emerald-700 font-extrabold text-xs sm:text-xl absolute -top-5 sm:-top-8 left-2.5 sm:left-6">
+        </button>
+        <div className="absolute left-[16px] bottom-[-23px] w-[50px] h-[50px] grid place-items-center border-4 border-white rounded-[13px] bg-africart-green text-white font-heading font-extrabold text-[18px] overflow-hidden">
           {isLogoUrl ? (
-            <img
-              src={logo}
-              alt={`${name} Logo`}
-              className="w-full h-full object-cover"
-            />
+            <img src={logo} alt={`${name} logo`} className="w-full h-full object-cover" />
           ) : (
-            <span>{name.charAt(0).toUpperCase()}</span>
+            name.charAt(0).toUpperCase()
           )}
-        </Avatar>
+        </div>
+      </div>
 
-        <div className="pt-6 sm:pt-10 space-y-2 sm:space-y-3 flex-1 flex flex-col justify-between">
-          <div className="space-y-1 sm:space-y-2">
-            {/* Store Name & Categories */}
-            <div>
-              <Link href={storeHref}>
-                <div className="flex items-center gap-1 mb-0.5">
-                  <h3 className="text-xs sm:text-lg font-extrabold text-gray-900 group-hover:text-emerald-600 transition-colors line-clamp-1">
-                    {name}
-                  </h3>
-                  {verified && (
-                    <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4 text-emerald-600 flex-shrink-0" />
-                  )}
-                </div>
-              </Link>
-              <div className="flex items-center gap-1 flex-wrap">
-                {displayCategories.slice(0, 1).map((c) => (
-                  <Badge key={c.slug} variant="secondary" className="text-[9px] sm:text-xs bg-emerald-50 text-emerald-800 border border-emerald-100 font-semibold px-1.5 py-0.5">
-                    {c.name}
-                  </Badge>
-                ))}
-              </div>
-            </div>
+      <div className="pt-[29px] pb-[15px] px-[16px]">
+        <div className="flex items-center justify-between gap-2">
+          <Link href={storeHref}>
+            <h3 className="font-heading font-bold text-[13px] text-africart-ink hover:text-africart-green transition-colors truncate">
+              {name}
+            </h3>
+          </Link>
+          {verified && <span className="text-[8px] font-bold text-africart-green shrink-0">✓ Verified</span>}
+        </div>
 
-            {/* Store Description */}
-            {description && (
-              <p className="hidden sm:line-clamp-2 text-xs text-gray-600 font-medium leading-relaxed">
-                {description}
-              </p>
-            )}
-          </div>
+        <p className="text-[9px] text-africart-muted leading-[1.6] my-[7px] mb-[12px] line-clamp-2 min-h-[28px]">
+          {description || `Discover curated products from ${name} on AfriCart.`}
+        </p>
 
-          {/* Real-time DB Stats */}
-          <div className="grid grid-cols-2 gap-1 text-[9px] sm:text-xs text-gray-600">
-            <div className="flex items-center gap-0.5">
-              <Star className={`h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 ${rating > 0 ? "fill-yellow-400 text-yellow-400" : "fill-gray-200 text-gray-200"}`} />
-              <span className="font-bold text-gray-900">{rating > 0 ? Number(rating).toFixed(1) : "New"}</span>
-            </div>
-            <div className="flex items-center gap-0.5">
-              <Package className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-gray-400" />
-              <span className="font-bold text-gray-900">
-                {realProductCount >= 1000 ? `${(realProductCount / 1000).toFixed(1)}K` : realProductCount}
-              </span>
-              <span className="hidden sm:inline">items</span>
-            </div>
-            <div className="flex items-center gap-0.5">
-              <Users className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-gray-400" />
-              <span className="font-bold text-gray-900">
-                {followersCountState >= 1000 ? `${(followersCountState / 1000).toFixed(1)}K` : followersCountState}
-              </span>
-            </div>
-            <div className="flex items-center gap-0.5">
-              <MapPin className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-gray-400" />
-              <span className="line-clamp-1">{location}</span>
-            </div>
-          </div>
-
-          {/* Action */}
-          <Link href={storeHref} className="block pt-1">
-            <Button className="w-full h-7 sm:h-10 rounded-lg sm:rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] sm:text-xs" size="sm">
-              Visit Store →
-            </Button>
+        <div className="flex items-center justify-between gap-2 pt-[10px] border-t border-africart-line text-[8px] text-africart-muted">
+          <span className="truncate">
+            {location ? `⌖ ${location}` : primaryCategory || `${realProductCount} products`}
+            {rating > 0 ? ` · ★ ${Number(rating).toFixed(1)}` : ""}
+          </span>
+          <Link href={storeHref} className="font-bold text-africart-green shrink-0 hover:underline">
+            Visit store →
           </Link>
         </div>
       </div>
-    </Card>
+    </article>
   );
 }

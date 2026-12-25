@@ -33,7 +33,7 @@ export async function getHomepageData(): Promise<HomepageData> {
   return {
     categories: Array.isArray(categories) ? categories : [],
     featuredProducts: Array.isArray(featuredRes?.products) ? featuredRes.products : [],
-    popularStores: Array.isArray(storesRes) ? (storesRes as any[]).slice(0, 4) : [],
+    popularStores: Array.isArray(storesRes) ? (storesRes as any[]).slice(0, 12) : [],
     bestSellers: Array.isArray(bestSellersRes?.products) ? bestSellersRes.products : [],
     newArrivals: Array.isArray(newArrivalsRes?.products) ? newArrivalsRes.products : [],
     statistics: statsRes && typeof statsRes === "object" ? (statsRes as Record<string, number>) : null,

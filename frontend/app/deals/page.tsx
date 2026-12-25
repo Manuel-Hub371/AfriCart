@@ -1,554 +1,768 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BadgePercent,
+  Clock,
+  Heart,
+  Loader2,
+  Mail,
+  PackageX,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  SlidersHorizontal,
+  Tag,
+  Truck,
+  Zap,
+} from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/footer/footer";
-import { ProductCard } from "@/components/products/product-card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import {
-  Tag,
-  Zap,
-  Flame,
-  Clock,
-  Filter,
-  Search,
-  ArrowUpDown,
-  RotateCcw,
-  Sparkles,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  PackageX,
-  AlertCircle,
-} from "lucide-react";
-import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
+import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
+import "./deals.css";
 
 interface TimeLeft {
-  days: number;
   hours: number;
   minutes: number;
   seconds: number;
-  expired: boolean;
 }
 
-function computeTimeLeft(endDateIso?: string | null): TimeLeft {
-  if (!endDateIso) return { days: 0, hours: 0, minutes: 0, seconds: 0, expired: true };
-  const diff = new Date(endDateIso).getTime() - Date.now();
-  if (diff <= 0) return { days: 0, hours: 0, minutes: 0, seconds: 0, expired: true };
+const PAGE_LIMIT = 9;
 
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-  const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-  return { days, hours, minutes, seconds, expired: false };
+const FALLBACK_CATEGORIES = ["Fashion", "Electronics", "Shoes", "Bags", "Home & Living"];
+
+const TEMPLATE_CATEGORY_CARDS = [
+  {
+    name: "Fashion",
+    image: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=600&auto=format&fit=crop&q=80",
+  },
+  {
+    name: "Electronics",
+    image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop&q=80",
+  },
+  {
+    name: "Shoes",
+    image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&auto=format&fit=crop&q=80",
+  },
+  {
+    name: "Bags",
+    image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600&auto=format&fit=crop&q=80",
+  },
+  {
+    name: "Home & Living",
+    image: "https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?w=600&auto=format&fit=crop&q=80",
+  },
+];
+
+const TEMPLATE_DEALS = [
+  {
+    id: "template-deal-1",
+    name: "Linen Blend Summer Shirt",
+    category: "Fashion",
+    price: 89,
+    originalPrice: 149,
+    discountPercent: 40,
+    images: [TEMPLATE_CATEGORY_CARDS[0].image],
+    isTemplate: true,
+  },
+  {
+    id: "template-deal-2",
+    name: "Wireless Studio Headphones",
+    category: "Electronics",
+    price: 219,
+    originalPrice: 349,
+    discountPercent: 37,
+    images: [TEMPLATE_CATEGORY_CARDS[1].image],
+    isTemplate: true,
+  },
+  {
+    id: "template-deal-3",
+    name: "Everyday Leather Sneakers",
+    category: "Shoes",
+    price: 165,
+    originalPrice: 260,
+    discountPercent: 37,
+    images: [TEMPLATE_CATEGORY_CARDS[2].image],
+    isTemplate: true,
+  },
+  {
+    id: "template-deal-4",
+    name: "Woven Weekender Tote",
+    category: "Bags",
+    price: 74,
+    originalPrice: 120,
+    discountPercent: 38,
+    images: [TEMPLATE_CATEGORY_CARDS[3].image],
+    isTemplate: true,
+  },
+];
+
+const DISCOUNT_TIERS = [
+  { label: "10% off or more", value: "10" },
+  { label: "20% off or more", value: "20" },
+  { label: "30% off or more", value: "30" },
+  { label: "50% off or more", value: "50" },
+];
+
+function formatPrice(value: number): string {
+  return `GH₵${Number(value || 0).toFixed(2)}`;
+}
+
+function getDealImage(product: any): string {
+  return extractCoverImage(product.images, product.name, product.category) || getCategoryFallbackImage(product.name, product.category);
+}
+
+function DealTile({ product }: { product: any }) {
+  const name = product.name || "Deal";
+  const category = product.category || "Marketplace";
+  const isTemplate = Boolean(product.isTemplate);
+  const discountPercent = Number(product.discountPercent) || 0;
+  const inStock = (product.stock ?? 1) > 0;
+  const [imgSrc, setImgSrc] = useState<string>(getDealImage(product));
+  const [wishlisted, setWishlisted] = useState(false);
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    setImgSrc(getDealImage(product));
+  }, [product]);
+
+  const handleWishlist = async () => {
+    if (isTemplate) return;
+    try {
+      const res = await apiFetch("/api/wishlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: product.id }),
+      });
+      if (res.ok) setWishlisted(true);
+    } catch (err) {
+      console.error("Failed to add to wishlist:", err);
+    }
+  };
+
+  const handleAddToCart = async () => {
+    if (isTemplate || !inStock || added) return;
+    try {
+      const res = await apiFetch("/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: product.id, quantity: 1 }),
+      });
+      if (res.ok) {
+        setAdded(true);
+        window.dispatchEvent(new Event("cart:updated"));
+        setTimeout(() => setAdded(false), 1100);
+      }
+    } catch (err) {
+      console.error("Failed to add to cart:", err);
+    }
+  };
+
+  const productHref = isTemplate ? "/products" : `/product/${product.id}`;
+
+  return (
+    <article className="deal-card">
+      <div className="deal-media-wrap">
+        <Link href={productHref} className="deal-media">
+          <img
+            src={imgSrc}
+            alt={name}
+            loading="lazy"
+            onError={() => setImgSrc(getCategoryFallbackImage(name, category))}
+          />
+          <span className="deal-tag">
+            {product.campaignBadge || (discountPercent > 0 ? `Flash Deal -${discountPercent}%` : "Flash Deal")}
+          </span>
+        </Link>
+        {!isTemplate && (
+          <button
+            type="button"
+            onClick={handleWishlist}
+            aria-label={wishlisted ? `${name} saved to wishlist` : `Add ${name} to wishlist`}
+            className={wishlisted ? "deal-heart saved" : "deal-heart"}
+          >
+            <Heart size={14} fill={wishlisted ? "currentColor" : "none"} />
+          </button>
+        )}
+      </div>
+      <div className="deal-body">
+        <span className="deal-category">{category}</span>
+        <Link href={productHref}>
+          <h3>{name}</h3>
+        </Link>
+        <div className="deal-prices">
+          <strong>{formatPrice(product.price)}</strong>
+          {product.originalPrice > product.price && <del>{formatPrice(product.originalPrice)}</del>}
+          {discountPercent > 0 && <span>-{discountPercent}%</span>}
+        </div>
+        {isTemplate ? (
+          <Link href="/products" className="deal-add">
+            Explore Deals <ArrowRight size={13} />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={!inStock || added}
+            className={added ? "deal-add added" : "deal-add"}
+          >
+            <ShoppingBag size={13} />
+            {!inStock ? "Out of Stock" : added ? "Added to Cart" : "Add to Cart"}
+          </button>
+        )}
+      </div>
+    </article>
+  );
 }
 
 export default function DealsPage() {
-  // Deals Data State
-  const [products, setProducts] = useState<any[]>([]);
+  const [categories, setCategories] = useState<string[]>(FALLBACK_CATEGORIES);
+  const [flashDeals, setFlashDeals] = useState<any[]>(TEMPLATE_DEALS);
   const [featuredCampaign, setFeaturedCampaign] = useState<any | null>(null);
-  const [activeCampaigns, setActiveCampaigns] = useState<any[]>([]);
-  const [total, setTotal] = useState<number>(0);
-  const [totalPages, setTotalPages] = useState<number>(1);
-  const [page, setPage] = useState<number>(1);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  const [catalogue, setCatalogue] = useState<any[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [page, setPage] = useState(1);
+  const [retryKey, setRetryKey] = useState(0);
+  const [catalogueLoading, setCatalogueLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Filter & Search States
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
-  const [selectedCampaignId, setSelectedCampaignId] = useState<string>("");
-  const [minDiscount, setMinDiscount] = useState<string>("");
-  const [minPrice, setMinPrice] = useState<string>("");
-  const [maxPrice, setMaxPrice] = useState<string>("");
-  const [sortBy, setSortBy] = useState<string>("discount_desc");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [minDiscount, setMinDiscount] = useState("");
+  const [sortBy, setSortBy] = useState("discount_desc");
+  const [showFilters, setShowFilters] = useState(false);
 
-  // Hero Countdown State
-  const [spotlightTime, setSpotlightTime] = useState<TimeLeft>(() => computeTimeLeft(null));
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const [timeLeft, setTimeLeft] = useState<TimeLeft>({ hours: 6, minutes: 42, seconds: 18 });
+  const fallbackDeadlineRef = useRef<number | null>(null);
 
-  // Fetch Categories list
-  const [categories, setCategories] = useState<string[]>([]);
+  const [email, setEmail] = useState("");
+  const [subscribeStatus, setSubscribeStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [subscribeMessage, setSubscribeMessage] = useState("");
 
   useEffect(() => {
+    document.title = "Deals & Offers | AfriCart";
+
     async function loadCategories() {
       try {
         const res = await apiFetch("/api/categories");
         if (res.ok) {
           const data = await res.json();
-          const cats = (data.categories || data || []).map((c: any) => typeof c === "string" ? c : c.name);
-          setCategories(cats);
+          const cats = (data.categories || data || []).map((c: any) => (typeof c === "string" ? c : c.name));
+          if (Array.isArray(cats) && cats.length > 0) setCategories(cats);
         }
       } catch {
-        // Fallback categories
-        setCategories(["Electronics", "Fashion", "Home & Living", "Beauty & Health", "Grocery", "Automotive", "Sports"]);
+        setCategories(FALLBACK_CATEGORIES);
       }
     }
+
+    async function loadFlashDeals() {
+      try {
+        const res = await apiFetch("/api/deals?limit=4&sortBy=discount_desc");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.products) && data.products.length > 0) {
+          setFlashDeals(data.products);
+        }
+        if (data.featuredCampaign) setFeaturedCampaign(data.featuredCampaign);
+      } catch (err) {
+        console.error("Flash deals load error:", err);
+      }
+    }
+
     loadCategories();
+    loadFlashDeals();
   }, []);
 
-  // Fetch Deals from Backend
-  const fetchDeals = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const params = new URLSearchParams();
-      params.set("page", String(page));
-      params.set("limit", "12");
-      params.set("sortBy", sortBy);
-
-      if (searchQuery.trim()) params.set("query", searchQuery.trim());
-      if (selectedCategory) params.set("category", selectedCategory);
-      if (selectedCampaignId) params.set("campaignId", selectedCampaignId);
-      if (minDiscount) params.set("minDiscount", minDiscount);
-      if (minPrice) params.set("minPrice", minPrice);
-      if (maxPrice) params.set("maxPrice", maxPrice);
-
-      const res = await apiFetch(`/api/deals?${params.toString()}`);
-      if (!res.ok) {
-        throw new Error("Failed to load marketplace deals");
-      }
-
-      const data = await res.json();
-      setProducts(data.products || []);
-      setTotal(data.total || 0);
-      setTotalPages(data.totalPages || 1);
-      setFeaturedCampaign(data.featuredCampaign || null);
-      setActiveCampaigns(data.activeCampaigns || []);
-
-      if (data.featuredCampaign?.endDate) {
-        setSpotlightTime(computeTimeLeft(data.featuredCampaign.endDate));
-      }
-    } catch (err: any) {
-      console.error("Deals load error:", err);
-      setError(err.message || "Unable to fetch deals right now");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [page, sortBy, searchQuery, selectedCategory, selectedCampaignId, minDiscount, minPrice, maxPrice]);
+  const campaignEndDate = featuredCampaign?.endDate;
 
   useEffect(() => {
-    fetchDeals();
-  }, [fetchDeals]);
+    const tick = () => {
+      const now = Date.now();
+      if (fallbackDeadlineRef.current === null) {
+        fallbackDeadlineRef.current = now + (6 * 3600 + 42 * 60 + 18) * 1000;
+      }
+      const campaignEnd = campaignEndDate ? new Date(campaignEndDate).getTime() : 0;
+      const target = campaignEnd > now ? campaignEnd : fallbackDeadlineRef.current;
+      const diff = Math.max(0, target - now);
+      setTimeLeft({
+        hours: Math.floor(diff / 3600000),
+        minutes: Math.floor((diff % 3600000) / 60000),
+        seconds: Math.floor((diff % 60000) / 1000),
+      });
+    };
 
-  // Real-time ticker for featured campaign spotlight
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [campaignEndDate]);
+
+  const queryString = useMemo(() => {
+    const params = new URLSearchParams();
+    params.set("limit", String(PAGE_LIMIT));
+    params.set("page", "1");
+    params.set("sortBy", sortBy);
+    if (searchQuery.trim()) params.set("query", searchQuery.trim());
+    if (selectedCategory) params.set("category", selectedCategory);
+    if (minDiscount) params.set("minDiscount", minDiscount);
+    return params.toString();
+  }, [searchQuery, selectedCategory, minDiscount, sortBy]);
+
   useEffect(() => {
-    if (!featuredCampaign?.endDate) return;
+    let active = true;
+    setCatalogueLoading(true);
+    setError(null);
 
-    timerRef.current = setInterval(() => {
-      setSpotlightTime(computeTimeLeft(featuredCampaign.endDate));
-    }, 1000);
+    apiFetch(`/api/deals?${queryString}`)
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Failed to load marketplace deals");
+        return res.json();
+      })
+      .then((data) => {
+        if (!active) return;
+        setCatalogue(data.products || []);
+        setTotal(data.total || 0);
+        setTotalPages(data.totalPages || 1);
+        setPage(1);
+        if (data.featuredCampaign) {
+          setFeaturedCampaign((current: any) => current || data.featuredCampaign);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message || "Unable to fetch deals right now");
+      })
+      .finally(() => {
+        if (active) setCatalogueLoading(false);
+      });
 
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      active = false;
     };
-  }, [featuredCampaign?.endDate]);
+  }, [queryString, retryKey]);
+
+  const handleLoadMore = async () => {
+    if (loadingMore || page >= totalPages) return;
+    setLoadingMore(true);
+    try {
+      const params = new URLSearchParams(queryString);
+      params.set("page", String(page + 1));
+      const res = await apiFetch(`/api/deals?${params.toString()}`);
+      if (!res.ok) throw new Error("Failed to load more deals");
+      const data = await res.json();
+      setCatalogue((prev) => [...prev, ...(data.products || [])]);
+      setPage((p) => p + 1);
+      setTotalPages(data.totalPages || 1);
+    } catch (err) {
+      console.error("Load more deals error:", err);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const handleResetFilters = () => {
     setSearchQuery("");
     setSelectedCategory("");
-    setSelectedCampaignId("");
     setMinDiscount("");
-    setMinPrice("");
-    setMaxPrice("");
     setSortBy("discount_desc");
-    setPage(1);
+  };
+
+  const handleCategoryPick = (category: string) => {
+    setSelectedCategory((current) => (current === category ? "" : category));
+    document.getElementById("all-deals")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      setSubscribeStatus("error");
+      setSubscribeMessage("Please enter a valid email address");
+      return;
+    }
+
+    setSubscribeStatus("loading");
+    setSubscribeMessage("");
+    try {
+      const res = await apiFetch("/api/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: clean, source: "deals-newsletter" }),
+      });
+      if (res.ok) {
+        setSubscribeStatus("success");
+        setSubscribeMessage("You're subscribed! Watch your inbox for upcoming deals.");
+        setEmail("");
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setSubscribeStatus("error");
+        setSubscribeMessage(data?.message || "Could not subscribe right now. Please try again.");
+      }
+    } catch {
+      setSubscribeStatus("error");
+      setSubscribeMessage("Could not subscribe right now. Please try again.");
+    }
   };
 
   const pad = (n: number) => String(n).padStart(2, "0");
+  const heroDeals = flashDeals.slice(0, 4);
+  const hasFilters = Boolean(searchQuery || selectedCategory || minDiscount || sortBy !== "discount_desc");
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-between">
+    <div className="ac-deals-page">
       <Navbar />
 
-      <main className="flex-1 pb-16">
-        {/* Hero Section */}
-        <section className="relative bg-gradient-to-br from-gray-900 via-emerald-950 to-gray-900 text-white overflow-hidden py-4 sm:py-12 px-3 sm:px-6 lg:px-8 border-b">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-emerald-500/20 via-transparent to-transparent pointer-events-none" />
+      <div className="container">
+        <nav className="breadcrumb" aria-label="Breadcrumb">
+          <Link href="/">Home</Link> / <strong>Deals &amp; Offers</strong>
+        </nav>
 
-          <div className="max-w-7xl mx-auto relative z-10">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-8">
-              <div className="space-y-2 sm:space-y-4 max-w-2xl text-center md:text-left">
-                <div className="inline-flex items-center gap-1 bg-gradient-to-r from-orange-500/20 to-amber-500/20 border border-orange-500/40 text-orange-300 font-extrabold text-[9px] sm:text-xs px-2 py-0.5 rounded-full backdrop-blur-md">
-                  <Flame className="h-3 w-3 text-orange-400 animate-pulse" />
-                  <span>Exclusive Marketplace Promotions</span>
+        <section className="hero" id="deals-hero">
+          <div className="hero-copy">
+            <span className="eyebrow">
+              <Tag size={13} /> The AfriCart Sale Edit
+            </span>
+            <h1>
+              Good finds.
+              <br />
+              <span>Better prices.</span>
+            </h1>
+            <p>
+              Explore handpicked discounts, flash promotions and limited-time offers from trusted sellers across the marketplace.
+            </p>
+            <div className="hero-actions">
+              <a href="#all-deals" className="btn-primary">
+                Explore Deals <ArrowUpRight size={15} />
+              </a>
+              <a href="#flash-sales" className="btn-outline">
+                <Zap size={14} /> Flash Sales
+              </a>
+            </div>
+          </div>
+          <div className="hero-art">
+            <div className="hero-frame">
+              {heroDeals.map((deal) => (
+                <Link
+                  key={deal.id}
+                  href={deal.isTemplate ? "/products" : `/product/${deal.id}`}
+                >
+                  <img src={getDealImage(deal)} alt={deal.name} loading="lazy" />
+                  <span className="hero-badge">
+                    {deal.discountPercent ? `-${deal.discountPercent}%` : "Flash Deal"}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="benefits" aria-label="Deals benefits">
+          <div className="benefit">
+            <div className="benefit-icon"><BadgePercent size={18} /></div>
+            <div>
+              <h3>Exclusive Discounts</h3>
+              <p>Verified promotional prices direct from AfriCart sellers.</p>
+            </div>
+          </div>
+          <div className="benefit">
+            <div className="benefit-icon"><Clock size={18} /></div>
+            <div>
+              <h3>Limited-Time Offers</h3>
+              <p>Flash campaigns that refresh with fresh markdowns.</p>
+            </div>
+          </div>
+          <div className="benefit">
+            <div className="benefit-icon"><ShieldCheck size={18} /></div>
+            <div>
+              <h3>Trusted Sellers</h3>
+              <p>Shop campaigns from vetted marketplace storefronts.</p>
+            </div>
+          </div>
+          <div className="benefit">
+            <div className="benefit-icon"><Truck size={18} /></div>
+            <div>
+              <h3>Secure Checkout</h3>
+              <p>Safe payments and reliable delivery on every order.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="flash-section" id="flash-sales">
+          <div className="section-head">
+            <div>
+              <span className="eyebrow">
+                <Zap size={13} /> Ending soon
+              </span>
+              <h2>Flash Sales</h2>
+              <p>Special offers available for a limited time.</p>
+            </div>
+            <div className="countdown">
+              <span className="countdown-label">
+                <Clock size={13} /> Ends in
+              </span>
+              <div className="countdown-boxes">
+                <div className="countdown-box"><strong>{pad(timeLeft.hours)}</strong><span>HRS</span></div>
+                <div className="countdown-box"><strong>{pad(timeLeft.minutes)}</strong><span>MIN</span></div>
+                <div className="countdown-box"><strong>{pad(timeLeft.seconds)}</strong><span>SEC</span></div>
+              </div>
+            </div>
+          </div>
+          <div className="deal-grid">
+            {flashDeals.slice(0, 4).map((deal) => (
+              <DealTile key={deal.id} product={deal} />
+            ))}
+          </div>
+        </section>
+
+        <section className="promos">
+          <div className="promo warm">
+            <div className="promo-copy">
+              <span className="eyebrow">Fashion Sale</span>
+              <h3>Refresh your wardrobe</h3>
+              <p>Seasonal staples and standout pieces at prices worth acting on.</p>
+              <Link href="/products?category=Fashion" className="promo-link">
+                Shop fashion offers <ArrowRight size={14} />
+              </Link>
+            </div>
+            <div className="promo-art">
+              <img
+                src={TEMPLATE_CATEGORY_CARDS[0].image}
+                alt="Fashion offers"
+                loading="lazy"
+              />
+            </div>
+          </div>
+          <div className="promo cool">
+            <div className="promo-copy">
+              <span className="eyebrow">Tech Deals</span>
+              <h3>Upgrade for less</h3>
+              <p>Everyday electronics and gadgets with limited-time markdowns.</p>
+              <Link href="/products?category=Electronics" className="promo-link">
+                Shop tech offers <ArrowRight size={14} />
+              </Link>
+            </div>
+            <div className="promo-art">
+              <img
+                src={TEMPLATE_CATEGORY_CARDS[1].image}
+                alt="Electronics offers"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div className="section-head">
+            <div>
+              <span className="eyebrow">Browse by interest</span>
+              <h2>Deals by category</h2>
+            </div>
+          </div>
+          <div className="categories-grid">
+            {TEMPLATE_CATEGORY_CARDS.map((cat) => (
+              <button
+                type="button"
+                key={cat.name}
+                onClick={() => handleCategoryPick(cat.name)}
+                className="category-card"
+              >
+                <div className="category-photo">
+                  <img src={cat.image} alt={cat.name} loading="lazy" />
                 </div>
+                <div className="category-info">
+                  <strong>{cat.name}</strong>
+                  <span>Shop deals →</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
 
-                <h1 className="text-xl sm:text-4xl md:text-5xl font-black tracking-tight text-white leading-tight">
-                  Today&apos;s <span className="text-gradient">Hot Deals</span> &amp; Discounts
-                </h1>
+        <section className="catalogue-section" id="all-deals">
+          <div className="section-head">
+            <div>
+              <span className="eyebrow">The complete collection</span>
+              <h2>All deals &amp; offers</h2>
+              <p>Filter active promotions and find the right price for you.</p>
+            </div>
+          </div>
 
-                <p className="text-gray-300 text-xs sm:text-base leading-relaxed max-w-xl mx-auto md:mx-0">
-                  Discover verified promotional prices, percentage discounts, and flash sales direct from top vendors across Africa.
-                </p>
+          <div className="catalogue-layout">
+            <aside className={showFilters ? "filters open" : "filters"}>
+              <div className="filters-title">
+                <span>Filters</span>
+                {hasFilters && (
+                  <button type="button" className="filter-clear" onClick={handleResetFilters}>
+                    Clear all
+                  </button>
+                )}
+              </div>
+              <div className="filter-group">
+                <h4>Categories</h4>
+                <label className="filter-option">
+                  <input
+                    type="radio"
+                    name="deal-category"
+                    checked={!selectedCategory}
+                    onChange={() => setSelectedCategory("")}
+                  />
+                  All categories
+                </label>
+                {categories.slice(0, 10).map((category) => (
+                  <label className="filter-option" key={category}>
+                    <input
+                      type="radio"
+                      name="deal-category"
+                      checked={selectedCategory === category}
+                      onChange={() => setSelectedCategory(category)}
+                    />
+                    {category}
+                  </label>
+                ))}
+              </div>
+              <div className="filter-group">
+                <h4>Discount</h4>
+                <label className="filter-option">
+                  <input
+                    type="radio"
+                    name="deal-discount"
+                    checked={!minDiscount}
+                    onChange={() => setMinDiscount("")}
+                  />
+                  Any discount
+                </label>
+                {DISCOUNT_TIERS.map((tier) => (
+                  <label className="filter-option" key={tier.value}>
+                    <input
+                      type="radio"
+                      name="deal-discount"
+                      checked={minDiscount === tier.value}
+                      onChange={() => setMinDiscount(tier.value)}
+                    />
+                    {tier.label}
+                  </label>
+                ))}
+              </div>
+            </aside>
+
+            <div>
+              <div className="catalogue-top">
+                <div className="catalogue-count">
+                  Showing <strong>{catalogue.length}</strong> of <strong>{total}</strong> deals
+                </div>
+                <div className="catalogue-controls">
+                  <button
+                    type="button"
+                    className="filter-toggle"
+                    onClick={() => setShowFilters((v) => !v)}
+                  >
+                    <SlidersHorizontal size={14} /> Filters
+                  </button>
+                  <div className="search-box">
+                    <Search size={14} />
+                    <input
+                      type="text"
+                      placeholder="Search deals..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                  </div>
+                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort deals">
+                    <option value="newest">Featured</option>
+                    <option value="discount_desc">Biggest Discount</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                  </select>
+                </div>
               </div>
 
-              {/* Dynamic Flash Sale Spotlight Widget */}
-              {featuredCampaign && !spotlightTime.expired && (
-                <div className="w-full md:w-auto bg-white/10 backdrop-blur-xl border border-white/15 rounded-xl sm:rounded-3xl p-2.5 sm:p-6 shadow-xl flex flex-col items-center md:items-end text-center md:text-right space-y-1.5 sm:space-y-3">
-                  <div className="flex items-center gap-1 text-[9px] sm:text-xs font-extrabold uppercase tracking-wide text-orange-400 bg-orange-500/20 px-2 py-0.5 rounded-full border border-orange-500/30">
-                    <Zap className="h-3 w-3" />
-                    <span>{featuredCampaign.badge || featuredCampaign.name}</span>
+              {catalogueLoading ? (
+                <div className="catalogue-grid">
+                  {[1, 2, 3, 4, 5, 6].map((i) => (
+                    <div className="skeleton-card" key={i}>
+                      <div className="skeleton-photo" />
+                      <div className="skeleton-line" />
+                      <div className="skeleton-line short" />
+                    </div>
+                  ))}
+                </div>
+              ) : error ? (
+                <div className="empty-state">
+                  <PackageX size={32} />
+                  <h3>Unable to Load Deals</h3>
+                  <p>{error}</p>
+                  <button type="button" onClick={() => setRetryKey((k) => k + 1)}>
+                    Retry
+                  </button>
+                </div>
+              ) : catalogue.length > 0 ? (
+                <>
+                  <div className="catalogue-grid">
+                    {catalogue.map((deal) => (
+                      <DealTile key={deal.id} product={deal} />
+                    ))}
                   </div>
-
-                  <p className="text-[10px] sm:text-xs text-gray-300 font-medium">Limited-Time Offer Ending In</p>
-
-                  <div className="flex items-center gap-1 font-mono font-black text-xs sm:text-2xl text-white">
-                    {spotlightTime.days > 0 && (
-                      <div className="bg-black/50 px-1.5 sm:px-3 py-0.5 rounded-md sm:rounded-xl border border-white/10">
-                        <span>{spotlightTime.days}</span>
-                        <span className="text-[7px] sm:text-[10px] block font-sans text-gray-400 font-semibold uppercase">Days</span>
-                      </div>
-                    )}
-                    <div className="bg-black/50 px-1.5 sm:px-3 py-0.5 rounded-md sm:rounded-xl border border-white/10">
-                      <span>{pad(spotlightTime.hours)}</span>
-                      <span className="text-[7px] sm:text-[10px] block font-sans text-gray-400 font-semibold uppercase">Hrs</span>
+                  {page < totalPages && (
+                    <div className="load-more">
+                      <button type="button" onClick={handleLoadMore} disabled={loadingMore}>
+                        {loadingMore ? (
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                            <Loader2 size={14} className="animate-spin" /> Loading...
+                          </span>
+                        ) : (
+                          "Load More Deals"
+                        )}
+                      </button>
                     </div>
-                    <span className="text-emerald-400 font-bold text-xs sm:text-base">:</span>
-                    <div className="bg-black/50 px-1.5 sm:px-3 py-0.5 rounded-md sm:rounded-xl border border-white/10">
-                      <span>{pad(spotlightTime.minutes)}</span>
-                      <span className="text-[7px] sm:text-[10px] block font-sans text-gray-400 font-semibold uppercase">Min</span>
-                    </div>
-                    <span className="text-emerald-400 font-bold text-xs sm:text-base">:</span>
-                    <div className="bg-black/50 px-1.5 sm:px-3 py-0.5 rounded-md sm:rounded-xl border border-white/10">
-                      <span>{pad(spotlightTime.seconds)}</span>
-                      <span className="text-[7px] sm:text-[10px] block font-sans text-gray-400 font-semibold uppercase">Sec</span>
-                    </div>
-                  </div>
+                  )}
+                </>
+              ) : (
+                <div className="empty-state">
+                  <PackageX size={32} />
+                  <h3>No deals match your filters</h3>
+                  <p>Try a different search, category or discount tier to see more active offers.</p>
+                  <button type="button" onClick={handleResetFilters}>
+                    Clear All Filters
+                  </button>
                 </div>
               )}
             </div>
           </div>
         </section>
 
-        {/* Main Content Area */}
-        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-3 sm:py-8 space-y-3 sm:space-y-6">
-          
-          {/* Dynamic Active Campaigns Touch Bar (Mobile/Tablet Only) */}
-          {activeCampaigns.length > 0 && (
-            <div className="overflow-x-auto no-scrollbar flex items-center gap-1.5 py-1 lg:hidden">
-              <button
-                onClick={() => {
-                  setSelectedCampaignId("");
-                  setPage(1);
-                }}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all ${
-                  selectedCampaignId === ""
-                    ? "bg-emerald-600 text-white shadow-2xs"
-                    : "bg-white text-gray-700 hover:bg-gray-100 border border-gray-200"
-                }`}
-              >
-                🔥 All Deals ({total})
-              </button>
-
-              {activeCampaigns.map((ac) => {
-                const isSelected = selectedCampaignId === ac.id;
-                return (
-                  <button
-                    key={ac.id}
-                    onClick={() => {
-                      setSelectedCampaignId(isSelected ? "" : ac.id);
-                      setPage(1);
-                    }}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
-                      isSelected
-                        ? "bg-emerald-600 text-white shadow-2xs"
-                        : "bg-white text-gray-700 hover:bg-gray-100 border border-gray-200"
-                    }`}
-                  >
-                    <span>{ac.badge || ac.name}</span>
-                    {ac.store?.name && (
-                      <span className="text-[9px] font-medium opacity-75">({ac.store.name})</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Toolbar: Search, Campaign Filter, Category & Sorting */}
-          <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-200 p-2.5 sm:p-5 shadow-2xs space-y-2.5">
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3">
-              {/* Search within Deals */}
-              <div className="relative col-span-2 sm:col-span-1">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400 pointer-events-none" />
-                <Input
-                  type="text"
-                  placeholder="Search active deals..."
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setPage(1);
-                  }}
-                  className="pl-8 h-8 sm:h-10 rounded-xl text-xs bg-gray-50/50 border-gray-200"
-                />
-              </div>
-
-              {/* Active Campaign Filter Dropdown */}
-              <div>
-                <select
-                  value={selectedCampaignId}
-                  onChange={(e) => {
-                    setSelectedCampaignId(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full h-8 sm:h-10 px-2 sm:px-3 rounded-xl border border-gray-200 text-xs focus:border-emerald-600 focus:outline-none bg-white font-medium text-gray-700 cursor-pointer"
-                >
-                  <option value="">🔥 All Active Campaigns</option>
-                  {activeCampaigns.map((ac) => (
-                    <option key={ac.id} value={ac.id}>
-                      {ac.name} — {ac.store?.name || "Vendor"}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Category Filter */}
-              <div>
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => {
-                    setSelectedCategory(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full h-8 sm:h-10 px-2 sm:px-3 rounded-xl border border-gray-200 text-xs focus:border-emerald-600 focus:outline-none bg-white font-medium text-gray-700 cursor-pointer"
-                >
-                  <option value="">All Categories</option>
-                  {categories.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Discount Percentage Tier */}
-              <div>
-                <select
-                  value={minDiscount}
-                  onChange={(e) => {
-                    setMinDiscount(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full h-8 sm:h-10 px-2 sm:px-3 rounded-xl border border-gray-200 text-xs focus:border-emerald-600 focus:outline-none bg-white font-medium text-gray-700 cursor-pointer"
-                >
-                  <option value="">Any Discount</option>
-                  <option value="10">10%+ OFF</option>
-                  <option value="20">20%+ OFF</option>
-                  <option value="30">30%+ OFF</option>
-                  <option value="50">50%+ OFF (Mega)</option>
-                </select>
-              </div>
-
-              {/* Sorting Engine */}
-              <div className="col-span-2 sm:col-span-1">
-                <select
-                  value={sortBy}
-                  onChange={(e) => {
-                    setSortBy(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full h-8 sm:h-10 px-2 sm:px-3 rounded-xl border border-gray-200 text-xs focus:border-emerald-600 focus:outline-none bg-white font-bold text-emerald-800 cursor-pointer"
-                >
-                  <option value="discount_desc">🔥 Highest Discount</option>
-                  <option value="price_asc">Price: Low to High</option>
-                  <option value="price_desc">Price: High to Low</option>
-                  <option value="rating">Highest Rated</option>
-                  <option value="ending_soon">Ending Soonest</option>
-                  <option value="newest">Newest Deals</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Quick Discount Chips & Price Range */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-[10px] sm:text-xs">
-              {/* Preset Discount Chips */}
-              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
-                <span className="font-bold text-gray-500 mr-1 hidden sm:inline">Discount:</span>
-                {[
-                  { label: "10%+ OFF", val: "10" },
-                  { label: "20%+ OFF", val: "20" },
-                  { label: "30%+ OFF", val: "30" },
-                  { label: "50%+ OFF", val: "50" },
-                ].map((chip) => (
-                  <button
-                    key={chip.val}
-                    onClick={() => {
-                      setMinDiscount(minDiscount === chip.val ? "" : chip.val);
-                      setPage(1);
-                    }}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold transition-all border ${
-                      minDiscount === chip.val
-                        ? "bg-orange-500 text-white border-orange-500 shadow-2xs"
-                        : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100"
-                    }`}
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Min/Max Price Inputs & Reset */}
-              <div className="flex items-center gap-1.5 ml-auto">
-                <span className="font-bold text-gray-600">Price (GH₵):</span>
-                <Input
-                  type="number"
-                  placeholder="Min"
-                  value={minPrice}
-                  onChange={(e) => {
-                    setMinPrice(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-14 sm:w-20 h-7 text-[10px] sm:text-xs rounded-lg px-1.5"
-                />
-                <span className="text-gray-400">—</span>
-                <Input
-                  type="number"
-                  placeholder="Max"
-                  value={maxPrice}
-                  onChange={(e) => {
-                    setMaxPrice(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-14 sm:w-20 h-7 text-[10px] sm:text-xs rounded-lg px-1.5"
-                />
-
-                {(searchQuery || selectedCategory || selectedCampaignId || minDiscount || minPrice || maxPrice || sortBy !== "discount_desc") && (
-                  <Button
-                    onClick={handleResetFilters}
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 px-1.5 text-[10px] text-gray-500 hover:text-red-600 font-bold gap-0.5 ml-1"
-                  >
-                    <RotateCcw className="h-3 w-3" />
-                    Reset
-                  </Button>
-                )}
-              </div>
-            </div>
+        <section className="newsletter">
+          <div className="newsletter-copy">
+            <span className="eyebrow">Stay in the loop</span>
+            <h2>Don&apos;t miss the next great deal.</h2>
+            <p>Get updates about new offers and marketplace promotions.</p>
           </div>
-
-          {/* Deals Grid / Loading / Error / Empty States */}
-          {isLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 md:gap-6">
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                <div key={i} className="bg-white rounded-xl sm:rounded-2xl border p-2.5 sm:p-4 space-y-2 sm:space-y-4 animate-pulse">
-                  <div className="h-36 sm:h-48 bg-gray-200 rounded-lg sm:rounded-xl" />
-                  <div className="h-3 bg-gray-200 rounded w-3/4" />
-                  <div className="h-3 bg-gray-200 rounded w-1/2" />
-                  <div className="h-8 bg-gray-200 rounded-xl" />
-                </div>
-              ))}
+          <form className="newsletter-form" onSubmit={handleSubscribe} noValidate>
+            <div className="subscribe">
+              <Mail size={16} />
+              <input
+                type="email"
+                placeholder="Enter your email address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                aria-label="Email address"
+              />
+              <button type="submit" disabled={subscribeStatus === "loading"}>
+                {subscribeStatus === "loading" ? "Subscribing..." : "Subscribe"}
+                <ArrowRight size={14} />
+              </button>
             </div>
-          ) : error ? (
-            <div className="bg-white rounded-3xl border border-red-200 p-12 text-center space-y-4 max-w-lg mx-auto">
-              <AlertCircle className="h-16 w-16 text-red-500 mx-auto" />
-              <h3 className="text-2xl font-bold text-gray-900">Unable to Load Deals</h3>
-              <p className="text-gray-600 text-sm">{error}</p>
-              <Button onClick={fetchDeals} className="gradient-primary text-white px-6 font-bold rounded-xl">
-                Retry Loading
-              </Button>
-            </div>
-          ) : products.length > 0 ? (
-            <>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 md:gap-6">
-                {products.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    id={product.id}
-                    name={product.name}
-                    brand={product.brand}
-                    storeName={product.store?.name || "AfriCart Store"}
-                    verified={true}
-                    rating={product.rating || 0}
-                    reviews={product.numReviews || 0}
-                    price={product.price}
-                    originalPrice={product.originalPrice}
-                    isDiscounted={product.isDiscounted}
-                    discountPercent={product.discountPercent}
-                    amountSaved={product.amountSaved}
-                    campaignBadge={product.campaignBadge}
-                    campaignColor={product.campaignColor}
-                    campaignName={product.campaignName}
-                    image={product.images}
-                    inStock={product.stock > 0}
-                    imagesCount={Array.isArray(product.images) ? product.images.length : 1}
-                    isBestSeller={Boolean(product.isBestSeller)}
-                  />
-                ))}
-              </div>
-
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 pt-8">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="gap-1 rounded-xl"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    Previous
-                  </Button>
-
-                  <div className="flex items-center gap-1">
-                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                      <button
-                        key={p}
-                        onClick={() => setPage(p)}
-                        className={`w-9 h-9 rounded-xl text-sm font-bold transition-all ${
-                          p === page
-                            ? "gradient-primary text-white shadow-md"
-                            : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    ))}
-                  </div>
-
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= totalPages}
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="gap-1 rounded-xl"
-                  >
-                    Next
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              )}
-            </>
-          ) : (
-            /* Empty State */
-            <div className="bg-white rounded-3xl border border-gray-200 p-16 text-center space-y-4 max-w-lg mx-auto shadow-sm">
-              <PackageX className="h-20 w-20 text-gray-300 mx-auto mb-2" />
-              <h3 className="text-2xl font-extrabold text-gray-900">No Active Deals Found</h3>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                There are currently no active promotional deals matching your selected criteria. Try adjusting your filters or check back soon for fresh vendor campaigns.
-              </p>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                <Button
-                  onClick={handleResetFilters}
-                  variant="outline"
-                  className="w-full sm:w-auto rounded-xl font-bold"
-                >
-                  Clear All Filters
-                </Button>
-                <Link href="/products" className="w-full sm:w-auto">
-                  <Button className="w-full gradient-primary text-white rounded-xl font-bold shadow-md">
-                    Explore Marketplace Catalog
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
-      </main>
+            {subscribeMessage && (
+              <p className={`subscribe-message ${subscribeStatus}`}>{subscribeMessage}</p>
+            )}
+          </form>
+        </section>
+      </div>
 
       <Footer />
     </div>

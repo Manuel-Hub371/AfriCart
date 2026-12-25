@@ -3,16 +3,21 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, ShoppingCart, Bell, User, Heart, Package, Store, Tag } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Bell, Package, Store, User, Heart, X } from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
 import { apiFetch } from "@/lib/api/client";
+
+const navLinks = [
+  { label: "Browse Products", href: "/products", primary: true },
+  { label: "Browse Shops", href: "/stores" },
+  { label: "Categories", href: "/#categories" },
+  { label: "Deals & Offers", href: "/deals" },
+];
 
 export function Navbar() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { logout, user, isAuthenticated } = useAuth();
 
@@ -29,7 +34,6 @@ export function Navbar() {
     }
 
     try {
-      // Fetch Cart
       const cartRes = await apiFetch("/api/cart");
       if (cartRes.ok) {
         const cartData = await cartRes.json();
@@ -42,7 +46,6 @@ export function Navbar() {
         setCartItemCount(0);
       }
 
-      // Fetch Notifications
       const notifRes = await apiFetch("/api/notifications");
       if (notifRes.ok) {
         const notifData = await notifRes.json();
@@ -76,19 +79,13 @@ export function Navbar() {
       setIsLoggingOut(true);
       await logout();
       setProfileOpen(false);
+      setMobileMenuOpen(false);
     } catch (error) {
       console.error("Logout failed:", error);
+    } finally {
       setIsLoggingOut(false);
     }
   };
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
@@ -97,230 +94,86 @@ export function Navbar() {
     e.preventDefault();
     if (!searchQuery.trim()) return;
     router.push(`/products?query=${encodeURIComponent(searchQuery.trim())}`);
+    setMobileMenuOpen(false);
   };
 
   return (
-    <nav
-      className={`sticky top-0 z-50 transition-all duration-300 ${
-        isScrolled ? "bg-white/95 backdrop-blur-lg shadow-lg" : "bg-white shadow-sm"
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 md:h-16 gap-2">
-          {/* Left: Logo */}
-          <div className="flex items-center gap-4 shrink-0">
-            <Link href="/" className="flex items-center gap-2 group">
-              <div className="w-8 h-8 md:w-11 md:h-11 gradient-primary rounded-xl flex items-center justify-center shadow-md group-hover:shadow-xl transition-all duration-300 group-hover:scale-105">
-                <span className="text-white font-bold text-base md:text-xl">A</span>
-              </div>
-              <span className="text-lg md:text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
-                AfriCart
-              </span>
-            </Link>
+    <header className="relative z-50">
+      <div className="bg-africart-green text-white text-[10px]">
+        <div className="ac-container min-h-[34px] flex items-center justify-center gap-[18px] text-center">
+          <span>Discover great finds from trusted independent sellers across the marketplace.</span>
+          <Link href="/products" className="font-bold border-b border-white/50 hidden sm:inline-block">
+            Start exploring ↗
+          </Link>
+        </div>
+      </div>
 
-            {/* Center: Navigation Links (Desktop) */}
-            <div className="hidden md:flex items-center gap-1 lg:gap-2">
-              <Link
-                href="/"
-                className="px-3 py-2 text-gray-700 hover:text-emerald-600 font-medium transition-all duration-200 rounded-lg hover:bg-green-50 relative group text-sm"
-              >
-                Home
-              </Link>
-              <Link
-                href="/products"
-                className="px-3 py-2 text-gray-700 hover:text-emerald-600 font-medium transition-all duration-200 rounded-lg hover:bg-green-50 relative group text-sm"
-              >
-                Products
-              </Link>
-              <Link
-                href="/deals"
-                className="px-3 py-2 text-orange-600 hover:text-orange-700 font-extrabold transition-all duration-200 rounded-lg hover:bg-orange-50 relative group flex items-center gap-1.5 text-sm"
-              >
-                <Tag className="h-4 w-4 text-orange-500" />
-                Deals
-              </Link>
-              <Link
-                href="/stores"
-                className="px-3 py-2 text-gray-700 hover:text-emerald-600 font-medium transition-all duration-200 rounded-lg hover:bg-green-50 relative group text-sm"
-              >
-                Stores
-              </Link>
-            </div>
-          </div>
+      <div className="bg-[#f8f7f2f5]">
+        <div className="ac-container h-[80px] hidden md:flex items-center gap-[30px] max-[1100px]:gap-[20px]">
+          <Link href="/" className="flex items-center gap-[9px] font-heading font-extrabold text-[22px] tracking-[-1px] whitespace-nowrap shrink-0">
+            <span className="w-[35px] h-[35px] grid place-items-center bg-africart-green text-white rounded-[11px_11px_11px_3px] -rotate-[4deg] text-[19px]">
+              A
+            </span>
+            <span>africart<em className="not-italic text-africart-terra">.</em></span>
+          </Link>
 
-          {/* Center: Search Bar (Mobile & Desktop) */}
-          <form onSubmit={handleSearchSubmit} className="flex-1 max-w-md mx-1 sm:mx-4">
-            <div className="relative w-full group">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4 transition-colors group-focus-within:text-emerald-600" />
-              <Input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search products..."
-                className="pl-9 pr-3 w-full h-9 sm:h-10 rounded-full text-xs sm:text-sm border-gray-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-all bg-gray-50/80 sm:bg-white"
-              />
-            </div>
+          <form onSubmit={handleSearchSubmit} role="search" className="h-[44px] max-w-[600px] flex-1 flex items-center gap-[10px] pl-[14px] pr-[5px] bg-white border border-africart-line rounded-[7px]">
+            <span aria-hidden="true" className="text-africart-green text-[23px] leading-none">⌕</span>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search products, categories and shops"
+              aria-label="Search products, categories and shops"
+              className="min-w-0 flex-1 border-0 outline-0 bg-transparent text-[11px] text-africart-ink placeholder:text-africart-muted"
+            />
+            <button type="submit" className="h-full px-[18px] border-0 rounded-[5px] bg-africart-green text-white text-[10px] font-bold hover:bg-africart-green-dark transition-colors">
+              Search
+            </button>
           </form>
 
-          {/* Right: Icons & Actions */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            {/* Wishlist (Desktop) */}
-            {isAuthenticated && (
-              <Link
-                href="/profile/wishlist"
-                className="hidden sm:flex relative p-2 hover:bg-green-50 rounded-xl transition-all duration-200 group"
-              >
-                <Heart className="h-5 w-5 text-gray-700 group-hover:text-emerald-600 transition-colors" />
-              </Link>
-            )}
-
-            {/* Cart Icon (Mobile & Desktop) */}
-            <Link
-              href="/cart"
-              className="relative p-2 hover:bg-green-50 rounded-xl transition-all duration-200 group"
-              title="Cart"
-            >
-              <ShoppingCart className="h-5 w-5 text-gray-700 group-hover:text-emerald-600 transition-colors" />
-              {cartItemCount > 0 && (
-                <Badge className="absolute -top-1 -right-1 h-4 w-4 sm:h-5 sm:w-5 flex items-center justify-center p-0 text-[10px] sm:text-xs gradient-primary text-white border-2 border-white shadow-lg font-bold">
-                  {cartItemCount > 99 ? "99+" : cartItemCount}
-                </Badge>
-              )}
-            </Link>
-
-            {/* Notifications Icon (Mobile & Desktop) */}
-            <div className="relative">
-              <button
-                onClick={() => setNotificationsOpen(!notificationsOpen)}
-                className="relative p-2 hover:bg-green-50 rounded-xl transition-all duration-200 group"
-                title="Notifications"
-              >
-                <Bell className="h-5 w-5 text-gray-700 group-hover:text-emerald-600 transition-colors" />
-                {unreadNotifications > 0 && (
-                  <Badge
-                    variant="destructive"
-                    className="absolute -top-1 -right-1 h-4 w-4 sm:h-5 sm:w-5 flex items-center justify-center p-0 text-[10px] sm:text-xs border-2 border-white shadow-lg bg-red-600 text-white font-bold"
-                  >
-                    {unreadNotifications > 99 ? "99+" : unreadNotifications}
-                  </Badge>
-                )}
-              </button>
-
-              {notificationsOpen && (
-                <div className="absolute right-0 mt-3 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl ring-1 ring-gray-100 overflow-hidden animate-slide-up z-50">
-                  <div className="px-4 py-3 border-b bg-gradient-to-r from-green-50 to-emerald-50 flex items-center justify-between">
-                    <h3 className="font-bold text-gray-900 text-sm">Notifications</h3>
-                    {unreadNotifications > 0 && (
-                      <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
-                        {unreadNotifications} new
-                      </span>
-                    )}
-                  </div>
-                  <div className="max-h-80 overflow-y-auto divide-y divide-gray-100">
-                    {notifications.length > 0 ? (
-                      notifications.slice(0, 5).map((n: any) => (
-                        <div
-                          key={n.id}
-                          className={`px-4 py-3 hover:bg-gray-50 cursor-pointer transition-colors ${
-                            !n.isRead && !n.read ? "bg-emerald-50/40" : ""
-                          }`}
-                        >
-                          <div className="flex gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 flex-shrink-0">
-                              <Package className="h-4 w-4" />
-                            </div>
-                            <div className="flex-1">
-                              <p className="text-xs font-semibold text-gray-900">
-                                {n.title || "Notification"}
-                              </p>
-                              <p className="text-[11px] text-gray-500 mt-0.5 line-clamp-2">
-                                {n.message || n.content || "System update"}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="px-4 py-6 text-center text-xs text-gray-500">
-                        No notifications yet
-                      </div>
-                    )}
-                  </div>
-                  <div className="px-4 py-2.5 border-t bg-gray-50 text-center">
-                    <Link
-                      href="/profile/notifications"
-                      onClick={() => setNotificationsOpen(false)}
-                      className="text-xs font-bold text-emerald-600 hover:text-emerald-700 transition-colors"
-                    >
-                      View all notifications →
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Profile Dropdown (Desktop) */}
+          <nav className="flex items-center gap-[19px] ml-auto max-[1100px]:gap-[12px]" aria-label="Customer shortcuts">
             {isAuthenticated ? (
-              <div className="hidden md:relative md:block">
+              <div className="relative">
                 <button
-                  onClick={() => setProfileOpen(!profileOpen)}
-                  className="p-2 hover:bg-green-50 rounded-xl transition-all duration-200 group"
-                  title="Profile"
+                  onClick={() => { setProfileOpen(!profileOpen); setNotificationsOpen(false); }}
+                  className="flex flex-col items-center text-africart-green"
+                  aria-label="Account"
                 >
-                  <User className="h-5 w-5 text-gray-700 group-hover:text-emerald-600 transition-colors" />
+                  <span className="text-[19px] leading-none">♙</span>
+                  <small className="text-[10px] text-[#536057]">Account</small>
                 </button>
-
                 {profileOpen && (
-                  <div className="absolute right-0 mt-3 w-60 bg-white rounded-2xl shadow-2xl ring-1 ring-gray-100 overflow-hidden animate-slide-up z-50">
-                    <div className="px-5 py-4 border-b bg-gradient-to-r from-green-50 to-emerald-50">
-                      <p className="text-sm font-bold text-gray-900">
+                  <div className="absolute right-0 mt-3 w-60 bg-white rounded-[8px] shadow-afri border border-africart-line overflow-hidden z-50">
+                    <div className="px-5 py-4 border-b bg-africart-soft">
+                      <p className="text-[13px] font-bold text-africart-ink">
                         {user ? `${user.firstName || ""} ${user.lastName || ""}`.trim() || "User Account" : "User Account"}
                       </p>
-                      <p className="text-xs text-gray-500 mt-0.5 truncate">
-                        {user ? user.email : ""}
-                      </p>
+                      <p className="text-[11px] text-africart-muted mt-0.5 truncate">{user ? user.email : ""}</p>
                     </div>
-                    <div className="py-2">
-                      <Link
-                        href="/profile"
-                        onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 hover:bg-green-50 transition-colors"
-                      >
-                        <User className="h-4 w-4" />
-                        My Profile
-                      </Link>
-                      {user?.roles?.includes("VENDOR") && (
+                    <div className="py-1">
+                      {[
+                        { label: "My Profile", href: "/profile", icon: User },
+                        ...(user?.roles?.includes("VENDOR") ? [{ label: "Vendor Dashboard", href: "/vendor", icon: Store }] : []),
+                        { label: "My Orders", href: "/profile/orders", icon: Package },
+                        { label: "Wishlist", href: "/profile/wishlist", icon: Heart },
+                      ].map(({ label, href, icon: Icon }) => (
                         <Link
-                          href="/vendor"
+                          key={href}
+                          href={href}
                           onClick={() => setProfileOpen(false)}
-                          className="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 hover:bg-green-50 transition-colors font-medium text-emerald-700"
+                          className="flex items-center gap-3 px-5 py-2.5 text-[12px] text-africart-ink hover:bg-africart-soft transition-colors"
                         >
-                          <Store className="h-4 w-4" />
-                          Vendor Dashboard
+                          <Icon className="h-4 w-4 text-africart-green" />
+                          {label}
                         </Link>
-                      )}
-                      <Link
-                        href="/profile/orders"
-                        onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 hover:bg-green-50 transition-colors"
-                      >
-                        <Package className="h-4 w-4" />
-                        My Orders
-                      </Link>
-                      <Link
-                        href="/profile/wishlist"
-                        onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 hover:bg-green-50 transition-colors"
-                      >
-                        <Heart className="h-4 w-4" />
-                        Wishlist
-                      </Link>
+                      ))}
                     </div>
-                    <div className="border-t">
+                    <div className="border-t border-africart-line">
                       <button
                         onClick={handleLogout}
                         disabled={isLoggingOut}
-                        className="flex items-center gap-3 w-full px-5 py-3 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full text-left px-5 py-3 text-[12px] font-semibold text-africart-terra hover:bg-africart-soft transition-colors disabled:opacity-50"
                       >
                         {isLoggingOut ? "Logging out..." : "Logout"}
                       </button>
@@ -329,16 +182,182 @@ export function Navbar() {
                 )}
               </div>
             ) : (
-              <Link
-                href="/auth/login"
-                className="hidden md:inline-flex px-3 py-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 rounded-lg transition-colors"
-              >
-                Login
+              <Link href="/auth/login" className="flex flex-col items-center text-africart-green">
+                <span className="text-[19px] leading-none">♙</span>
+                <small className="text-[10px] text-[#536057]">Account</small>
               </Link>
             )}
+
+            <Link href="/profile/wishlist" className="flex flex-col items-center text-africart-green">
+              <span className="text-[19px] leading-none">♡</span>
+              <small className="text-[10px] text-[#536057]">Wishlist</small>
+            </Link>
+
+            <Link href="/cart" className="relative flex flex-col items-center text-africart-green">
+              <span className="text-[19px] leading-none">▢</span>
+              <small className="text-[10px] text-[#536057]">Cart</small>
+              {cartItemCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 grid place-items-center rounded-full bg-africart-terra text-white text-[8px] font-bold">
+                  {cartItemCount > 99 ? "99+" : cartItemCount}
+                </span>
+              )}
+            </Link>
+
+            <div className="relative">
+              <button
+                onClick={() => { setNotificationsOpen(!notificationsOpen); setProfileOpen(false); }}
+                className="relative flex flex-col items-center text-africart-green"
+                aria-label="Notifications"
+              >
+                <Bell className="h-[18px] w-[18px]" />
+                {unreadNotifications > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 grid place-items-center rounded-full bg-africart-terra text-white text-[8px] font-bold">
+                    {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                  </span>
+                )}
+              </button>
+              {notificationsOpen && (
+                <div className="absolute right-0 mt-3 w-80 bg-white rounded-[8px] shadow-afri border border-africart-line overflow-hidden z-50">
+                  <div className="px-4 py-3 border-b bg-africart-soft flex items-center justify-between">
+                    <h3 className="font-heading font-bold text-[13px] text-africart-ink">Notifications</h3>
+                    {unreadNotifications > 0 && (
+                      <span className="text-[10px] bg-africart-green/10 text-africart-green font-bold px-2 py-0.5 rounded-full">
+                        {unreadNotifications} new
+                      </span>
+                    )}
+                  </div>
+                  <div className="max-h-80 overflow-y-auto divide-y divide-africart-line">
+                    {notifications.length > 0 ? (
+                      notifications.slice(0, 5).map((n: any) => (
+                        <div key={n.id} className={`px-4 py-3 ${!n.isRead && !n.read ? "bg-africart-soft/60" : ""}`}>
+                          <p className="text-[12px] font-semibold text-africart-ink">{n.title || "Notification"}</p>
+                          <p className="text-[11px] text-africart-muted mt-0.5 line-clamp-2">{n.message || n.content || ""}</p>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="px-4 py-6 text-center text-[11px] text-africart-muted">No notifications yet</div>
+                    )}
+                  </div>
+                  <div className="px-4 py-2.5 border-t bg-africart-soft text-center">
+                    <Link
+                      href="/profile/notifications"
+                      onClick={() => setNotificationsOpen(false)}
+                      className="text-[11px] font-bold text-africart-green"
+                    >
+                      View all notifications →
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+          </nav>
+        </div>
+
+        <nav className="border-y border-africart-line hidden md:block" aria-label="Main navigation">
+          <div className="ac-container h-[44px] flex items-center gap-[24px] text-[10px] font-semibold text-[#59645c] max-[1100px]:gap-[15px] max-[1100px]:text-[9px]">
+            {navLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`hover:text-africart-green transition-colors whitespace-nowrap ${
+                  item.primary ? "text-africart-green font-extrabold" : ""
+                }`}
+              >
+                {item.primary && "▦ &nbsp;"}
+                {item.label}
+              </Link>
+            ))}
+            <Link href="/auth/vendor-registration" className="ml-auto text-africart-terra font-bold whitespace-nowrap">
+              Become a Vendor ↗
+            </Link>
           </div>
+        </nav>
+
+        <div className="ac-container md:hidden grid grid-cols-[1fr_auto] items-center gap-y-[10px] py-3">
+          <Link href="/" className="flex items-center gap-[9px] font-heading font-extrabold text-[22px] tracking-[-1px]">
+            <span className="w-[35px] h-[35px] grid place-items-center bg-africart-green text-white rounded-[11px_11px_11px_3px] -rotate-[4deg] text-[19px]">
+              A
+            </span>
+            <span>africart<em className="not-italic text-africart-terra">.</em></span>
+          </Link>
+          <div className="flex items-center gap-[16px]">
+            <Link href="/profile/wishlist" aria-label="Wishlist" className="text-africart-green text-[22px]">♡</Link>
+            <Link href="/cart" aria-label="Cart" className="relative text-africart-green text-[22px]">
+              ▢
+              {cartItemCount > 0 && (
+                <span className="absolute -top-1 -right-2 min-w-[16px] h-[16px] px-1 grid place-items-center rounded-full bg-africart-terra text-white text-[8px] font-bold">
+                  {cartItemCount > 99 ? "99+" : cartItemCount}
+                </span>
+              )}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              className="border-0 bg-transparent text-africart-green text-[22px] leading-none"
+            >
+              {mobileMenuOpen ? <X className="h-[22px] w-[22px]" /> : "☰"}
+            </button>
+          </div>
+          <form onSubmit={handleSearchSubmit} role="search" className="col-span-2 h-[41px] flex items-center gap-[10px] pl-[14px] pr-[5px] bg-white border border-africart-line rounded-[7px]">
+            <span aria-hidden="true" className="text-africart-green text-[21px] leading-none">⌕</span>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search products, categories and shops"
+              aria-label="Search products"
+              className="min-w-0 flex-1 border-0 outline-0 bg-transparent text-[10px]"
+            />
+            <button type="submit" className="h-full px-[14px] border-0 rounded-[5px] bg-africart-green text-white text-[10px] font-bold">
+              Search
+            </button>
+          </form>
         </div>
       </div>
-    </nav>
+
+      {mobileMenuOpen && (
+        <div className="md:hidden fixed inset-0 z-[60] bg-black/40" onClick={() => setMobileMenuOpen(false)}>
+          <div
+            className="bg-africart-ivory h-full w-[82%] max-w-[320px] p-5 overflow-y-auto shadow-afri"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-5 pb-4 border-b border-africart-line">
+              <span className="font-heading font-extrabold text-[18px] text-africart-ink">Menu</span>
+              <button type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu" className="text-africart-green text-[22px]">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex flex-col gap-1">
+              {navLinks.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`py-2.5 text-[13px] font-semibold border-b border-africart-line/60 ${
+                    item.primary ? "text-africart-green font-extrabold" : "text-africart-ink"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+              <Link
+                href="/auth/vendor-registration"
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-2.5 text-[13px] font-bold text-africart-terra"
+              >
+                Become a Vendor ↗
+              </Link>
+              <Link href="/profile" onClick={() => setMobileMenuOpen(false)} className="py-2.5 text-[13px] font-semibold text-africart-ink">
+                My Account
+              </Link>
+              <Link href="/profile/notifications" onClick={() => setMobileMenuOpen(false)} className="py-2.5 text-[13px] font-semibold text-africart-ink">
+                Notifications
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </header>
   );
 }
