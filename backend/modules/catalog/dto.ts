@@ -8,7 +8,7 @@ export interface GetProductsQueryInput {
   maxPrice?: number;
   rating?: number;
   isFeatured?: "true" | "false";
-  sortBy?: "newest" | "price_asc" | "price_desc" | "rating" | "best_sellers" | "relevance";
+  sortBy?: "newest" | "price_asc" | "price_desc" | "rating" | "best_sellers" | "relevance" | "trending";
   page?: number;
   limit?: number;
 }
@@ -30,7 +30,7 @@ export const GetProductsQuerySchema = {
       }
       categoryList = categoryList.map((c) => c.trim()).filter(Boolean);
 
-      const validSorts = ["newest", "price_asc", "price_desc", "rating", "best_sellers", "relevance"];
+      const validSorts = ["newest", "price_asc", "price_desc", "rating", "best_sellers", "relevance", "trending"];
       const sortBy = validSorts.includes(data.sortBy) ? data.sortBy : "newest";
 
       const parsed: GetProductsQueryInput = {

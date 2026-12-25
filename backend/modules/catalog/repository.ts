@@ -107,6 +107,8 @@ export class CatalogRepository {
       orderBy = [{ rating: "desc" }, { numReviews: "desc" }, { createdAt: "desc" }];
     } else if (query.sortBy === "best_sellers") {
       orderBy = [{ bestSellerScore: "desc" }, { soldCount: "desc" }, { createdAt: "desc" }];
+    } else if (query.sortBy === "trending") {
+      orderBy = [{ views: "desc" }, { soldCount: "desc" }, { rating: "desc" }, { createdAt: "desc" }];
     } else if (query.sortBy === "relevance" && query.query) {
       orderBy = [{ views: "desc" }, { createdAt: "desc" }];
     }

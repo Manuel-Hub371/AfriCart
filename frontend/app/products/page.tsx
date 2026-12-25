@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Mail, ArrowRight } from "lucide-react";
+import { Mail, ArrowRight, Sparkles, TrendingUp, Clock3, Star, BadgePercent } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/footer/footer";
 import { MobileFilterSheet } from "@/components/products/mobile-filter-sheet";
@@ -143,17 +143,26 @@ function ProductsContent() {
 
   const sortBy = searchParams.get("sortBy") || "newest";
   const page = parseInt(searchParams.get("page") || "1", 10);
+  const isFeaturedOnly = searchParams.get("isFeatured") === "true";
 
   const [minInput, setMinInput] = useState(minPrice !== undefined ? String(minPrice) : "");
   const [maxInput, setMaxInput] = useState(maxPrice !== undefined ? String(maxPrice) : "");
   const [inStockOnly, setInStockOnly] = useState(false);
   const [productsData, setProductsData] = useState<any>(null);
   const [categories, setCategories] = useState<any[]>([]);
+  const [discovery, setDiscovery] = useState<{ trending: any[]; newArrivals: any[]; featured: any[]; bestSellers: any[] }>({
+    trending: [],
+    newArrivals: [],
+    featured: [],
+    bestSellers: [],
+  });
+  const [discoveryLoading, setDiscoveryLoading] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [subscribeStatus, setSubscribeStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [subscribeMessage, setSubscribeMessage] = useState("");
+  const hasCatalogueFilters = Boolean(query || rawCategoryParam || selectedRating !== undefined || minPrice !== undefined || maxPrice !== undefined || inStockOnly || sortBy !== "newest" || page > 1 || isFeaturedOnly);
 
   useEffect(() => {
     setMinInput(minPrice !== undefined ? String(minPrice) : "");
@@ -174,6 +183,7 @@ function ProductsContent() {
         if (minPrice !== undefined) params.set("minPrice", minPrice.toString());
         if (maxPrice !== undefined) params.set("maxPrice", maxPrice.toString());
         if (sortBy) params.set("sortBy", sortBy);
+        if (isFeaturedOnly) params.set("isFeatured", "true");
         params.set("page", page.toString());
         params.set("limit", "12");
 
@@ -195,7 +205,44 @@ function ProductsContent() {
       }
     }
     loadData();
-  }, [query, rawCategoryParam, selectedRating, minPrice, maxPrice, sortBy, page]);
+  }, [query, rawCategoryParam, selectedRating, minPrice, maxPrice, sortBy, page, isFeaturedOnly]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadDiscovery() {
+      try {
+        setDiscoveryLoading(true);
+        const [trendingRes, newestRes, featuredRes, bestSellerRes] = await Promise.all([
+          apiFetch("/api/products?sortBy=trending&limit=8"),
+          apiFetch("/api/products?sortBy=newest&limit=8"),
+          apiFetch("/api/products?isFeatured=true&limit=8&sortBy=newest"),
+          apiFetch("/api/products?sortBy=best_sellers&limit=8"),
+        ]);
+        const [trendingData, newestData, featuredData, bestSellerData] = await Promise.all([
+          trendingRes.ok ? trendingRes.json() : { products: [] },
+          newestRes.ok ? newestRes.json() : { products: [] },
+          featuredRes.ok ? featuredRes.json() : { products: [] },
+          bestSellerRes.ok ? bestSellerRes.json() : { products: [] },
+        ]);
+        if (cancelled) return;
+        setDiscovery({
+          trending: trendingData.products || [],
+          newArrivals: newestData.products || [],
+          featured: featuredData.products || [],
+          bestSellers: (bestSellerData.products || []).filter((p: any) => Number(p.soldCount || p.unitsSold || 0) > 0 || p.isBestSeller),
+        });
+      } catch (err) {
+        console.error("Failed to load product discovery sections:", err);
+        if (!cancelled) setDiscovery({ trending: [], newArrivals: [], featured: [], bestSellers: [] });
+      } finally {
+        if (!cancelled) setDiscoveryLoading(false);
+      }
+    }
+    loadDiscovery();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const categoryNamesMap = useMemo(() => {
     const map: Record<string, string> = {
@@ -216,7 +263,7 @@ function ProductsContent() {
     return map;
   }, [categories]);
 
-  const updateQueryParams = (updates: Record<string, string | null>) => {
+  function updateQueryParams(updates: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
     Object.entries(updates).forEach(([key, val]) => {
       if (val === null || val === undefined || val === "") {
@@ -231,46 +278,50 @@ function ProductsContent() {
     router.push(`/products?${params.toString()}`);
   };
 
-  const handleCategoryToggle = (catSlug: string) => {
+  function handleCategoryToggle(catSlug: string) {
     const nextCategories = selectedCategories.includes(catSlug)
       ? selectedCategories.filter((c) => c !== catSlug)
       : [...selectedCategories, catSlug];
     updateQueryParams({ category: nextCategories.length > 0 ? nextCategories.join(",") : null });
+  }
+
+  function handlePillCategorySelect(catSlug: string) {
+    updateQueryParams({ category: catSlug || null });
   };
 
-  const handleRatingSelect = (r?: number) => {
+  function handleRatingSelect(r?: number) {
     updateQueryParams({ rating: r !== undefined ? r.toString() : null });
   };
 
-  const handlePriceChange = (min?: number, max?: number) => {
+  function handlePriceChange(min?: number, max?: number) {
     updateQueryParams({
       minPrice: min !== undefined ? min.toString() : null,
       maxPrice: max !== undefined ? max.toString() : null,
     });
   };
 
-  const handleApplyPrice = () => {
+  function handleApplyPrice() {
     const min = minInput.trim() !== "" ? parseFloat(minInput) : undefined;
     const max = maxInput.trim() !== "" ? parseFloat(maxInput) : undefined;
     handlePriceChange(Number.isNaN(min) ? undefined : min, Number.isNaN(max) ? undefined : max);
   };
 
-  const handleSortChange = (newSort: string) => {
+  function handleSortChange(newSort: string) {
     updateQueryParams({ sortBy: newSort });
   };
 
-  const handlePageChange = (newPage: number) => {
+  function handlePageChange(newPage: number) {
     updateQueryParams({ page: newPage.toString() });
   };
 
-  const handleClearAll = () => {
+  function handleClearAll() {
     setMinInput("");
     setMaxInput("");
     setInStockOnly(false);
     router.push("/products");
   };
 
-  const handleSubscribe = async (e: React.FormEvent) => {
+  async function handleSubscribe(e: React.FormEvent) {
     e.preventDefault();
     const clean = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
@@ -321,6 +372,56 @@ function ProductsContent() {
     ? categoryNamesMap[selectedCategories[0]] || selectedCategories[0]
     : "Products";
 
+  const scrollToCatalogue = () => {
+    document.getElementById("catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const categoryCards = categories.slice(0, 8).map((cat: any) => {
+    const slug = cat.slug || cat.id || String(cat.name || "").toLowerCase();
+    return {
+      id: cat.id || slug,
+      name: cat.name,
+      slug,
+      image: cat.image || getCategoryFallbackImage(cat.name, cat.name),
+      count: cat.productCount || 0,
+    };
+  });
+
+  const renderDiscoverySection = (
+    id: string,
+    eyebrow: string,
+    title: string,
+    description: string,
+    items: any[],
+    viewAllHref: string,
+    icon: React.ReactNode,
+    emptyText: string
+  ) => (
+    <section className="discovery-section" id={id}>
+      <div className="section-head">
+        <div>
+          <span className="eyebrow">{eyebrow}</span>
+          <h2>{title}</h2>
+          <p>{description}</p>
+        </div>
+        <Link href={viewAllHref} className="section-link">
+          View all <ArrowRight size={14} />
+        </Link>
+      </div>
+      {discoveryLoading ? (
+        <div className="discovery-grid">
+          {[1, 2, 3, 4].map((i) => <div key={i} className="discovery-skeleton" />)}
+        </div>
+      ) : items.length > 0 ? (
+        <div className="discovery-grid">
+          {items.slice(0, 4).map((product: any) => <ProductTile key={product.id} product={product} />)}
+        </div>
+      ) : (
+        <div className="discovery-empty">{icon}<span>{emptyText}</span></div>
+      )}
+    </section>
+  );
+
   return (
     <div className="ac-products-page min-h-screen flex flex-col">
       <Navbar />
@@ -328,22 +429,92 @@ function ProductsContent() {
       <main className="container flex-1">
         <div className="breadcrumb">
           <Link href="/">Home</Link>
-          {"  ›  "}
-          <Link href="/products">Marketplace</Link>
-          {"  ›  "}
-          <strong>{lastCategory}</strong>
+          {"  /  "}
+          <strong>Products</strong>
         </div>
 
-        <section className="page-intro">
-          <div>
+        <section className="products-hero">
+          <div className="products-hero-copy">
             <span className="eyebrow">The AfriCart marketplace</span>
-            <h1>Find your next favourite.</h1>
-            <p>
-              Explore products from independent sellers, discover new brands and shop everything you need in one place.
-            </p>
+            <h1>Discover products you&apos;ll love, from vendors you can trust.</h1>
+            <p>Shop everyday essentials, fresh arrivals and standout finds from independent sellers across AfriCart - all in one place.</p>
+            <div className="hero-actions">
+              <button type="button" className="hero-btn primary" onClick={scrollToCatalogue}>Explore Products <ArrowRight size={15} /></button>
+              <a href="#shop-categories" className="hero-btn secondary">Browse Categories</a>
+            </div>
+            <div className="hero-stats">
+              <div><strong>{resultCount || 0}</strong><span>Products to explore</span></div>
+              <div><strong>{categories.length || 0}</strong><span>Categories</span></div>
+              <div><strong>Trusted</strong><span>Independent vendors</span></div>
+            </div>
           </div>
-          <div className="result-note">
-            <span>{resultCount}</span> products to explore
+          <div className="products-hero-media" aria-hidden="true">
+            <div className="hero-collage">
+              <img className="hero-main" src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=900&auto=format&fit=crop&q=80" alt="" />
+              <img className="hero-side hero-side-a" src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&auto=format&fit=crop&q=80" alt="" />
+              <img className="hero-side hero-side-b" src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=500&auto=format&fit=crop&q=80" alt="" />
+            </div>
+          </div>
+        </section>
+
+        <section className="discovery-section" id="shop-categories">
+          <div className="section-head">
+            <div>
+              <span className="eyebrow">Shop by category</span>
+              <h2>Find what you need, faster.</h2>
+              <p>Browse product categories across the marketplace.</p>
+            </div>
+            <button type="button" className="section-link" onClick={scrollToCatalogue}>View all categories <ArrowRight size={14} /></button>
+          </div>
+          <div className="category-cards">
+            {(categoryCards.length > 0 ? categoryCards : [
+              { id: "fashion", name: "Fashion & Apparel", slug: "fashion-appeal", image: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=600&auto=format&fit=crop&q=80", count: 0 },
+              { id: "electronics", name: "Electronics & Gadgets", slug: "electronics-gadget", image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop&q=80", count: 0 },
+              { id: "home", name: "Home & Living", slug: "home-living", image: "https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?w=600&auto=format&fit=crop&q=80", count: 0 },
+              { id: "beauty", name: "Beauty & Personal Care", slug: "beauty-personal-care", image: "https://images.unsplash.com/photo-1522338242992-e1a54906a8da?w=600&auto=format&fit=crop&q=80", count: 0 },
+            ]).map((cat: any) => (
+              <button
+                key={cat.id}
+                type="button"
+                className="category-card"
+                onClick={() => { handlePillCategorySelect(cat.slug); document.getElementById("catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+              >
+                <img src={cat.image} alt={cat.name} loading="lazy" />
+                <span className="category-card-overlay">
+                  <strong>{cat.name}</strong>
+                  <small>{cat.count > 0 ? `${cat.count} products` : "Explore"}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {renderDiscoverySection("trending-products", "Trending now", "Popular picks across AfriCart", "Products getting attention from shoppers right now.", discovery.trending, "/products?sortBy=trending#catalogue", <TrendingUp size={18} />, "Trending products will appear here as shoppers engage with the marketplace.")}
+        {renderDiscoverySection("new-arrivals", "New arrivals", "Fresh finds, just added", "Recently added products from vendors across the marketplace.", discovery.newArrivals, "/products?sortBy=newest#catalogue", <Clock3 size={18} />, "New arrivals will appear here when vendors add products.")}
+        {renderDiscoverySection("featured-products", "Featured products", "Handpicked products worth a look", "Selected products highlighted across AfriCart.", discovery.featured, "/products?isFeatured=true#catalogue", <Sparkles size={18} />, "Featured products will appear here once products are highlighted.")}
+
+        <section className="deals-promo-banner">
+          <div className="deals-promo-copy">
+            <span className="eyebrow">Deals & offers</span>
+            <h2>Discover more. Spend less.</h2>
+            <p>Explore exclusive offers, discounted products and limited-time deals from vendors across AfriCart.</p>
+            <Link href="/deals" className="hero-btn primary">Explore Deals <BadgePercent size={15} /></Link>
+          </div>
+          <Link href="/deals" className="deals-promo-media" aria-label="Explore deals">
+            <img src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=1000&auto=format&fit=crop&q=80" alt="Shopping deals" loading="lazy" />
+          </Link>
+        </section>
+
+        {renderDiscoverySection("best-sellers", "Best sellers", "Loved by shoppers", "Products with the strongest sales performance on AfriCart.", discovery.bestSellers, "/products?sortBy=best_sellers#catalogue", <Star size={18} />, "Best sellers will appear here once sales data is available.")}
+
+        <section className="catalogue-intro" id="catalogue">
+          <div className="section-head">
+            <div>
+              <span className="eyebrow">Explore all products</span>
+              <h2>Browse the full marketplace</h2>
+              <p>Search, filter and sort products from vendors across AfriCart.</p>
+            </div>
+            <div className="result-note"><span>{resultCount}</span> products to explore</div>
           </div>
         </section>
 
