@@ -1,26 +1,57 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import DashboardSidebar from "@/components/profile/dashboard-sidebar";
-import DashboardHeader from "@/components/profile/dashboard-header";
-import { Button } from "@/components/ui/button";
-import { Trash2, ShoppingCart, Star } from "lucide-react";
+import "./wishlist.css";
+import { useEffect, useState, useMemo } from "react";
+import { Navbar } from "@/components/navigation/navbar";
+import { Footer } from "@/components/footer/footer";
 import Link from "next/link";
-import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
+import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api/client";
+import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
+
+function formatCurrency(amount: number): string {
+  const value = Number.isFinite(amount) ? amount : 0;
+  return `GH₵${value.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 export default function WishlistPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const router = useRouter();
   const [items, setItems] = useState<any[]>([]);
+  const [productMeta, setProductMeta] = useState<Record<string, any>>({});
+  const [recommendations, setRecommendations] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [sortBy, setSortBy] = useState("recent");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [addedCartId, setAddedCartId] = useState<string | null>(null);
+  const [savingRecommendation, setSavingRecommendation] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState("");
 
-  async function loadWishlist() {
+  const showToast = (message: string) => setToastMessage(message);
+
+  async function loadWishlistAndCatalog() {
     try {
       setIsLoading(true);
-      const res = await apiFetch("/api/wishlist");
-      if (res.ok) {
-        const data = await res.json();
-        setItems(data);
+      const [wishlistRes, productsRes] = await Promise.all([
+        apiFetch("/api/wishlist"),
+        apiFetch("/api/products?limit=100&sortBy=rating"),
+      ]);
+
+      if (wishlistRes.ok) {
+        const data = await wishlistRes.json();
+        setItems(Array.isArray(data) ? data : data.items || []);
+      }
+
+      if (productsRes.ok) {
+        const data = await productsRes.json();
+        const products: any[] = data.products || [];
+        const map: Record<string, any> = {};
+        products.forEach((product) => {
+          map[product.id] = product;
+        });
+        setProductMeta(map);
+        setRecommendations(products);
       }
     } catch (err) {
       console.error("Failed to load wishlist:", err);
@@ -30,166 +61,448 @@ export default function WishlistPage() {
   }
 
   useEffect(() => {
-    loadWishlist();
+    document.title = "My Wishlist | AfriCart";
+    loadWishlistAndCatalog();
   }, []);
 
-  const handleRemove = async (itemIdOrProductId: string) => {
-    try {
-      const res = await apiFetch(`/api/wishlist/${itemIdOrProductId}`, {
-        method: "DELETE",
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = setTimeout(() => setToastMessage(""), 3200);
+    return () => clearTimeout(timer);
+  }, [toastMessage]);
+
+  const enrichedItems = useMemo(
+    () =>
+      items.map((item: any) => {
+        const meta = productMeta[item.product?.id] || {};
+        return {
+          ...item,
+          product: {
+            ...item.product,
+            categoryName: meta.categoryName || item.product?.categoryName || "Saved Product",
+            originalPrice: meta.originalPrice ?? item.product?.originalPrice,
+            discountPercent: meta.discountPercent ?? item.product?.discountPercent ?? 0,
+            isDiscounted: meta.isDiscounted ?? item.product?.isDiscounted ?? false,
+            images: meta.images || item.product?.image,
+          },
+        };
+      }),
+    [items, productMeta]
+  );
+
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    enrichedItems.forEach((item: any) => {
+      const cat = item.product?.categoryName;
+      if (cat && cat !== "Saved Product") set.add(cat);
+    });
+    return Array.from(set).sort();
+  }, [enrichedItems]);
+
+  const visibleItems = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return enrichedItems
+      .filter((item: any) => {
+        const product = item.product || {};
+        if (activeCategory !== "all" && product.categoryName !== activeCategory) return false;
+        if (query) {
+          return (
+            product.name?.toLowerCase().includes(query) ||
+            product.storeName?.toLowerCase().includes(query) ||
+            product.categoryName?.toLowerCase().includes(query)
+          );
+        }
+        return true;
+      })
+      .sort((a: any, b: any) => {
+        const pa = a.product || {};
+        const pb = b.product || {};
+        if (sortBy === "price_low") return Number(pa.price) - Number(pb.price);
+        if (sortBy === "price_high") return Number(pb.price) - Number(pa.price);
+        if (sortBy === "discount") return Number(pb.discountPercent || 0) - Number(pa.discountPercent || 0);
+        if (sortBy === "name") return String(pa.name).localeCompare(String(pb.name));
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       });
+  }, [enrichedItems, activeCategory, searchQuery, sortBy]);
+
+  const wishlistedProductIds = useMemo(
+    () => new Set(items.map((item: any) => item.productId || item.product?.id)),
+    [items]
+  );
+
+  const recommendedProducts = useMemo(
+    () => recommendations.filter((product: any) => !wishlistedProductIds.has(product.id)).slice(0, 4),
+    [recommendations, wishlistedProductIds]
+  );
+
+  const handleRemove = async (itemId: string) => {
+    try {
+      const res = await apiFetch(`/api/wishlist/${itemId}`, { method: "DELETE" });
       if (res.ok) {
-        const updated = await res.json();
-        setItems(updated);
+        setItems(await res.json());
+        showToast("Removed from wishlist");
+      } else {
+        showToast("Could not remove item");
       }
-    } catch (err) {
-      console.error("Failed to remove item from wishlist:", err);
+    } catch {
+      showToast("Could not remove item");
     }
   };
 
   const handleAddToCart = async (productId: string) => {
     try {
-      await apiFetch("/api/cart", {
+      const res = await apiFetch("/api/cart", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ productId, quantity: 1 }),
       });
-      // Optionally remove from wishlist after adding to cart
-      await handleRemove(productId);
-    } catch (err) {
-      console.error("Failed to add wishlist item to cart:", err);
+      if (res.status === 401) {
+        router.push("/auth/login");
+        return;
+      }
+      if (res.ok) {
+        window.dispatchEvent(new Event("cart:updated"));
+        setAddedCartId(productId);
+        showToast("Added to cart");
+        setTimeout(() => setAddedCartId(null), 1500);
+      } else {
+        showToast("Could not add item to cart");
+      }
+    } catch {
+      showToast("Could not add item to cart");
+    }
+  };
+
+  const handleShareWishlist = async () => {
+    const shareUrl = window.location.href;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: "My AfriCart Wishlist",
+          text: "Check out the products I've saved on AfriCart.",
+          url: shareUrl,
+        });
+        return;
+      } catch (err: any) {
+        if (err?.name === "AbortError") return;
+      }
+    }
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast("Wishlist link copied");
+        return;
+      } catch {
+        showToast(shareUrl);
+        return;
+      }
+    }
+    showToast(shareUrl);
+  };
+
+  const handleAddRecommendation = async (productId: string) => {
+    if (savingRecommendation) return;
+    try {
+      setSavingRecommendation(productId);
+      const res = await apiFetch("/api/wishlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId }),
+      });
+      if (res.status === 401) {
+        router.push("/auth/login");
+        return;
+      }
+      if (res.ok) {
+        setItems(await res.json());
+        showToast("Added to your wishlist");
+      } else {
+        showToast("Could not add to wishlist");
+      }
+    } catch {
+      showToast("Could not add to wishlist");
+    } finally {
+      setSavingRecommendation(null);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      <DashboardSidebar
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-      />
+    <div className="ac-wishlist-page min-h-screen flex flex-col justify-between">
+      <Navbar />
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
+      <main className="flex-1 pb-16">
+        <div className="container">
+          <nav className="breadcrumbs" aria-label="Breadcrumb">
+            <Link href="/">Home</Link> / <span>My Wishlist</span>
+          </nav>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-4">
-          {/* Header Banner */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-gray-200/80 shadow-2xs">
-            <div>
-              <h1 className="text-lg sm:text-2xl font-extrabold text-gray-900 tracking-tight">
-                My Wishlist
-              </h1>
-              <p className="text-xs text-gray-500 font-medium mt-0.5">
-                {items.length} saved {items.length === 1 ? "item" : "items"} in your wishlist
-              </p>
+          <section className="wishlist-heading">
+            <div className="heading-left">
+              <h1>My Wishlist <span style={{ color: "var(--terracotta)" }}>♡</span></h1>
+              <p>Keep track of the products you love and want to buy later.</p>
             </div>
-            <Link href="/products">
-              <Button variant="outline" size="sm" className="h-8 px-3 text-xs font-bold rounded-lg border-gray-200 hover:bg-gray-50">
-                <span>Explore Catalog</span>
-              </Button>
-            </Link>
-          </div>
-
-          {isLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-52 bg-white rounded-xl border border-gray-200/80 animate-pulse"></div>
-              ))}
-            </div>
-          ) : items.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-              {items.map((item) => {
-                const coverImage = extractCoverImage(item.product.images || item.product.image, item.product.name, item.product.categoryName);
-                const imgUrl = coverImage || getCategoryFallbackImage(item.product.name, item.product.categoryName);
-
-                return (
-                  <div
-                    key={item.id}
-                    className="bg-white rounded-xl border border-gray-200/80 overflow-hidden hover:border-gray-300 transition-all flex flex-col justify-between"
-                  >
-                    <div>
-                      <Link href={`/product/${item.product.id}`}>
-                        <img
-                          src={imgUrl}
-                          alt={item.product.name}
-                          className="h-32 sm:h-40 w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          onError={(e) => {
-                            const target = e.currentTarget;
-                            const fallback = getCategoryFallbackImage(item.product.name, item.product.categoryName);
-                            if (target.src !== fallback) {
-                              target.src = fallback;
-                            }
-                          }}
-                        />
-                      </Link>
-                      <div className="p-3 space-y-1">
-                        <Link href={`/product/${item.product.id}`}>
-                          <h3 className="font-bold text-gray-900 text-xs hover:text-emerald-600 line-clamp-2 leading-tight">
-                            {item.product.name}
-                          </h3>
-                        </Link>
-                        <p className="text-[10px] text-gray-400 font-medium truncate">Store: {item.product.storeName}</p>
-
-                        <div className="flex items-center justify-between pt-0.5">
-                          <span className="text-xs sm:text-sm font-extrabold text-emerald-700">
-                            GH₵{Number(item.product.price).toFixed(2)}
-                          </span>
-                          <div className="flex items-center gap-0.5 text-[10px]">
-                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                            <span className="font-bold text-gray-700">{item.product.rating || 4.8}</span>
-                          </div>
-                        </div>
-
-                        {item.product.stock <= 0 && (
-                          <p className="text-[10px] text-red-600 font-extrabold">
-                            Out of Stock
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="p-3 pt-0 flex gap-1.5">
-                      <Button
-                        size="sm"
-                        className="flex-1 gap-1 h-8 text-[11px] font-bold gradient-primary text-white rounded-lg"
-                        disabled={item.product.stock <= 0}
-                        onClick={() => handleAddToCart(item.product.id)}
-                      >
-                        <ShoppingCart className="h-3.5 w-3.5" />
-                        <span>Add to Cart</span>
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 w-8 p-0 rounded-lg border-gray-200 text-gray-400 hover:text-red-600 hover:bg-red-50"
-                        onClick={() => handleRemove(item.id)}
-                        title="Remove from wishlist"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="text-center py-14 bg-white rounded-xl border border-dashed border-gray-200 p-6">
-              <div className="inline-flex items-center justify-center w-12 h-12 bg-emerald-50 rounded-xl mb-3 text-emerald-600">
-                <Star className="h-6 w-6" />
-              </div>
-              <h3 className="text-sm font-extrabold text-gray-900 mb-1">
-                Your wishlist is empty
-              </h3>
-              <p className="text-xs text-gray-400 mb-4 max-w-xs mx-auto font-medium">
-                Save items you love while shopping to easily find them later.
-              </p>
-              <Link href="/products">
-                <Button size="sm" className="gradient-primary text-white font-bold text-xs h-8 px-4 rounded-lg">
-                  Browse Products
-                </Button>
+            <div className="heading-actions">
+              <button type="button" className="share-btn" onClick={handleShareWishlist}>
+                ↗ Share Wishlist
+              </button>
+              <Link href="/products" className="continue-btn">
+                Continue Shopping →
               </Link>
             </div>
+          </section>
+
+          {isLoading ? (
+            <div className="skeleton-grid">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="skeleton-card" />
+              ))}
+            </div>
+          ) : items.length === 0 ? (
+            <section className="empty-state">
+              <div className="empty-icon">♡</div>
+              <h2>Your wishlist is empty</h2>
+              <p>Start exploring AfriCart and save products you would love to buy.</p>
+              <Link href="/products">Explore Products</Link>
+            </section>
+          ) : (
+            <>
+              <div className="wishlist-toolbar">
+                <div className="toolbar-left">
+                  <p className="wishlist-count">
+                    <span>{items.length}</span> Saved Products
+                  </p>
+                  <select
+                    className="filter-select"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    aria-label="Sort wishlist"
+                  >
+                    <option value="recent">Recently Added</option>
+                    <option value="price-low">Price: Low to High</option>
+                    <option value="price-high">Price: High to Low</option>
+                    <option value="discount">Biggest Discount</option>
+                    <option value="name">Name: A to Z</option>
+                  </select>
+                </div>
+                <div className="toolbar-right">
+                  <input
+                    type="search"
+                    className="wishlist-search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search saved products..."
+                    aria-label="Search saved products"
+                  />
+                  <div className="view-toggle">
+                    <button
+                      type="button"
+                      className={viewMode === "grid" ? "active" : ""}
+                      onClick={() => setViewMode("grid")}
+                      title="Grid view"
+                    >
+                      ▦
+                    </button>
+                    <button
+                      type="button"
+                      className={viewMode === "list" ? "active" : ""}
+                      onClick={() => setViewMode("list")}
+                      title="List view"
+                    >
+                      ☰
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {categories.length > 0 && (
+                <div className="category-filters">
+                  <button
+                    type="button"
+                    className={`category-filter${activeCategory === "all" ? " active" : ""}`}
+                    onClick={() => setActiveCategory("all")}
+                  >
+                    All Products
+                  </button>
+                  {categories.map((category) => (
+                    <button
+                      key={category}
+                      type="button"
+                      className={`category-filter${activeCategory === category ? " active" : ""}`}
+                      onClick={() => setActiveCategory(category)}
+                    >
+                      {category}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {visibleItems.length > 0 ? (
+                <section className={`wishlist-grid${viewMode === "list" ? " list-view" : ""}`}>
+                  {visibleItems.map((item: any) => {
+                    const product = item.product || {};
+                    const imgUrl =
+                      extractCoverImage(product.images || product.image, product.name) ||
+                      getCategoryFallbackImage(product.name);
+                    const discount = Number(product.discountPercent || 0);
+                    const hasDiscount = product.isDiscounted && discount > 0;
+                    const inStock = product.stock === undefined || product.stock > 0;
+
+                    return (
+                      <article key={item.id} className="wishlist-card">
+                        <div className="product-image-wrap">
+                          <Link href={`/product/${product.id}`}>
+                            <img
+                              className="product-image"
+                              src={imgUrl}
+                              alt={product.name}
+                              loading="lazy"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = getCategoryFallbackImage(product.name);
+                              }}
+                            />
+                          </Link>
+                          {hasDiscount && <span className="discount-badge">{Math.round(discount)}% OFF</span>}
+                          <span className={`availability-badge${inStock ? "" : " out-of-stock"}`}>
+                            {inStock ? "In Stock" : "Out of Stock"}
+                          </span>
+                          <button
+                            type="button"
+                            className="remove-wishlist"
+                            title="Remove from wishlist"
+                            aria-label={`Remove ${product.name} from wishlist`}
+                            onClick={() => handleRemove(item.id)}
+                          >
+                            ♥
+                          </button>
+                        </div>
+                        <div className="product-info">
+                          <p className="product-category">{product.categoryName || "Saved Product"}</p>
+                          <h3 className="product-title">
+                            <Link href={`/product/${product.id}`}>{product.name}</Link>
+                          </h3>
+                          <p className="seller-name">
+                            Sold by <strong>{product.storeName || "AfriCart"}</strong>
+                          </p>
+                          <div className="price-line">
+                            <span className="current-price">{formatCurrency(Number(product.price))}</span>
+                            {hasDiscount && Number(product.originalPrice) > Number(product.price) && (
+                              <span className="old-price">{formatCurrency(Number(product.originalPrice))}</span>
+                            )}
+                          </div>
+                          <p className={`price-alert${hasDiscount ? "" : " neutral"}`}>
+                            {hasDiscount ? "↓ Price reduced recently" : "Price unchanged"}
+                          </p>
+                          <div className="card-actions">
+                            <button
+                              type="button"
+                              className="add-cart"
+                              disabled={!inStock || addedCartId === product.id}
+                              onClick={() => handleAddToCart(product.id)}
+                            >
+                              {addedCartId === product.id ? "Added to Cart" : "Add to Cart"}
+                            </button>
+                            <Link href={`/product/${product.id}`} className="view-product" title="View product">
+                              ↗
+                            </Link>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </section>
+              ) : (
+                <section className="empty-state">
+                  <div className="empty-icon">♡</div>
+                  <h2>No matching saved products</h2>
+                  <p>Try another keyword or category to find what you&apos;re looking for.</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setActiveCategory("all");
+                    }}
+                    style={{
+                      padding: "13px 22px",
+                      background: "var(--green)",
+                      color: "white",
+                      border: "none",
+                      borderRadius: "6px",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    Clear Filters
+                  </button>
+                </section>
+              )}
+            </>
           )}
-        </main>
+
+          <section className="wishlist-benefits">
+            <div className="benefit-card">
+              <div className="benefit-icon">♡</div>
+              <div>
+                <h3>Save Your Favourites</h3>
+                <p>Keep your preferred products in one convenient place.</p>
+              </div>
+            </div>
+            <div className="benefit-card">
+              <div className="benefit-icon">↓</div>
+              <div>
+                <h3>Watch Product Prices</h3>
+                <p>Stay informed when saved products become more affordable.</p>
+              </div>
+            </div>
+            <div className="benefit-card">
+              <div className="benefit-icon">↗</div>
+              <div>
+                <h3>Share Your Wishlist</h3>
+                <p>Share your saved products with friends and family.</p>
+              </div>
+            </div>
+          </section>
+
+          {recommendedProducts.length > 0 && (
+            <section className="recommendations">
+              <div className="section-heading">
+                <h2>Recommended For You</h2>
+                <Link href="/products">Explore More →</Link>
+              </div>
+              <div className="recommendation-grid">
+                {recommendedProducts.map((product: any) => {
+                  const imgUrl =
+                    extractCoverImage(product.images || product.image, product.name) ||
+                    getCategoryFallbackImage(product.name);
+                  return (
+                    <article key={product.id} className="recommendation-card">
+                      <Link href={`/product/${product.id}`}>
+                        <img src={imgUrl} alt={product.name} loading="lazy" />
+                      </Link>
+                      <div className="recommendation-info">
+                        <h3>
+                          <Link href={`/product/${product.id}`}>{product.name}</Link>
+                        </h3>
+                        <p>{formatCurrency(Number(product.price))}</p>
+                        <button
+                          type="button"
+                          disabled={savingRecommendation === product.id}
+                          onClick={() => handleAddRecommendation(product.id)}
+                        >
+                          {savingRecommendation === product.id ? "Saving..." : "♡ Add to Wishlist"}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+        </div>
+      </main>
+
+      <Footer />
+      <div className={`toast${toastMessage ? " show" : ""}`} role="status" aria-live="polite">
+        {toastMessage}
       </div>
     </div>
   );
