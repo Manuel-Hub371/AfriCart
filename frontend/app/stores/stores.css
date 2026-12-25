@@ -378,6 +378,8 @@
 }
 
 .ac-stores-page .shop-card {
+  display: block;
+  color: inherit;
   border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
@@ -451,12 +453,27 @@
   color: #c58c46;
   font-size: 11px;
   margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.ac-stores-page .shop-rating span {
+.ac-stores-page .shop-rating-desktop {
   color: var(--muted);
   font-size: 10px;
+  letter-spacing: 0;
+}
+
+.ac-stores-page .shop-rating-desktop span {
   margin-left: 4px;
+}
+
+.ac-stores-page .shop-rating-mobile {
+  color: #c58c46;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0;
+  display: none;
 }
 
 .ac-stores-page .shop-information {
@@ -686,26 +703,33 @@
     gap: 16px 11px;
   }
 
+  .ac-stores-page .shop-card {
+    display: block;
+  }
+
   .ac-stores-page .shop-cover {
-    height: 135px;
+    height: 118px;
   }
 
   .ac-stores-page .shop-card-body {
-    padding: 12px;
+    padding: 12px 12px 10px;
   }
 
   .ac-stores-page .shop-card-title {
-    gap: 7px;
+    gap: 8px;
+    margin-bottom: 6px;
   }
 
   .ac-stores-page .shop-card-title .shop-logo {
-    width: 31px;
-    height: 31px;
-    font-size: 12px;
+    width: 38px;
+    height: 38px;
+    font-size: 14px;
   }
 
   .ac-stores-page .shop-card-title h3 {
-    font-size: 11px;
+    font-size: 13px;
+    line-height: 1.2;
+    margin-bottom: 2px;
   }
 
   .ac-stores-page .verified {
@@ -713,22 +737,44 @@
   }
 
   .ac-stores-page .shop-description {
+    font-size: 9px;
+    line-height: 1.45;
+    margin-bottom: 8px;
+    min-height: 0;
+    -webkit-line-clamp: 2;
+  }
+
+  .ac-stores-page .shop-rating {
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+
+  .ac-stores-page .shop-rating-mobile {
+    display: inline-flex;
+    align-items: center;
     font-size: 10px;
-    min-height: 52px;
+  }
+
+  .ac-stores-page .shop-rating-desktop {
+    display: none;
   }
 
   .ac-stores-page .shop-information {
+    padding-top: 8px;
     font-size: 9px;
   }
 
   .ac-stores-page .shop-footer {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 10px;
+    padding-top: 8px;
+    gap: 8px;
+  }
+
+  .ac-stores-page .location {
+    font-size: 9px;
   }
 
   .ac-stores-page .visit-shop {
-    width: 100%;
+    display: none;
   }
 
   .ac-stores-page .vendor-cta {
@@ -741,6 +787,6 @@
   }
 
   .ac-stores-page .vendor-cta h2 {
-    font-size: 28px;
+    font-size: 27px;
   }
-}
+

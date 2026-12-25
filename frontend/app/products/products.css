@@ -611,15 +611,39 @@
   }
 
   .ac-products-page .toolbar {
-    align-items: flex-start;
-    flex-direction: column;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: nowrap;
   }
 
   .ac-products-page .chips {
+    flex: 1 1 auto;
+    min-width: 0;
     flex-wrap: nowrap;
-    overflow: auto;
-    width: 100%;
-    padding-bottom: 3px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .ac-products-page .chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ac-products-page .sort {
+    flex: 0 0 auto;
+    gap: 6px;
+    font-size: 10px;
+    width: auto;
+    justify-content: flex-end;
+  }
+
+  .ac-products-page .sort select {
+    width: 132px;
+    max-width: 40vw;
+    padding: 8px 24px 8px 8px;
   }
 
   .ac-products-page .chip {
@@ -627,12 +651,9 @@
   }
 
   .ac-products-page .mobile-filter-btn {
-    display: inline-block;
-  }
-
-  .ac-products-page .sort {
-    width: 100%;
-    justify-content: flex-end;
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
   }
 
   .ac-products-page .product-grid {

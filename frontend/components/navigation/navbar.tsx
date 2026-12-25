@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Package, Store, User, Heart, X } from "lucide-react";
+import { Bell, Package, Store, User, Heart, X, Menu, ShoppingBag } from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
 import { apiFetch } from "@/lib/api/client";
 
@@ -22,19 +22,26 @@ export function Navbar() {
   const { logout, user, isAuthenticated } = useAuth();
 
   const [cartItemCount, setCartItemCount] = useState<number>(0);
+  const [wishlistItemCount, setWishlistItemCount] = useState<number>(0);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
 
   const fetchCartAndNotifications = useCallback(async () => {
     if (!isAuthenticated) {
       setCartItemCount(0);
+      setWishlistItemCount(0);
       setNotifications([]);
       setUnreadNotifications(0);
       return;
     }
 
     try {
-      const cartRes = await apiFetch("/api/cart");
+      const [cartRes, wishlistRes, notifRes] = await Promise.all([
+        apiFetch("/api/cart"),
+        apiFetch("/api/wishlist"),
+        apiFetch("/api/notifications"),
+      ]);
+
       if (cartRes.ok) {
         const cartData = await cartRes.json();
         const totalItems = (cartData?.items || []).reduce(
@@ -46,7 +53,14 @@ export function Navbar() {
         setCartItemCount(0);
       }
 
-      const notifRes = await apiFetch("/api/notifications");
+      if (wishlistRes.ok) {
+        const wishlistData = await wishlistRes.json();
+        const list = Array.isArray(wishlistData) ? wishlistData : wishlistData.items || wishlistData.wishlist || [];
+        setWishlistItemCount(list.length);
+      } else {
+        setWishlistItemCount(0);
+      }
+
       if (notifRes.ok) {
         const notifData = await notifRes.json();
         const list = Array.isArray(notifData) ? notifData : notifData.notifications || [];
@@ -64,13 +78,16 @@ export function Navbar() {
 
     const handleCartUpdate = () => fetchCartAndNotifications();
     const handleNotifUpdate = () => fetchCartAndNotifications();
+    const handleWishlistUpdate = () => fetchCartAndNotifications();
 
     window.addEventListener("cart:updated", handleCartUpdate);
     window.addEventListener("notifications:updated", handleNotifUpdate);
+    window.addEventListener("wishlist:updated", handleWishlistUpdate);
 
     return () => {
       window.removeEventListener("cart:updated", handleCartUpdate);
       window.removeEventListener("notifications:updated", handleNotifUpdate);
+      window.removeEventListener("wishlist:updated", handleWishlistUpdate);
     };
   }, [fetchCartAndNotifications]);
 
@@ -280,13 +297,24 @@ export function Navbar() {
             </span>
             <span>africart<em className="not-italic text-africart-terra">.</em></span>
           </Link>
-          <div className="flex items-center gap-[16px]">
-            <Link href="/profile/wishlist" aria-label="Wishlist" className="text-africart-green text-[22px]">♡</Link>
-            <Link href="/cart" aria-label="Cart" className="relative text-africart-green text-[22px]">
-              ▢
+          <div className="flex items-center gap-[14px]">
+            <Link href="/cart" aria-label="Cart" className="relative text-africart-green leading-none">
+              <ShoppingBag className="h-[22px] w-[22px]" />
               {cartItemCount > 0 && (
                 <span className="absolute -top-1 -right-2 min-w-[16px] h-[16px] px-1 grid place-items-center rounded-full bg-africart-terra text-white text-[8px] font-bold">
                   {cartItemCount > 99 ? "99+" : cartItemCount}
+                </span>
+              )}
+            </Link>
+            <Link
+              href={isAuthenticated ? "/profile/wishlist" : "/auth/login"}
+              aria-label="Wishlist"
+              className="relative text-africart-green leading-none"
+            >
+              <Heart className="h-[22px] w-[22px]" />
+              {wishlistItemCount > 0 && (
+                <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 grid place-items-center rounded-full bg-africart-terra text-white text-[8px] font-bold">
+                  {wishlistItemCount > 99 ? "99+" : wishlistItemCount}
                 </span>
               )}
             </Link>
@@ -294,9 +322,9 @@ export function Navbar() {
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-              className="border-0 bg-transparent text-africart-green text-[22px] leading-none"
+              className="border-0 bg-transparent text-africart-green leading-none"
             >
-              {mobileMenuOpen ? <X className="h-[22px] w-[22px]" /> : "☰"}
+              {mobileMenuOpen ? <X className="h-[22px] w-[22px]" /> : <Menu className="h-[22px] w-[22px]" />}
             </button>
           </div>
           <form onSubmit={handleSearchSubmit} role="search" className="col-span-2 h-[41px] flex items-center gap-[10px] pl-[14px] pr-[5px] bg-white border border-africart-line rounded-[7px]">

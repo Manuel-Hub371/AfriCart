@@ -365,7 +365,7 @@ export default function StoresPage() {
                   ? "Popular shop"
                   : undefined;
                 return (
-                  <article className="shop-card" key={store.id}>
+                  <Link href={`/stores/${store.id}`} className="shop-card" key={store.id}>
                     <ShopCover store={store} badge={badge} />
                     <div className="shop-card-body">
                       <div className="shop-card-title">
@@ -378,8 +378,11 @@ export default function StoresPage() {
                       <p className="shop-description">
                         {store.description || "Independent seller offering curated products on AfriCart."}
                       </p>
-                      <div className="shop-rating">
-                        {ratingStars(rating)} <span>{rating.toFixed(1)} · {store.numReviews || 0} reviews</span>
+                      <div className="shop-rating" aria-label={`Rated ${rating.toFixed(1)} out of 5`}>
+                        <span className="shop-rating-mobile" aria-hidden="true">★ {rating.toFixed(1)}</span>
+                        <span className="shop-rating-desktop">
+                          {ratingStars(rating)} <span>{rating.toFixed(1)} · {store.numReviews || 0} reviews</span>
+                        </span>
                       </div>
                       <div className="shop-information">
                         <span>{store.category}</span>
@@ -387,12 +390,10 @@ export default function StoresPage() {
                       </div>
                       <div className="shop-footer">
                         <span className="location">⌖ {store.location}</span>
-                        <Link href={`/stores/${store.id}`} className="visit-shop">
-                          Visit shop →
-                        </Link>
+                        <span className="visit-shop">Visit shop →</span>
                       </div>
                     </div>
-                  </article>
+                  </Link>
                 );
               })}
             </div>

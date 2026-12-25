@@ -638,79 +638,121 @@
 
 @media (max-width: 760px) {
   .ac-storefront .container {
-    width: calc(100% - 36px);
+    width: calc(100% - 32px);
   }
 
   .ac-storefront .breadcrumb {
-    padding: 15px 0;
+    padding: 14px 0;
   }
 
   .ac-storefront .store-cover {
-    height: 180px;
-    border-radius: 7px;
+    height: 170px;
+    border-radius: 8px;
+  }
+
+  .ac-storefront .cover-label {
+    left: 16px;
+    right: 16px;
+    bottom: 14px;
+    font-size: 9px;
+    line-height: 1.4;
   }
 
   .ac-storefront .store-profile {
-    align-items: flex-start;
-    gap: 12px;
-    padding: 0 8px;
-    margin-top: -29px;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    align-items: start;
+    gap: 10px 12px;
+    padding: 0 6px;
+    margin-top: -30px;
   }
 
   .ac-storefront .store-avatar {
     width: 76px;
     height: 76px;
-    flex-basis: 76px;
+    flex-basis: auto;
     border-width: 4px;
-    border-radius: 15px;
+    border-radius: 16px;
     font-size: 27px;
   }
 
   .ac-storefront .store-details {
-    padding-top: 34px;
     min-width: 0;
+    padding-top: 34px;
+    padding-bottom: 0;
+  }
+
+  .ac-storefront .store-name-row {
+    gap: 8px;
   }
 
   .ac-storefront .store-name-row h1 {
-    font-size: 19px;
+    font-size: 20px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 
   .ac-storefront .store-description {
-    font-size: 9px;
+    margin: 6px 0 8px;
+    font-size: 10px;
+    line-height: 1.6;
   }
 
   .ac-storefront .store-meta {
-    gap: 7px 12px;
-    font-size: 8px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    font-size: 9px;
+    line-height: 1.45;
+  }
+
+  .ac-storefront .store-meta span {
+    min-width: 0;
   }
 
   .ac-storefront .store-actions {
-    padding: 0;
-    margin-top: 12px;
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    padding: 4px 0 0;
+    margin-top: 2px;
   }
 
   .ac-storefront .store-actions .btn {
-    min-height: 37px;
-    padding: 0 12px;
+    flex: 1 1 calc(33.333% - 8px);
+    min-width: 0;
+    min-height: 38px;
+    padding: 0 10px;
     font-size: 9px;
+    white-space: nowrap;
   }
 
   .ac-storefront .store-nav {
-    margin-top: 22px;
+    margin-top: 20px;
   }
 
   .ac-storefront .store-nav-inner {
-    gap: 22px;
+    gap: 20px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .ac-storefront .store-nav-inner::-webkit-scrollbar {
+    display: none;
   }
 
   .ac-storefront .store-nav a {
-    font-size: 9px;
+    padding: 14px 0;
+    font-size: 10px;
+    flex: 0 0 auto;
   }
 
   .ac-storefront .store-content {
     display: block;
-    padding-top: 30px;
+    padding-top: 24px;
     padding-bottom: 50px;
   }
 
@@ -720,12 +762,26 @@
 
   .ac-storefront .mobile-category-tabs {
     display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .ac-storefront .mobile-category-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ac-storefront .mobile-category-tabs button {
+    flex: 0 0 auto;
   }
 
   .ac-storefront .catalogue-header {
     align-items: flex-start;
     flex-direction: column;
-    gap: 13px;
+    gap: 12px;
+    margin-bottom: 18px;
   }
 
   .ac-storefront .catalogue-header h2 {
@@ -733,29 +789,39 @@
   }
 
   .ac-storefront .catalogue-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 128px;
+    gap: 8px;
     width: 100%;
   }
 
   .ac-storefront .catalogue-controls input {
-    flex: 1;
+    width: 100%;
     min-width: 0;
   }
 
   .ac-storefront .catalogue-controls select {
-    max-width: 130px;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
   }
 
   .ac-storefront .products {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 12px;
+    gap: 18px 12px;
+  }
+
+  .ac-storefront .product-card {
+    min-width: 0;
   }
 
   .ac-storefront .product-image {
-    height: clamp(165px, 51vw, 235px);
+    height: clamp(160px, 48vw, 230px);
   }
 
   .ac-storefront .product-info h3 {
     font-size: 10px;
+    line-height: 1.4;
   }
 
   .ac-storefront .price {
@@ -767,9 +833,32 @@
     gap: 25px;
   }
 
+  .ac-storefront .review-summary {
+    align-items: flex-start;
+  }
+
   .ac-storefront .toast {
     right: 16px;
     bottom: 78px;
+  }
+}
+
+@media (max-width: 420px) {
+  .ac-storefront .store-meta {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .ac-storefront .store-actions .btn {
+    flex-basis: calc(50% - 8px);
+  }
+
+  .ac-storefront .store-actions .btn:first-child {
+    flex-basis: 100%;
+  }
+
+  .ac-storefront .catalogue-controls {
+    grid-template-columns: 1fr;
   }
 }
 
