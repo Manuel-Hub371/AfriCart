@@ -1,7 +1,7 @@
 "use client";
 
 import "./storefront.css";
-import { useEffect, useState, use, useMemo, Suspense } from "react";
+import { useEffect, useState, use, useMemo, useRef, Suspense } from "react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/footer/footer";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -165,6 +165,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   const [visibleCount, setVisibleCount] = useState(6);
   const [toastMessage, setToastMessage] = useState("");
   const [activeTab, setActiveTab] = useState<StorefrontTab>("products");
+  const lastHandledHashRef = useRef<string>("");
 
   useEffect(() => {
     async function fetchStore() {
@@ -219,16 +220,21 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
 
   useEffect(() => {
     if (!store) return;
-    const shouldSyncHash = window.location.hash || (searchParams?.get("tab") && getTabFromHash(`#${searchParams.get("tab")}`));
-    if (shouldSyncHash) {
-      const timer = window.setTimeout(() => {
-        const target = document.getElementById(activeTab);
-        if (target && window.matchMedia("(max-width: 760px)").matches) {
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      }, 80);
-      return () => window.clearTimeout(timer);
-    }
+    const hashTab = getTabFromHash(window.location.hash);
+    const tabParam = searchParams?.get("tab");
+    const paramTab = getTabFromHash(tabParam ? `#${tabParam}` : "");
+    const requestedTab = hashTab || paramTab;
+    if (!requestedTab) return;
+    const marker = `${window.location.pathname}${window.location.search}#${requestedTab}`;
+    if (lastHandledHashRef.current === marker) return;
+    lastHandledHashRef.current = marker;
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById(requestedTab);
+      if (target && window.matchMedia("(max-width: 760px)").matches) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 80);
+    return () => window.clearTimeout(timer);
   }, [activeTab, searchParams, store]);
 
   const handleTabSelect = (tab: StorefrontTab) => {
@@ -236,6 +242,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
     if (typeof window === "undefined") return;
     const nextUrl = `${window.location.pathname}${window.location.search}#${tab}`;
     window.history.pushState(null, "", nextUrl);
+    lastHandledHashRef.current = nextUrl;
   };
 
   useEffect(() => {

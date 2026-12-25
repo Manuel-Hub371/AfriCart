@@ -204,9 +204,16 @@
   align-items: center;
   gap: 32px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.ac-storefront .store-nav-inner::-webkit-scrollbar {
+  display: none;
 }
 
 .ac-storefront .store-nav a {
+  flex: 0 0 auto;
   padding: 15px 0;
   color: var(--muted);
   font-size: 10px;
@@ -516,10 +523,8 @@
   min-width: 0;
 }
 
-@media (min-width: 761px) {
-  .ac-storefront .store-tab-panel[aria-hidden="true"] {
-    display: none !important;
-  }
+.ac-storefront .store-tab-panel[aria-hidden="true"] {
+  display: none !important;
 }
 
 .ac-storefront .information-section {
