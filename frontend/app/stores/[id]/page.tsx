@@ -210,7 +210,11 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
 
     syncTabFromLocation();
     window.addEventListener("hashchange", syncTabFromLocation);
-    return () => window.removeEventListener("hashchange", syncTabFromLocation);
+    window.addEventListener("popstate", syncTabFromLocation);
+    return () => {
+      window.removeEventListener("hashchange", syncTabFromLocation);
+      window.removeEventListener("popstate", syncTabFromLocation);
+    };
   }, [searchParams]);
 
   useEffect(() => {
@@ -564,7 +568,6 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             role="tabpanel"
             aria-labelledby={tabId("products")}
             aria-hidden={panelHidden("products")}
-            hidden={panelHidden("products")}
           >
             <div className="store-content">
               <aside className="sidebar">
@@ -691,7 +694,6 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             role="tabpanel"
             aria-labelledby={tabId("about")}
             aria-hidden={panelHidden("about")}
-            hidden={panelHidden("about")}
           >
             <div className="information-grid single-column">
               <div>
@@ -720,7 +722,6 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             role="tabpanel"
             aria-labelledby={tabId("policies")}
             aria-hidden={panelHidden("policies")}
-            hidden={panelHidden("policies")}
           >
             <div className="information-grid single-column">
               <div>
@@ -744,7 +745,6 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             role="tabpanel"
             aria-labelledby={tabId("reviews")}
             aria-hidden={panelHidden("reviews")}
-            hidden={panelHidden("reviews")}
           >
             <div className="eyebrow">Customer feedback</div>
             <h2>Reviews from {store.name} customers</h2>
@@ -760,30 +760,6 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                 <article key={rev.id} className="review-card">
                   <strong>{rev.customerName || "Customer"}</strong>
                   <div className="rating">{"ï¿½~.".repeat(Math.max(0, Math.min(5, Math.round(Number(rev.rating) || 0))))}</div>
-                  <p>{rev.comment}</p>
-                  <p>{rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : ""}</p>
-                </article>
-              ))
-            ) : (
-              <div className="empty-state">No customer reviews yet. Be the first to shop and leave a review.</div>
-            )}
-          </section>
-
-          <section id="reviews" className="information-section">
-            <div className="eyebrow">Customer feedback</div>
-            <h2>Reviews from {store.name} customers</h2>
-            <div className="review-summary">
-              <div className="review-score">{storeRating}</div>
-              <div>
-                <div className="rating">{"â˜…".repeat(Math.max(0, Math.min(5, Math.round(Number(store.rating) || 0))))}</div>
-                <p>Based on {store.numReviews || 0} customer reviews</p>
-              </div>
-            </div>
-            {reviews.length > 0 ? (
-              reviews.map((rev: any) => (
-                <article key={rev.id} className="review-card">
-                  <strong>{rev.customerName || "Customer"}</strong>
-                  <div className="rating">{"â˜…".repeat(Math.max(0, Math.min(5, Math.round(Number(rev.rating) || 0))))}</div>
                   <p>{rev.comment}</p>
                   <p>{rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : ""}</p>
                 </article>

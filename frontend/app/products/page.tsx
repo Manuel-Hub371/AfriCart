@@ -238,10 +238,6 @@ function ProductsContent() {
     updateQueryParams({ category: nextCategories.length > 0 ? nextCategories.join(",") : null });
   };
 
-  const handlePillCategorySelect = (catSlug: string) => {
-    updateQueryParams({ category: catSlug || null });
-  };
-
   const handleRatingSelect = (r?: number) => {
     updateQueryParams({ rating: r !== undefined ? r.toString() : null });
   };
@@ -314,7 +310,6 @@ function ProductsContent() {
   const totalPages = productsData?.totalPages || 1;
   const currentPage = productsData?.page || page;
 
-  const quickCategories = categories.slice(0, 6);
   const activeFiltersCount =
     (query ? 1 : 0) +
     selectedCategories.length +
@@ -440,36 +435,13 @@ function ProductsContent() {
 
           <div className="listing">
             <div className="toolbar">
-              <div className="chips">
-                <button
-                  type="button"
-                  className={selectedCategories.length === 0 ? "chip active" : "chip"}
-                  onClick={() => handlePillCategorySelect("")}
-                >
-                  All products
-                </button>
-                {quickCategories.map((cat) => {
-                  const catSlug = cat.slug || cat.id || cat.name.toLowerCase();
-                  const isActive = selectedCategories.length === 1 && selectedCategories[0] === catSlug;
-                  return (
-                    <button
-                      type="button"
-                      key={cat.id || catSlug}
-                      className={isActive ? "chip active" : "chip"}
-                      onClick={() => handlePillCategorySelect(catSlug)}
-                    >
-                      {cat.name}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  className="chip mobile-filter-btn"
-                  onClick={() => setMobileFilterOpen(true)}
-                >
-                  Filters{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ""}
-                </button>
-              </div>
+              <button
+                type="button"
+                className="chip mobile-filter-btn"
+                onClick={() => setMobileFilterOpen(true)}
+              >
+                Filters{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ""}
+              </button>
               <label className="sort">
                 Sort by{" "}
                 <select value={sortBy} onChange={(e) => handleSortChange(e.target.value)}>
