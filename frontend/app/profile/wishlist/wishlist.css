@@ -1,19 +1,18 @@
 .ac-wishlist-page {
-  --green: #174c38;
-  --green-dark: #103a2b;
-  --green-light: #eaf2ed;
-  --cream: #faf9f5;
+  --green: #194b38;
+  --green-dark: #143f2f;
+  --green-light: #edf3ef;
+  --cream: #f7f8f7;
   --white: #ffffff;
-  --terracotta: #c66c4e;
-  --text: #252a26;
-  --muted: #777e78;
-  --border: #e9e9e3;
-  --danger: #c94f4f;
+  --terracotta: #c8953e;
+  --text: #252d28;
+  --muted: #7b857e;
+  --border: #e8ebe8;
+  --danger: #c45c5c;
   --radius: 13px;
   --shadow: 0 8px 28px rgba(25, 45, 34, 0.06);
   background: var(--cream);
   color: var(--text);
-  font: 14px/1.6 "DM Sans", Inter, Arial, sans-serif;
 }
 
 .ac-wishlist-page * {
