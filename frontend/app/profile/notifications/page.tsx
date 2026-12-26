@@ -2,8 +2,7 @@
 
 import "./notifications.css";
 import { useEffect, useMemo, useState } from "react";
-import { Navbar } from "@/components/navigation/navbar";
-import { Footer } from "@/components/footer/footer";
+import CustomerAccountShell from "@/components/profile/customer-account-shell";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
 
@@ -283,39 +282,9 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="ac-notifications-page min-h-screen flex flex-col justify-between">
-      <Navbar />
-
-      <main className="flex-1 pb-16">
-        <div className="container">
-          <nav className="breadcrumbs" aria-label="Breadcrumb">
-            <Link href="/">Home</Link> / <span>Notifications</span>
-          </nav>
-
-          <section className="page-heading">
-            <div className="heading-left">
-              <h1>Notifications</h1>
-              <p>Stay informed about your orders, account and marketplace activities.</p>
-            </div>
-            <div className="heading-actions">
-              <button
-                type="button"
-                className="heading-btn"
-                onClick={handleMarkAllRead}
-                disabled={unreadCount === 0}
-              >
-                ✓ Mark All as Read
-              </button>
-              <button
-                type="button"
-                className="heading-btn primary"
-                onClick={() => setShowPreferences(true)}
-              >
-                ⚙ Preferences
-              </button>
-            </div>
-          </section>
-
+    <CustomerAccountShell title="Notifications" subtitle="Stay informed about your orders, account and marketplace activities." breadcrumb="Notifications"
+      headerAction={<div style={{display:"flex",gap:10,flexWrap:"wrap"}}><button type="button" className="btn-secondary" onClick={handleMarkAllRead} disabled={unreadCount === 0}>Mark All as Read</button><button type="button" className="btn-primary" onClick={() => setShowPreferences(true)}>Preferences</button></div>}>
+        <div className="ac-notifications-page"><div className="container">
           <section className="notification-stats">
             <div className="stat-card">
               <div className="stat-icon">♧</div>
@@ -557,13 +526,8 @@ export default function NotificationsPage() {
               )}
             </div>
           </section>
-        </div>
-      </main>
-
-      <Footer />
-      <div className={`toast${toastMessage ? " show" : ""}`} role="status" aria-live="polite">
-        {toastMessage}
-      </div>
-    </div>
+        </div></div>
+      {toastMessage && <div className="ac-notifications-page"><div className="toast show" role="status" aria-live="polite">{toastMessage}</div></div>}
+    </CustomerAccountShell>
   );
 }

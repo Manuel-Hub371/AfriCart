@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import DashboardSidebar from "@/components/profile/dashboard-sidebar";
-import DashboardHeader from "@/components/profile/dashboard-header";
+import CustomerAccountShell from "@/components/profile/customer-account-shell";
 import { useAuth } from "@/lib/auth/context";
 import { useUpload } from "@/lib/hooks/use-upload";
 import { Button } from "@/components/ui/button";
@@ -33,7 +32,6 @@ const STEPS = [
 ];
 
 export default function BecomeVendorPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const { upgradeToVendor } = useAuth();
   const { uploadFile } = useUpload();
 
@@ -156,24 +154,8 @@ export default function BecomeVendorPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      <DashboardSidebar
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-      />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
-
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-4xl mx-auto w-full space-y-4">
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200/80 shadow-2xs">
-            <h1 className="text-lg sm:text-2xl font-extrabold text-gray-900 tracking-tight">
-              Become an AfriCart Vendor
-            </h1>
-            <p className="text-xs text-gray-500 font-medium mt-0.5">
-              Complete the 5-step onboarding wizard to start selling your products across Africa
-            </p>
-          </div>
+    <CustomerAccountShell title="Become an AfriCart Vendor" subtitle="Complete the 5-step onboarding wizard to start selling your products across Africa." breadcrumb="Become a Vendor">
+        <div className="stack" style={{maxWidth: 900}}>
 
           <div className="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/80 shadow-2xs">
             <div className="flex items-center justify-between gap-1 overflow-x-auto no-scrollbar">
@@ -568,8 +550,7 @@ export default function BecomeVendorPage() {
               </div>
             </form>
           </div>
-        </main>
-      </div>
-    </div>
+        </div>
+    </CustomerAccountShell>
   );
 }

@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, Suspense } from "react";
-import DashboardSidebar from "@/components/profile/dashboard-sidebar";
-import DashboardHeader from "@/components/profile/dashboard-header";
+import CustomerAccountShell from "@/components/profile/customer-account-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Send, Store, Loader2, MessageSquare, Paperclip, FileText, X } from "lucide-react";
@@ -38,7 +37,6 @@ interface Message {
 }
 
 function MessagesContent() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const searchParams = useSearchParams();
   const initialConvId = searchParams.get("conversationId");
 
@@ -186,21 +184,9 @@ function MessagesContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      <DashboardSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-        <DashboardHeader onMenuClick={() => setSidebarOpen(true)} />
-
-        <main className="flex-1 flex flex-col p-3 sm:p-6 lg:p-8 min-h-0 overflow-hidden space-y-2 sm:space-y-4">
-          <div>
-            <h1 className="text-xl sm:text-3xl font-black text-gray-900 tracking-tight">Messages</h1>
-            <p className="text-xs text-gray-500 font-medium mt-0.5">
-              Communicate directly with store vendors about your inquiries and orders
-            </p>
-          </div>
-
-          <div className="flex-1 bg-white rounded-xl sm:rounded-2xl border border-gray-200 shadow-2xs flex overflow-hidden min-h-0">
+    <CustomerAccountShell title="Messages" subtitle="Communicate directly with store vendors about your inquiries and orders." breadcrumb="Messages">
+        <div className="flex-1" style={{minHeight:"calc(100vh - 250px)"}}>
+          <div className="bg-white rounded-xl border border-gray-200 flex overflow-hidden" style={{minHeight:"calc(100vh - 260px)"}}>
             {/* Conversation List - Hidden on mobile if active chat is open */}
             <div className={`w-full sm:w-80 border-r border-gray-200 flex flex-col flex-shrink-0 ${activeConversationId ? "hidden sm:flex" : "flex"}`}>
               <div className="p-3 border-b border-gray-100 bg-gray-50 font-bold text-gray-800 text-xs flex items-center gap-1.5">
@@ -436,9 +422,8 @@ function MessagesContent() {
               )}
             </div>
           </div>
-        </main>
-      </div>
-    </div>
+        </div>
+    </CustomerAccountShell>
   );
 }
 

@@ -2,8 +2,7 @@
 
 import "./wishlist.css";
 import { useEffect, useState, useMemo } from "react";
-import { Navbar } from "@/components/navigation/navbar";
-import { Footer } from "@/components/footer/footer";
+import CustomerAccountShell from "@/components/profile/customer-account-shell";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api/client";
@@ -227,30 +226,9 @@ export default function WishlistPage() {
   };
 
   return (
-    <div className="ac-wishlist-page min-h-screen flex flex-col justify-between">
-      <Navbar />
-
-      <main className="flex-1 pb-16">
-        <div className="container">
-          <nav className="breadcrumbs" aria-label="Breadcrumb">
-            <Link href="/">Home</Link> / <span>My Wishlist</span>
-          </nav>
-
-          <section className="wishlist-heading">
-            <div className="heading-left">
-              <h1>My Wishlist <span style={{ color: "var(--terracotta)" }}>♡</span></h1>
-              <p>Keep track of the products you love and want to buy later.</p>
-            </div>
-            <div className="heading-actions">
-              <button type="button" className="share-btn" onClick={handleShareWishlist}>
-                ↗ Share Wishlist
-              </button>
-              <Link href="/products" className="continue-btn">
-                Continue Shopping →
-              </Link>
-            </div>
-          </section>
-
+    <CustomerAccountShell title="My Wishlist" subtitle="Keep track of the products you love and want to buy later." breadcrumb="My Wishlist"
+      headerAction={<div style={{display:"flex",gap:10,flexWrap:"wrap"}}><button type="button" className="btn-secondary" onClick={handleShareWishlist}>Share Wishlist</button><Link href="/products" className="btn-primary">Continue Shopping ?</Link></div>}>
+        <div className="ac-wishlist-page"><div className="container">
           {isLoading ? (
             <div className="skeleton-grid">
               {[1, 2, 3, 4].map((i) => (
@@ -497,13 +475,8 @@ export default function WishlistPage() {
               </div>
             </section>
           )}
-        </div>
-      </main>
-
-      <Footer />
-      <div className={`toast${toastMessage ? " show" : ""}`} role="status" aria-live="polite">
-        {toastMessage}
-      </div>
-    </div>
+        </div></div>
+        {toastMessage && <div className="ac-wishlist-page"><div className={`toast show`} role="status" aria-live="polite">{toastMessage}</div></div>}
+    </CustomerAccountShell>
   );
 }
