@@ -472,6 +472,7 @@ export class CatalogService {
       taxId: (vp as any)?.verification?.taxId || null,
       website: store.website || null,
       businessHours: store.businessHours || null,
+      socialLinks: store.socialLinks || null,
       city: store.city || vp?.city || null,
       region: store.region || vp?.region || null,
       country: store.country || vp?.country || null,

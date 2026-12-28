@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
 import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
-import { CalendarDays, Loader2, MapPin, Package, Star, Store as StoreIcon } from "lucide-react";
+import { Building2, CalendarDays, Globe2, Link2, Loader2, Mail, MapPin, Package, Phone, Star, Store as StoreIcon } from "lucide-react";
 import { MarkdownDocument } from "@/components/vendor/markdown-policy-editor";
 
 function formatPrice(value: any): string {
@@ -23,6 +23,18 @@ function getProductTag(product: any): string | null {
   if (product.isFeatured) return "Featured";
   if (product.isDiscounted && Number(product.discountPercent) > 0) return `-${product.discountPercent}%`;
   return null;
+}
+
+function safeWebsiteUrl(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const url = value.trim();
+  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+}
+
+function safeSocialUrl(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const url = value.trim();
+  return /^https?:\/\//i.test(url) ? url : null;
 }
 
 function StoreProductCard({ product, onToast }: { product: any; onToast: (message: string) => void }) {
@@ -146,6 +158,65 @@ const STOREFRONT_TABS: StorefrontTab[] = ["products", "about", "reviews", "polic
 function getTabFromHash(hash: string): StorefrontTab | null {
   const normalized = hash.replace("#", "").trim().toLowerCase();
   return STOREFRONT_TABS.includes(normalized as StorefrontTab) ? (normalized as StorefrontTab) : null;
+}
+
+function AboutStoreSection({ store, panelClass, hidden }: { store: any; panelClass: string; hidden: boolean }) {
+  const location = store.businessAddress || [store.city, store.region, store.country].filter(Boolean).join(", ");
+  const socialLinks = (store.socialLinks && typeof store.socialLinks === "object" ? store.socialLinks : {}) as Record<string, unknown>;
+  const hasContactDetails = Boolean(store.contactEmail || store.contactPhone || location || store.website || Object.values(socialLinks).some((value) => safeSocialUrl(value)));
+  const joinedDate = store.createdAt ? new Date(store.createdAt) : null;
+  const joinedLabel = joinedDate && !Number.isNaN(joinedDate.getTime())
+    ? joinedDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })
+    : null;
+
+  return (
+    <section id="about" className={`information-section store-tab-panel ${panelClass}`} role="tabpanel" aria-labelledby="store-tab-about" aria-hidden={hidden}>
+      <div className="about-store-layout">
+        <article className="about-store-card about-store-description">
+          <div className="about-section-heading">
+            <div className="eyebrow">The store story</div>
+            <h2>About This Store</h2>
+            <p>Learn more about the business, its products and the people behind this AfriCart store.</p>
+          </div>
+          <div className="about-description-content">
+            {store.fullDescription ? <MarkdownDocument content={store.fullDescription} /> : <p className="about-empty">This store has not added an About description yet.</p>}
+          </div>
+        </article>
+
+        <div className="about-store-sidebar">
+          <section className="about-store-card about-info-card">
+            <div className="about-card-heading"><h3>Contact Information</h3><p>Reach this store using the contact details they have provided.</p></div>
+            <div className="about-info-list">
+              {store.contactEmail && <div className="about-info-row"><span className="about-info-icon"><Mail size={15} /></span><div><span className="about-info-label">Email</span><a className="about-info-value" href={`mailto:${store.contactEmail}`}>{store.contactEmail}</a></div></div>}
+              {store.contactPhone && <div className="about-info-row"><span className="about-info-icon"><Phone size={15} /></span><div><span className="about-info-label">Phone</span><a className="about-info-value" href={`tel:${store.contactPhone}`}>{store.contactPhone}</a></div></div>}
+              {location && <div className="about-info-row"><span className="about-info-icon"><MapPin size={15} /></span><div><span className="about-info-label">Location</span><span className="about-info-value">{location}</span></div></div>}
+              {safeWebsiteUrl(store.website) && <div className="about-info-row"><span className="about-info-icon"><Globe2 size={15} /></span><div><span className="about-info-label">Website</span><a className="about-info-value" href={safeWebsiteUrl(store.website)!} target="_blank" rel="noreferrer">{store.website}</a></div></div>}
+              {Object.entries(socialLinks).map(([network, value]) => {
+                const url = safeSocialUrl(value);
+                if (!url) return null;
+                return <div className="about-info-row" key={network}><span className="about-info-icon"><Link2 size={15} /></span><div><span className="about-info-label">{network}</span><a className="about-info-value" href={url} target="_blank" rel="noreferrer">Open {network}</a></div></div>;
+              })}
+              {!hasContactDetails && <p className="about-empty">No public contact details have been added yet.</p>}
+            </div>
+          </section>
+
+          <section className="about-store-card about-info-card">
+            <div className="about-card-heading"><h3>Business Information</h3><p>Public profile information shared by this store.</p></div>
+            <div className="about-info-list">
+              {store.businessName && <div className="about-info-row"><span className="about-info-icon"><Building2 size={15} /></span><div><span className="about-info-label">Business name</span><span className="about-info-value">{store.businessName}</span></div></div>}
+              {store.businessType && <div className="about-info-row"><span className="about-info-icon"><StoreIcon size={15} /></span><div><span className="about-info-label">Business type</span><span className="about-info-value">{store.businessType}</span></div></div>}
+              {store.category && <div className="about-info-row"><span className="about-info-icon"><Package size={15} /></span><div><span className="about-info-label">Category</span><span className="about-info-value">{store.category}</span></div></div>}
+              {!store.businessName && !store.businessType && !store.category && <p className="about-empty">No public business information has been added yet.</p>}
+            </div>
+          </section>
+
+          <section className="about-store-card about-info-card about-joined-card">
+            <div className="about-info-row"><span className="about-info-icon"><CalendarDays size={15} /></span><div><span className="about-info-label">On AfriCart Since</span><span className="about-info-value">{joinedLabel || "Date unavailable"}</span></div></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
@@ -715,12 +786,15 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             </div>
           </section>
 
+          <AboutStoreSection store={store} panelClass={panelState("about")} hidden={panelHidden("about")} />
+
           <section
-            id="about"
+            id="about-legacy"
             className={`information-section store-tab-panel ${panelState("about")}`}
             role="tabpanel"
             aria-labelledby={tabId("about")}
-            aria-hidden={panelHidden("about")}
+            aria-hidden="true"
+            style={{ display: "none" }}
           >
             <div className="information-grid single-column">
               <div>
