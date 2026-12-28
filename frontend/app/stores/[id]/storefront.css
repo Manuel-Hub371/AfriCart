@@ -54,52 +54,58 @@
 }
 
 .ac-storefront .store-cover {
-  height: 280px;
+  height: clamp(240px, 26vw, 280px);
   position: relative;
   overflow: hidden;
-  border-radius: 10px;
-  background: #d8ddd4;
+  border-radius: 16px;
+  background: #e7ebe6;
+  border: 1px solid rgba(32, 41, 35, 0.08);
 }
 
 .ac-storefront .store-cover img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   display: block;
-  filter: brightness(0.78);
-}
-
-.ac-storefront .cover-label {
-  position: absolute;
-  bottom: 22px;
-  left: 28px;
-  color: white;
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  background: #e7ebe6;
 }
 
 .ac-storefront .store-profile {
   display: flex;
   align-items: flex-end;
-  gap: 20px;
-  padding: 0 28px;
-  margin-top: -38px;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 0 24px 22px;
+  margin-top: -52px;
   position: relative;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 16px 16px;
+}
+
+.ac-storefront .store-identity {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  min-width: 0;
+  flex: 1;
 }
 
 .ac-storefront .store-avatar {
-  width: 104px;
-  height: 104px;
-  flex: 0 0 104px;
+  width: 112px;
+  height: 112px;
+  flex: 0 0 112px;
   display: grid;
   place-items: center;
-  border: 6px solid var(--cream);
-  border-radius: 20px;
+  border: 7px solid var(--white);
+  border-radius: 18px;
   background: var(--green);
-  color: white;
+  color: var(--white);
   font: 800 36px "Manrope", "DM Sans", sans-serif;
   overflow: hidden;
+  box-shadow: 0 2px 0 rgba(32, 41, 35, 0.08);
 }
 
 .ac-storefront .store-avatar img {
@@ -110,54 +116,92 @@
 
 .ac-storefront .store-details {
   flex: 1;
-  padding-bottom: 4px;
+  min-width: 0;
+  padding-bottom: 2px;
 }
 
 .ac-storefront .store-name-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   flex-wrap: wrap;
 }
 
 .ac-storefront .store-name-row h1 {
   margin: 0;
-  font: 800 26px "Manrope", "DM Sans", sans-serif;
-  letter-spacing: -0.8px;
+  color: #18221c;
+  font: 800 clamp(24px, 2.5vw, 32px)/1.15 "Manrope", "DM Sans", sans-serif;
+  letter-spacing: -0.9px;
 }
 
 .ac-storefront .verified {
-  padding: 4px 9px;
-  border-radius: 4px;
-  background: #e1ebe1;
-  color: var(--green);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #edf6ef;
+  color: #267346;
   font-size: 9px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.ac-storefront .verified svg {
+  width: 12px;
+  height: 12px;
 }
 
 .ac-storefront .store-description {
-  margin: 5px 0;
-  color: var(--muted);
-  font-size: 11px;
+  max-width: 640px;
+  margin: 8px 0 12px;
+  color: #56635a;
+  font-size: 12px;
+  line-height: 1.55;
 }
 
 .ac-storefront .store-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
-  color: var(--muted);
-  font-size: 9px;
+  gap: 9px 18px;
+  color: #6c776f;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.ac-storefront .legacy-meta { display: none; }
+
+.ac-storefront .store-meta-modern span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.ac-storefront .store-meta-modern svg {
+  width: 13px;
+  height: 13px;
+  color: var(--green);
+  stroke-width: 2;
 }
 
 .ac-storefront .store-meta strong {
-  color: var(--ink);
+  color: #344139;
+  font-weight: 700;
+}
+
+.ac-storefront .store-meta em {
+  color: #6c776f;
+  font-style: normal;
 }
 
 .ac-storefront .store-actions {
   display: flex;
   gap: 9px;
-  padding-bottom: 7px;
+  align-items: center;
+  padding-bottom: 3px;
   flex-wrap: wrap;
+  flex: 0 0 auto;
 }
 
 .ac-storefront .btn {
@@ -166,13 +210,16 @@
   justify-content: center;
   align-items: center;
   gap: 6px;
-  padding: 0 17px;
-  border: 1px solid var(--green);
-  border-radius: 5px;
+  padding: 0 15px;
+  border: 1px solid #cfd8d0;
+  border-radius: 8px;
+  color: #344139;
   font-size: 10px;
   font-weight: 700;
   transition: 0.2s;
 }
+
+.ac-storefront .btn svg { width: 14px; height: 14px; }
 
 .ac-storefront .btn-primary {
   background: var(--green);
@@ -180,8 +227,8 @@
 }
 
 .ac-storefront .btn-outline {
-  background: transparent;
-  color: var(--green);
+  background: var(--white);
+  color: #3d5144;
 }
 
 .ac-storefront .btn:hover:not(:disabled) {
@@ -195,14 +242,15 @@
 }
 
 .ac-storefront .store-nav {
-  margin-top: 30px;
+  margin-top: 18px;
   border-bottom: 1px solid var(--line);
+  background: var(--white);
 }
 
 .ac-storefront .store-nav-inner {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 30px;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -214,17 +262,17 @@
 
 .ac-storefront .store-nav a {
   flex: 0 0 auto;
-  padding: 15px 0;
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 600;
+  padding: 16px 2px 14px;
+  color: #66736a;
+  font-size: 11px;
+  font-weight: 700;
   border-bottom: 2px solid transparent;
   white-space: nowrap;
 }
 
 .ac-storefront .store-nav a:hover,
 .ac-storefront .store-nav a.active {
-  color: var(--green);
+  color: #1e6a46;
 }
 
 .ac-storefront .store-nav a.active {
@@ -677,39 +725,38 @@
   }
 
   .ac-storefront .store-cover {
-    height: 170px;
-    border-radius: 8px;
-  }
-
-  .ac-storefront .cover-label {
-    left: 16px;
-    right: 16px;
-    bottom: 14px;
-    font-size: 9px;
-    line-height: 1.4;
+    height: 190px;
+    border-radius: 12px;
   }
 
   .ac-storefront .store-profile {
     display: grid;
-    grid-template-columns: 76px minmax(0, 1fr);
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 0 14px 16px;
+    margin-top: -38px;
+    border-radius: 0 0 12px 12px;
+  }
+
+  .ac-storefront .store-identity {
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr);
     align-items: start;
-    gap: 10px 12px;
-    padding: 0 6px;
-    margin-top: -30px;
+    gap: 12px;
   }
 
   .ac-storefront .store-avatar {
-    width: 76px;
-    height: 76px;
+    width: 82px;
+    height: 82px;
     flex-basis: auto;
     border-width: 4px;
-    border-radius: 16px;
-    font-size: 27px;
+    border-radius: 14px;
+    font-size: 26px;
   }
 
   .ac-storefront .store-details {
     min-width: 0;
-    padding-top: 34px;
+    padding-top: 46px;
     padding-bottom: 0;
   }
 
@@ -718,22 +765,22 @@
   }
 
   .ac-storefront .store-name-row h1 {
-    font-size: 20px;
+    font-size: 21px;
     line-height: 1.2;
     overflow-wrap: anywhere;
   }
 
   .ac-storefront .store-description {
-    margin: 6px 0 8px;
-    font-size: 10px;
+    margin: 7px 0 10px;
+    font-size: 11px;
     line-height: 1.6;
   }
 
   .ac-storefront .store-meta {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 12px;
-    font-size: 9px;
+    gap: 9px 12px;
+    font-size: 10px;
     line-height: 1.45;
   }
 
@@ -742,26 +789,26 @@
   }
 
   .ac-storefront .store-actions {
-    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     width: 100%;
-    padding: 4px 0 0;
-    margin-top: 2px;
+    padding: 16px 0 0;
+    margin-top: 0;
+    border-top: 1px solid #edf0ec;
   }
 
   .ac-storefront .store-actions .btn {
     flex: 1 1 calc(33.333% - 8px);
     min-width: 0;
-    min-height: 38px;
-    padding: 0 10px;
+    min-height: 40px;
+    padding: 0 11px;
     font-size: 9px;
     white-space: nowrap;
   }
 
   .ac-storefront .store-nav {
-    margin-top: 20px;
+    margin-top: 14px;
   }
 
   .ac-storefront .store-nav-inner {

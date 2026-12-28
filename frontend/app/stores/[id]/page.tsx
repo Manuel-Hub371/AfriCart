@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
 import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
-import { Loader2, Store as StoreIcon } from "lucide-react";
+import { CalendarDays, Loader2, MapPin, Package, Star, Store as StoreIcon } from "lucide-react";
 import { MarkdownDocument } from "@/components/vendor/markdown-policy-editor";
 
 function formatPrice(value: any): string {
@@ -474,17 +474,20 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             <Link href="/">Home</Link> / <Link href="/stores">Shops</Link> / <span>{store.name}</span>
           </nav>
 
-          <div
-            className="store-cover"
-            style={isBannerUrl ? undefined : { background: "linear-gradient(120deg, #315c45, #6c8a6b 60%, #c49a61)" }}
-          >
-            {isBannerUrl ? <img src={store.banner} alt={`${store.name} cover`} /> : null}
-            <span className="cover-label">{store.tagline || `${store.category || "Curated goods"} on AfriCart`}</span>
+          <div className="store-cover">
+            {isBannerUrl ? (
+              <img
+                src={store.banner}
+                alt={`${store.name} cover`}
+                style={{ objectPosition: store.bannerPosition || "center" }}
+              />
+            ) : null}
           </div>
         </div>
 
         <div className="container">
           <div className="store-profile">
+            <div className="store-identity">
             <div className="store-avatar">
               {isLogoUrl ? <img src={store.logo} alt={`${store.name} logo`} /> : store.name?.[0] || "S"}
             </div>
@@ -496,12 +499,19 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
               <p className="store-description">
                 {store.shortDescription || store.description || "Thoughtfully selected goods, delivered across Ghana with care."}
               </p>
-              <div className="store-meta">
+              <div className="store-meta legacy-meta">
                 <span>âŒ– <strong>{store.location || "Accra, Ghana"}</strong></span>
                 <span>â˜… <strong>{storeRating}</strong> ({store.numReviews || 0} reviews)</span>
                 <span><strong>{productCount}</strong> Products</span>
                 <span>On AfriCart since <strong>{joinedYear}</strong></span>
               </div>
+              <div className="store-meta store-meta-modern" aria-label="Store information">
+                {store.location && <span><MapPin aria-hidden="true" /><strong>{store.location}</strong></span>}
+                {store.numReviews > 0 && <span><Star aria-hidden="true" /><strong>{storeRating}</strong> <em>({store.numReviews} reviews)</em></span>}
+                {productCount !== undefined && <span><Package aria-hidden="true" /><strong>{productCount}</strong> <em>Products</em></span>}
+                {joinedYear && <span><CalendarDays aria-hidden="true" /><em>Member since</em> <strong>{joinedYear}</strong></span>}
+              </div>
+            </div>
             </div>
             <div className="store-actions">
               <button type="button" className="btn btn-primary" onClick={handleFollowToggle}>
