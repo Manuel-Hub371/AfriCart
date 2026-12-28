@@ -751,25 +751,26 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             aria-hidden={panelHidden("policies")}
           >
             <div className="information-grid single-column">
-              <div>
-                <div className="eyebrow">Shopping with confidence</div>
-                <h2>Store Policies</h2>
-                {markdownPolicies.length > 0 && (
-                  <div className="space-y-8">
-                    {markdownPolicies.map((policy) => (
-                      <article key={policy.title} className="policy-item">
-                        <strong>{policy.title}</strong>
-                        <MarkdownDocument content={policy.content} className="mt-3" />
-                      </article>
-                    ))}
-                  </div>
-                )}
-                <div className="policy-list">
+              <div className="policy-document-shell">
+                <header className="policy-document-header">
+                  <div className="eyebrow">Shopping with confidence</div>
+                  <h2>Store Policies</h2>
+                  <p>Review the information that guides purchases, returns, service and communication with this store.</p>
+                </header>
+
+                <div className="policy-document-list">
+                  {markdownPolicies.map((policy) => (
+                    <article key={policy.title} className="policy-document">
+                      <h3>{policy.title}</h3>
+                      <MarkdownDocument content={policy.content} />
+                    </article>
+                  ))}
+
                   {policyItems.filter((item) => !["Refund Policy", "Warranty Policy", "Privacy"].includes(item.title)).map((item, index) => (
-                    <div key={index} className="policy-item">
-                      <strong>{item.title}</strong>
-                      <span>{item.text}</span>
-                    </div>
+                    <article key={`${item.title}-${index}`} className="policy-document policy-document-legacy">
+                      <h3>{item.title}</h3>
+                      <MarkdownDocument content={item.text} />
+                    </article>
                   ))}
                 </div>
               </div>
