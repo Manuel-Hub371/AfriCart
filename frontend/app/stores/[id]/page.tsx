@@ -237,6 +237,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   const [visibleCount, setVisibleCount] = useState(6);
   const [toastMessage, setToastMessage] = useState("");
   const [activeTab, setActiveTab] = useState<StorefrontTab>("products");
+  const [selectedPolicyKey, setSelectedPolicyKey] = useState("store");
   const lastHandledHashRef = useRef<string>("");
 
   useEffect(() => {
@@ -320,6 +321,10 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   useEffect(() => {
     setVisibleCount(6);
   }, [searchQuery, selectedCategory, sortBy, storeId]);
+
+  useEffect(() => {
+    setSelectedPolicyKey("store");
+  }, [storeId]);
 
   const showToast = (message: string) => setToastMessage(message);
 
@@ -519,13 +524,39 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
       : []),
   ].filter((item) => Boolean(item.text));
 
-  const markdownPolicies = [
-    assignedStorePolicy && { title: assignedStorePolicy.name || "Store Policy", content: assignedStorePolicy.content },
-    privacyPolicy && { title: privacyPolicy.name || "Privacy Policy", content: privacyPolicy.content },
-    refundPolicy && { title: refundPolicy.name || "Refund Policy", content: refundPolicy.content },
-    returnPolicy && { title: returnPolicy.name || "Return Policy", content: returnPolicy.content },
-    warrantyPolicy && { title: warrantyPolicy.name || "Warranty Policy", content: warrantyPolicy.content },
-  ].filter((item): item is { title: string; content: string } => Boolean(item?.content));
+  const policyDocuments = [
+    {
+      key: "store",
+      title: "Store Policy",
+      content: assignedStorePolicy?.content || null,
+      legacyItems: assignedStorePolicy ? [] : policyItems.filter((item) => !["Refund Policy", "Warranty Policy", "Privacy"].includes(item.title)),
+    },
+    {
+      key: "privacy",
+      title: "Privacy Policy",
+      content: privacyPolicy?.content || null,
+      legacyItems: privacyPolicy?.content ? [] : policyItems.filter((item) => item.title === "Privacy"),
+    },
+    {
+      key: "refund",
+      title: "Refund Policy",
+      content: refundPolicy?.content || null,
+      legacyItems: refundPolicy?.content ? [] : policyItems.filter((item) => item.title === "Refund Policy" || item.title === refundPolicy?.name),
+    },
+    {
+      key: "warranty",
+      title: "Warranty Policy",
+      content: warrantyPolicy?.content || null,
+      legacyItems: warrantyPolicy?.content ? [] : policyItems.filter((item) => item.title === "Warranty Policy" || item.title === warrantyPolicy?.name),
+    },
+    {
+      key: "return",
+      title: "Return Policy",
+      content: returnPolicy?.content || null,
+      legacyItems: returnPolicy?.content ? [] : policyItems.filter((item) => item.title === "Returns and Exchanges"),
+    },
+  ];
+  const selectedPolicy = policyDocuments.find((policy) => policy.key === selectedPolicyKey) || policyDocuments[0];
 
   const storeRating = store.numReviews > 0 ? Number(store.rating).toFixed(1) : "0.0";
   const productCount = store.productCount ?? products.length;
@@ -824,30 +855,51 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             aria-labelledby={tabId("policies")}
             aria-hidden={panelHidden("policies")}
           >
-            <div className="information-grid single-column">
-              <div className="policy-document-shell">
+            <div className="policy-page-heading">
+              <div className="eyebrow">Shopping with confidence</div>
+              <h2>Store Policies</h2>
+              <p>Important information about shopping with this store.</p>
+            </div>
+
+            <div className="policy-layout">
+              <aside className="policy-sidebar" aria-label="Policy Documents">
+                <h3>Policy Documents</h3>
+                <nav className="policy-sidebar-nav">
+                  {policyDocuments.map((policy) => (
+                    <button
+                      key={policy.key}
+                      type="button"
+                      className={selectedPolicy?.key === policy.key ? "active" : ""}
+                      onClick={() => setSelectedPolicyKey(policy.key)}
+                      aria-current={selectedPolicy?.key === policy.key ? "page" : undefined}
+                    >
+                      {policy.title}
+                    </button>
+                  ))}
+                </nav>
+              </aside>
+
+              <article className="policy-document-shell" aria-live="polite">
                 <header className="policy-document-header">
-                  <div className="eyebrow">Shopping with confidence</div>
-                  <h2>Store Policies</h2>
-                  <p>Review the information that guides purchases, returns, service and communication with this store.</p>
+                  <div className="policy-document-label">{store.name} · Store Documentation</div>
+                  <h2>{selectedPolicy.title}</h2>
                 </header>
 
-                <div className="policy-document-list">
-                  {markdownPolicies.map((policy) => (
-                    <article key={policy.title} className="policy-document">
-                      <h3>{policy.title}</h3>
-                      <MarkdownDocument content={policy.content} />
-                    </article>
-                  ))}
-
-                  {policyItems.filter((item) => !["Refund Policy", "Warranty Policy", "Privacy"].includes(item.title)).map((item, index) => (
-                    <article key={`${item.title}-${index}`} className="policy-document policy-document-legacy">
-                      <h3>{item.title}</h3>
-                      <MarkdownDocument content={item.text} />
-                    </article>
-                  ))}
+                <div className="policy-document-content">
+                  {selectedPolicy.content ? (
+                    <MarkdownDocument content={selectedPolicy.content} />
+                  ) : selectedPolicy.legacyItems.length > 0 ? (
+                    selectedPolicy.legacyItems.map((item, index) => (
+                      <section key={`${item.title}-${index}`} className="policy-legacy-section">
+                        <h3>{item.title}</h3>
+                        <MarkdownDocument content={item.text} />
+                      </section>
+                    ))
+                  ) : (
+                    <div className="policy-empty-state">This store has not published a {selectedPolicy.title.toLowerCase()} yet.</div>
+                  )}
                 </div>
-              </div>
+              </article>
             </div>
           </section>
 

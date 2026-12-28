@@ -1623,3 +1623,202 @@
     height: 165px;
   }
 }
+
+/* Policy reader */
+.ac-storefront .policy-page-heading {
+  margin-bottom: 23px;
+}
+
+.ac-storefront .policy-page-heading h2 {
+  margin: 6px 0 5px;
+  color: var(--ink);
+  font: 800 27px/1.2 "Manrope", "DM Sans", sans-serif;
+  letter-spacing: -0.8px;
+}
+
+.ac-storefront .policy-page-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ac-storefront .policy-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.ac-storefront .policy-sidebar {
+  position: sticky;
+  top: 20px;
+  padding: 18px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.ac-storefront .policy-sidebar h3 {
+  margin: 0 0 14px;
+  color: var(--ink);
+  font: 800 13px/1.3 "Manrope", "DM Sans", sans-serif;
+}
+
+.ac-storefront .policy-sidebar-nav {
+  display: grid;
+  gap: 4px;
+}
+
+.ac-storefront .policy-sidebar-nav button {
+  width: 100%;
+  padding: 11px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #68716b;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  transition: background .2s ease, color .2s ease;
+}
+
+.ac-storefront .policy-sidebar-nav button:hover {
+  background: #f3f7f3;
+  color: var(--green);
+}
+
+.ac-storefront .policy-sidebar-nav button.active {
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-weight: 800;
+  box-shadow: inset 3px 0 0 var(--green);
+}
+
+.ac-storefront .policy-document-shell {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 34px 38px 44px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(32, 41, 35, 0.035);
+}
+
+.ac-storefront .policy-document-header {
+  max-width: none;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ac-storefront .policy-document-label {
+  margin-bottom: 11px;
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.ac-storefront .policy-document-header h2 {
+  margin: 0;
+  color: var(--ink);
+  font: 800 26px/1.25 "Manrope", "DM Sans", sans-serif;
+  letter-spacing: -.7px;
+}
+
+.ac-storefront .policy-document-content {
+  max-width: 760px;
+  padding-top: 26px;
+}
+
+.ac-storefront .policy-document-content .policy-markdown {
+  max-width: none;
+}
+
+.ac-storefront .policy-legacy-section {
+  padding: 0 0 28px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid #edf0ec;
+}
+
+.ac-storefront .policy-legacy-section:last-child {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+
+.ac-storefront .policy-legacy-section h3 {
+  margin: 0 0 14px;
+  color: #202923;
+  font: 800 18px/1.3 "Manrope", "DM Sans", sans-serif;
+}
+
+.ac-storefront .policy-empty-state {
+  padding: 18px 0;
+  color: #647168;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+@media (max-width: 760px) {
+  .ac-storefront .policy-page-heading {
+    margin-bottom: 18px;
+  }
+
+  .ac-storefront .policy-page-heading h2 {
+    font-size: 23px;
+  }
+
+  .ac-storefront .policy-layout {
+    display: block;
+  }
+
+  .ac-storefront .policy-sidebar {
+    position: static;
+    margin-bottom: 14px;
+    padding: 14px;
+  }
+
+  .ac-storefront .policy-sidebar h3 {
+    margin-bottom: 10px;
+  }
+
+  .ac-storefront .policy-sidebar-nav {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .ac-storefront .policy-sidebar-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ac-storefront .policy-sidebar-nav button {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 9px 11px;
+  }
+
+  .ac-storefront .policy-sidebar-nav button.active {
+    box-shadow: inset 0 -3px 0 var(--green);
+  }
+
+  .ac-storefront .policy-document-shell {
+    padding: 25px 18px 32px;
+    border-radius: 12px;
+  }
+
+  .ac-storefront .policy-document-header h2 {
+    font-size: 23px;
+  }
+
+  .ac-storefront .policy-document-content {
+    padding-top: 21px;
+  }
+}
