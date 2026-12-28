@@ -658,30 +658,19 @@
   .ac-products-page .deals-promo-media img { min-height: 260px; }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
+  .ac-products-page .desktop-only-section {
+    display: none;
+  }
+
   .ac-products-page .container {
-    width: min(100% - 32px, 600px);
-  }
-
-  .ac-products-page .breadcrumb {
-    padding: 17px 0 8px;
-  }
-
-  .ac-products-page .page-intro {
-    display: block;
-    padding-bottom: 20px;
-  }
-
-  .ac-products-page .page-intro h1 {
-    font-size: 37px;
-  }
-
-  .ac-products-page .result-note {
-    padding-top: 10px;
+    width: min(100% - 32px, 720px);
   }
 
   .ac-products-page .catalog {
     display: block;
+    padding-top: 12px;
+    padding-bottom: 48px;
   }
 
   .ac-products-page .sidebar {
@@ -718,44 +707,13 @@
     flex: 0 0 auto;
   }
 
-  .ac-products-page .products-hero { padding: 20px; gap: 18px; margin-bottom: 22px; border-radius: 14px; }
-  .ac-products-page .products-hero h1 { font-size: 34px; }
-  .ac-products-page .hero-actions { gap: 10px; }
-  .ac-products-page .hero-btn { width: 100%; justify-content: center; }
-  .ac-products-page .hero-stats { gap: 14px 20px; }
-  .ac-products-page .hero-collage { grid-template-columns: 1fr 1fr; min-height: 220px; }
-  .ac-products-page .hero-main { grid-column: 1 / -1; grid-row: auto; min-height: 220px; }
-  .ac-products-page .hero-side { min-height: 120px; }
-  .ac-products-page .section-head { flex-direction: column; align-items: flex-start; gap: 10px; }
-  .ac-products-page .discovery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
-  .ac-products-page .category-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .ac-products-page .category-card, .ac-products-page .category-card img { min-height: 140px; }
-  .ac-products-page .deals-promo-copy { padding: 24px 20px; }
-  .ac-products-page .deals-promo-media, .ac-products-page .deals-promo-media img { min-height: 220px; }
   .ac-products-page .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px 10px;
   }
 
-  .ac-products-page .product {
-    display: flex;
-    flex-direction: column;
-    background: #fff;
-    border: 1px solid #e7e8e3;
-    border-radius: 14px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035);
-    overflow: hidden;
-  }
-
   .ac-products-page .photo {
     aspect-ratio: 1 / 1;
-    border-radius: 0;
-    background: #f5f5f2;
-  }
-
-  .ac-products-page .photo img {
-    object-fit: contain;
-    padding: 10px;
   }
 
   .ac-products-page .heart {
@@ -764,9 +722,6 @@
   }
 
   .ac-products-page .product-info {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
     padding: 10px 10px 12px;
   }
 
@@ -776,52 +731,37 @@
     min-height: 2.8em;
   }
 
-  .ac-products-page .price-row {
-    margin-top: auto;
-    padding-top: 8px;
-  }
-
   .ac-products-page .price {
     font-size: 13px;
   }
 
   .ac-products-page .quick-add {
-    opacity: 1;
-    transform: none;
-    position: static;
-    margin-top: 10px;
-    width: 100%;
     padding: 9px 8px;
-    border-radius: 8px;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 900px) {
+  .ac-products-page .product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px 14px;
   }
 
-  .ac-products-page .newsletter {
-    display: block;
-    padding: 26px 20px;
-    margin-bottom: 42px;
+  .ac-products-page .sort select {
+    width: auto;
+    max-width: none;
   }
+}
 
-  .ac-products-page .newsletter .subscribe {
-    width: 100%;
-    margin-top: 18px;
-  }
-
-  .ac-products-page .newsletter form {
-    height: 46px;
-  }
-
-  .ac-products-page .newsletter button {
-    padding: 0 15px;
+@media (max-width: 767px) {
+  .ac-products-page .catalog {
+    padding-bottom: 90px;
   }
 }
 
 @media (max-width: 380px) {
-  .ac-products-page .discovery-grid,
   .ac-products-page .product-grid {
     gap: 14px 8px;
   }
-  .ac-products-page .category-cards { gap: 8px; }
-  .ac-products-page .category-card, .ac-products-page .category-card img { min-height: 124px; }
 
   .ac-products-page .product h3 {
     font-size: 11px;

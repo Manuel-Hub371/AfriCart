@@ -397,7 +397,7 @@ function ProductsContent() {
     icon: React.ReactNode,
     emptyText: string
   ) => (
-    <section className="discovery-section" id={id}>
+    <section className="discovery-section desktop-only-section" id={id}>
       <div className="section-head">
         <div>
           <span className="eyebrow">{eyebrow}</span>
@@ -427,13 +427,13 @@ function ProductsContent() {
       <Navbar />
 
       <main className="container flex-1">
-        <div className="breadcrumb">
+        <div className="breadcrumb desktop-only-section">
           <Link href="/">Home</Link>
           {"  /  "}
           <strong>Products</strong>
         </div>
 
-        <section className="products-hero">
+        <section className="products-hero desktop-only-section">
           <div className="products-hero-copy">
             <span className="eyebrow">The AfriCart marketplace</span>
             <h1>Discover products you&apos;ll love, from vendors you can trust.</h1>
@@ -457,7 +457,7 @@ function ProductsContent() {
           </div>
         </section>
 
-        <section className="discovery-section" id="shop-categories">
+        <section className="discovery-section desktop-only-section" id="shop-categories">
           <div className="section-head">
             <div>
               <span className="eyebrow">Shop by category</span>
@@ -493,7 +493,7 @@ function ProductsContent() {
         {renderDiscoverySection("new-arrivals", "New arrivals", "Fresh finds, just added", "Recently added products from vendors across the marketplace.", discovery.newArrivals, "/products?sortBy=newest#catalogue", <Clock3 size={18} />, "New arrivals will appear here when vendors add products.")}
         {renderDiscoverySection("featured-products", "Featured products", "Handpicked products worth a look", "Selected products highlighted across AfriCart.", discovery.featured, "/products?isFeatured=true#catalogue", <Sparkles size={18} />, "Featured products will appear here once products are highlighted.")}
 
-        <section className="deals-promo-banner">
+        <section className="deals-promo-banner desktop-only-section">
           <div className="deals-promo-copy">
             <span className="eyebrow">Deals & offers</span>
             <h2>Discover more. Spend less.</h2>
@@ -507,7 +507,7 @@ function ProductsContent() {
 
         {renderDiscoverySection("best-sellers", "Best sellers", "Loved by shoppers", "Products with the strongest sales performance on AfriCart.", discovery.bestSellers, "/products?sortBy=best_sellers#catalogue", <Star size={18} />, "Best sellers will appear here once sales data is available.")}
 
-        <section className="catalogue-intro" id="catalogue">
+        <section className="catalogue-intro desktop-only-section" id="catalogue">
           <div className="section-head">
             <div>
               <span className="eyebrow">Explore all products</span>
@@ -692,7 +692,7 @@ function ProductsContent() {
           </div>
         </section>
 
-        <section className="newsletter">
+        <section className="newsletter desktop-only-section">
           <div>
             <span className="eyebrow">Stay in the loop</span>
             <h2>Good finds, straight to your inbox.</h2>
