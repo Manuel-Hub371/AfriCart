@@ -569,9 +569,12 @@
 }
 
 .ac-deals-page .categories-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  display: flex;
+  flex-wrap: nowrap;
   gap: 16px;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
   margin-bottom: 70px;
 }
 
@@ -584,7 +587,8 @@
   text-align: left;
   padding: 0;
   display: block;
-  width: 100%;
+  flex: 0 0 200px;
+  width: 200px;
 }
 
 .ac-deals-page .category-card:hover {
@@ -618,6 +622,10 @@
   font-size: 13px;
   font-weight: 800;
   color: var(--ink);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ac-deals-page .category-info span {
@@ -625,6 +633,7 @@
   color: var(--terra);
   font-weight: 800;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .ac-deals-page .catalogue-section {
@@ -987,7 +996,16 @@
   }
 
   .ac-deals-page .categories-grid {
-    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .ac-deals-page .category-card {
+    flex-basis: 180px;
+    width: 180px;
+  }
+
+  .ac-deals-page .category-photo {
+    height: 130px;
   }
 
   .ac-deals-page .catalogue-grid {
@@ -1024,6 +1042,27 @@
 
   .ac-deals-page .promos {
     grid-template-columns: 1fr;
+  }
+
+  .ac-deals-page .categories-grid {
+    gap: 10px;
+  }
+
+  .ac-deals-page .category-card {
+    flex-basis: 160px;
+    width: 160px;
+  }
+
+  .ac-deals-page .category-photo {
+    height: 115px;
+  }
+
+  .ac-deals-page .category-info {
+    padding: 11px 12px 12px;
+  }
+
+  .ac-deals-page .category-info strong {
+    font-size: 12px;
   }
 
   .ac-deals-page .catalogue-layout {
@@ -1100,7 +1139,24 @@
   }
 
   .ac-deals-page .categories-grid {
-    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .ac-deals-page .category-card {
+    flex-basis: 142px;
+    width: 142px;
+  }
+
+  .ac-deals-page .category-photo {
+    height: 105px;
+  }
+
+  .ac-deals-page .category-info {
+    padding: 10px 10px 12px;
+  }
+
+  .ac-deals-page .category-info strong {
+    font-size: 11px;
   }
 
   .ac-deals-page .catalogue-top {

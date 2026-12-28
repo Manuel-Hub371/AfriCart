@@ -686,32 +686,11 @@
     padding-top: 17px;
   }
 
-  .ac-stores-page .page-intro h1 {
-    font-size: 37px;
-  }
-
+  .ac-stores-page .page-intro,
   .ac-stores-page .featured-section {
-    padding: 20px;
-    margin-bottom: 40px;
+    display: none;
   }
 
-  .ac-stores-page .featured-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .ac-stores-page .featured-shop:last-child {
-    display: block;
-  }
-
-  .ac-stores-page .featured-cover {
-    height: 170px;
-  }
-
-  .ac-stores-page .section-heading {
-    align-items: start;
-  }
-
-  .ac-stores-page .section-heading h2,
   .ac-stores-page .discovery-header h2 {
     font-size: 25px;
   }

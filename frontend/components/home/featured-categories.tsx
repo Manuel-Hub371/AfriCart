@@ -60,27 +60,31 @@ export function FeaturedCategories({ initialCategories }: { initialCategories?: 
         action={{ label: "View all categories →", href: "/products" }}
       />
       {isLoading ? (
-        <div className="grid grid-cols-6 gap-[15px] max-[1100px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-x-3 max-[760px]:gap-y-[17px]">
+        <div className="flex flex-nowrap gap-[15px] overflow-hidden w-full max-[1100px]:gap-[12px] max-[760px]:gap-[10px]">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="animate-pulse">
-              <div className="h-[165px] rounded-[8px] bg-africart-line max-[760px]:h-[clamp(125px,39vw,180px)]" />
+            <div key={i} className="animate-pulse shrink-0 w-[180px] max-[1100px]:w-[165px] max-[760px]:w-[142px]">
+              <div className="h-[165px] rounded-[8px] bg-africart-line max-[1100px]:h-[155px] max-[760px]:h-[125px]" />
               <div className="h-3 w-2/3 rounded bg-africart-line mt-3" />
             </div>
           ))}
         </div>
       ) : categories.length > 0 ? (
-        <div className="grid grid-cols-6 gap-[15px] max-[1100px]:grid-cols-3 max-[1100px]:row-gap-[22px] max-[760px]:grid-cols-2 max-[760px]:gap-x-3 max-[760px]:gap-y-[17px]">
+        <div className="flex flex-nowrap gap-[15px] overflow-hidden w-full max-[1100px]:gap-[12px] max-[760px]:gap-[10px]">
           {categories.slice(0, 12).map((category) => {
             const slug = category.slug || String(category.name || "").toLowerCase().replace(/\s+/g, "-");
             return (
-              <Link key={category.id} href={`/products?category=${encodeURIComponent(slug)}`} className="group block">
+              <Link
+                key={category.id}
+                href={`/products?category=${encodeURIComponent(slug)}`}
+                className="group block shrink-0 w-[180px] max-[1100px]:w-[165px] max-[760px]:w-[142px]"
+              >
                 <img
                   src={categoryImage(category)}
                   alt={category.name}
                   loading="lazy"
-                  className="h-[165px] w-full object-cover rounded-[8px] bg-[#e6e7e1] transition-transform duration-300 group-hover:scale-[1.04] max-[1100px]:h-[185px] max-[760px]:h-[clamp(125px,39vw,180px)]"
+                  className="h-[165px] w-full object-cover rounded-[8px] bg-[#e6e7e1] transition-transform duration-300 group-hover:scale-[1.04] max-[1100px]:h-[155px] max-[760px]:h-[125px]"
                 />
-                <b className="block font-heading font-bold text-[11px] text-africart-ink mt-[9px] max-[760px]:text-[10px]">
+                <b className="block truncate font-heading font-bold text-[11px] text-africart-ink mt-[9px] max-[760px]:text-[10px]">
                   {category.name}
                 </b>
                 <small className="block text-[8px] text-africart-muted">Explore →</small>
