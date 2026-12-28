@@ -24,6 +24,7 @@ export function FeaturedStores({ stores = [] }: { stores?: any[] }) {
                 name={store.name}
                 slug={store.slug}
                 description={store.description}
+                shortDescription={store.shortDescription || store.description}
                 banner={store.banner}
                 logo={store.logo}
                 rating={store.rating}

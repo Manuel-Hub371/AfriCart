@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { OFFICIAL_STORE_CATEGORIES, mapLegacyCategoryToOfficialSlug } from "@/lib/constants/store-categories";
 import { OFFICIAL_BUSINESS_TYPES } from "@/lib/constants/business-types";
+import { MarkdownEditor } from "@/components/vendor/markdown-policy-editor";
 
 interface StoreProfileFormProps {
   onSave: (data: any) => void;
@@ -13,7 +14,8 @@ interface StoreProfileFormProps {
 
 export function StoreProfileForm({ onSave, initialData }: StoreProfileFormProps) {
   const [storeName, setStoreName] = useState(initialData?.name || "");
-  const [storeDescription, setStoreDescription] = useState(initialData?.description || "");
+  const [shortDescription, setShortDescription] = useState(initialData?.shortDescription || initialData?.description || "");
+  const [fullDescription, setFullDescription] = useState(initialData?.fullDescription || initialData?.description || "");
   const [selectedCategorySlugs, setSelectedCategorySlugs] = useState<string[]>([]);
   const [businessType, setBusinessType] = useState(initialData?.businessType || "Retailer");
   const [storeStatus, setStoreStatus] = useState(initialData?.status === "INACTIVE" ? "inactive" : "active");
@@ -22,7 +24,8 @@ export function StoreProfileForm({ onSave, initialData }: StoreProfileFormProps)
   useEffect(() => {
     if (initialData) {
       setStoreName(initialData.name || "");
-      setStoreDescription(initialData.description || "");
+      setShortDescription(initialData.shortDescription || initialData.description || "");
+      setFullDescription(initialData.fullDescription || initialData.description || "");
       setBusinessType(initialData.businessType || "Retailer");
       setStoreStatus(initialData.status === "INACTIVE" ? "inactive" : "active");
 
@@ -50,16 +53,17 @@ export function StoreProfileForm({ onSave, initialData }: StoreProfileFormProps)
     });
   };
 
-  const characterLimit = 500;
-  const remainingChars = characterLimit - storeDescription.length;
+  const characterLimit = 154;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedCategorySlugs.length === 0) return;
+    if (selectedCategorySlugs.length === 0 || !shortDescription.trim() || !fullDescription.trim() || shortDescription.length > characterLimit) return;
     setIsSubmitting(true);
     await onSave({
       name: storeName,
-      description: storeDescription,
+      description: fullDescription,
+      shortDescription: shortDescription.trim(),
+      fullDescription: fullDescription.trim(),
       categorySlugs: selectedCategorySlugs,
       categories: selectedCategorySlugs,
       businessType,
@@ -77,7 +81,7 @@ export function StoreProfileForm({ onSave, initialData }: StoreProfileFormProps)
         </div>
         <Button
           type="submit"
-          disabled={isSubmitting || selectedCategorySlugs.length === 0}
+          disabled={isSubmitting || selectedCategorySlugs.length === 0 || !shortDescription.trim() || !fullDescription.trim() || shortDescription.length > characterLimit}
           className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 h-11 rounded-xl"
         >
           {isSubmitting ? "Saving..." : "Save Store Profile"}
@@ -100,25 +104,41 @@ export function StoreProfileForm({ onSave, initialData }: StoreProfileFormProps)
         <p className="text-xs text-gray-500 mt-1">This is how customers will see your store on AfriCart</p>
       </div>
 
-      {/* Store Description */}
+      {/* Short Store Description */}
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-2">
-          Store Description <span className="text-red-500">*</span>
+          Short Store Description <span className="text-red-500">*</span>
         </label>
         <textarea
-          value={storeDescription}
-          onChange={(e) => setStoreDescription(e.target.value)}
+          value={shortDescription}
+          onChange={(e) => setShortDescription(e.target.value.slice(0, characterLimit))}
           maxLength={characterLimit}
-          rows={5}
+          rows={3}
           className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none text-sm"
-          placeholder="Describe your store and products..."
+          placeholder="Briefly describe your store, what you sell and what makes your brand special."
+          required
         />
         <div className="flex items-center justify-between mt-1">
-          <p className="text-xs text-gray-500">Tell customers what makes your store special</p>
-          <p className={`text-xs font-medium ${remainingChars < 50 ? "text-red-600" : "text-gray-500"}`}>
-            {remainingChars} characters remaining
+          <p className="text-xs text-gray-500">Appears on store cards and your storefront banner.</p>
+          <p className={`text-xs font-medium ${shortDescription.length >= characterLimit ? "text-red-600" : "text-gray-500"}`}>
+            {shortDescription.length}/{characterLimit}
           </p>
         </div>
+      </div>
+
+      {/* Full Store Description */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-2">
+          About Your Store <span className="text-red-500">*</span>
+        </label>
+        <p className="mb-3 text-xs text-gray-500">Tell your complete brand story and give customers more information about your business.</p>
+        <MarkdownEditor
+          value={fullDescription}
+          onChange={setFullDescription}
+          placeholder="Tell customers about your business. Share your brand story, what inspired you to start, the products you offer, your values and what makes your store unique."
+          guidance={["Your brand story and inspiration", "Products and services you offer", "Your values and what makes the store unique"]}
+          template={`# About Our Store\n\n## Our Story\n\n[Share your brand story and what inspired you to start.]\n\n## What We Offer\n\n[Describe your products and services.]\n\n## Our Values\n\n[Explain what makes your store unique.]`}
+        />
       </div>
 
       {/* Store Categories - Multi-Select */}
@@ -219,7 +239,7 @@ export function StoreProfileForm({ onSave, initialData }: StoreProfileFormProps)
         <div className="bg-white rounded-lg p-6 border border-gray-200">
           <h3 className="text-xl font-bold text-gray-900 mb-2">{storeName || "Your Store Name"}</h3>
           <p className="text-sm text-gray-600 leading-relaxed mb-4">
-            {storeDescription || "Your store description will appear here..."}
+            {shortDescription || "Your short store description will appear here..."}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {OFFICIAL_STORE_CATEGORIES.filter((c) => selectedCategorySlugs.includes(c.slug)).map((c) => (

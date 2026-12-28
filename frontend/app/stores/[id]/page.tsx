@@ -494,7 +494,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                 {store.verified && <span className="verified">âœ“ Verified Seller</span>}
               </div>
               <p className="store-description">
-                {store.description || "Thoughtfully selected goods, delivered across Ghana with care."}
+                {store.shortDescription || store.description || "Thoughtfully selected goods, delivered across Ghana with care."}
               </p>
               <div className="store-meta">
                 <span>âŒ– <strong>{store.location || "Accra, Ghana"}</strong></span>
@@ -716,9 +716,9 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
               <div>
                 <div className="eyebrow">Our story</div>
                 <h2>About {store.name}</h2>
-                <p>
-                  {store.description || "Welcome to our storefront on AfriCart. We offer carefully selected products and dependable delivery across Ghana."}
-                </p>
+                <div>
+                  <MarkdownDocument content={store.fullDescription || store.description || "Welcome to our storefront on AfriCart. We offer carefully selected products and dependable delivery across Ghana."} />
+                </div>
                 {store.businessName && (
                   <p><strong>Business:</strong> {store.businessName}{store.businessType ? ` ï¿½ï¿½ ${store.businessType}` : ""}</p>
                 )}

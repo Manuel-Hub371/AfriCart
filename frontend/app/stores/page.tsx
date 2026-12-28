@@ -232,7 +232,7 @@ export default function StoresPage() {
                       {store.verified && <span className="verified">✓ Verified seller</span>}
                     </div>
                   </div>
-                  <p>{store.description || "Independent seller on the AfriCart marketplace."}</p>
+                  <p>{store.shortDescription || store.description || "Independent seller on the AfriCart marketplace."}</p>
                   <div className="shop-stats">
                     <span>{store.category}</span>
                     <strong>{store.productCount ?? 0} products</strong>
@@ -374,7 +374,7 @@ export default function StoresPage() {
                         </div>
                       </div>
                       <p className="shop-description">
-                        {store.description || "Independent seller offering curated products on AfriCart."}
+                        {store.shortDescription || store.description || "Independent seller offering curated products on AfriCart."}
                       </p>
                       <div className="shop-rating" aria-label={`Rated ${rating.toFixed(1)} out of 5`}>
                         <span className="shop-rating-mobile" aria-hidden="true">★ {rating.toFixed(1)}</span>

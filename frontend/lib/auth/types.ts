@@ -45,6 +45,8 @@ export interface RegisterCustomerData {
 export interface RegisterVendorData extends RegisterCustomerData {
   storeName: string;
   storeDescription?: string;
+  shortDescription?: string;
+  fullDescription?: string;
   storeCategory?: string;
   storeCategories?: string[];
   storeCategorySlugs?: string[];

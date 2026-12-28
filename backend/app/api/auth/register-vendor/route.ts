@@ -183,6 +183,8 @@ export async function POST(req: Request) {
             name: data.storeName,
             slug,
             description: data.storeDescription || null,
+            shortDescription: data.shortDescription,
+            fullDescription: data.fullDescription || data.storeDescription || null,
             category: categoryRecords[0]?.name || "Electronics & Gadgets",
             businessType: data.businessType,
             country: data.country,

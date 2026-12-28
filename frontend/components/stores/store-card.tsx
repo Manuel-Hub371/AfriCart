@@ -10,6 +10,7 @@ interface StoreCardProps {
   id: string;
   name: string;
   description?: string;
+  shortDescription?: string;
   banner?: string;
   logo?: string;
   verified?: boolean;
@@ -42,6 +43,7 @@ export function StoreCard({
   id,
   name,
   description,
+  shortDescription,
   banner,
   logo,
   verified = true,
@@ -134,7 +136,7 @@ export function StoreCard({
         </div>
 
         <p className="text-[9px] text-africart-muted leading-[1.6] my-[7px] mb-[12px] line-clamp-2 min-h-[28px]">
-          {description || `Discover curated products from ${name} on AfriCart.`}
+          {shortDescription || description || `Discover curated products from ${name} on AfriCart.`}
         </p>
 
         <div className="flex items-center justify-between gap-2 pt-[10px] border-t border-africart-line text-[8px] text-africart-muted">

@@ -73,7 +73,7 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const {
-      storeName, storeDescription, storeCategory, storeCategories, storeCategorySlugs,
+      storeName, storeDescription, shortDescription, fullDescription, storeCategory, storeCategories, storeCategorySlugs,
       businessType, businessName, registrationNumber, taxId,
       country, region, city, streetAddress, postalCode,
       idDocumentUrl, businessCertificateUrl,
@@ -82,6 +82,11 @@ export async function POST(req: Request) {
 
     if (!storeName || !streetAddress || !city || !region || !country) {
       return NextResponse.json({ message: "Required store and location fields are missing" }, { status: 400 });
+    }
+    const normalizedShortDescription = String(shortDescription ?? storeDescription ?? "").trim();
+    const normalizedFullDescription = String(fullDescription ?? storeDescription ?? "").trim();
+    if (!normalizedShortDescription || normalizedShortDescription.length > 154) {
+      return NextResponse.json({ message: "A short store description of 154 characters or fewer is required" }, { status: 400 });
     }
 
     // Business/legal details are collected later during verification. Keep the
@@ -207,7 +212,9 @@ export async function POST(req: Request) {
           vendorProfileId: vendorProfile.id,
           name: storeName,
           slug,
-          description: storeDescription || null,
+          description: normalizedFullDescription || null,
+          shortDescription: normalizedShortDescription,
+          fullDescription: normalizedFullDescription || null,
           category: categoryRecords[0]?.name || "Electronics & Gadgets",
           businessType: cleanBusinessType,
           country,

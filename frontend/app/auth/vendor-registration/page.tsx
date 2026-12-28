@@ -59,6 +59,8 @@ export default function VendorRegistrationPage() {
     confirmPassword: "",
     storeName: "",
     storeDescription: "",
+    shortDescription: "",
+    fullDescription: "",
     storeCategory: "",
     businessEmail: "",
     businessPhone: "",
@@ -146,7 +148,9 @@ export default function VendorRegistrationPage() {
         confirmPassword: vendorRegData.confirmPassword || formData.confirmPassword,
         
         storeName: formData.storeName,
-        storeDescription: formData.storeDescription,
+        storeDescription: formData.fullDescription,
+        shortDescription: formData.shortDescription,
+        fullDescription: formData.fullDescription,
         storeCategory: categorySlugs[0] || "electronics-gadget",
         storeCategories: categorySlugs,
         storeCategorySlugs: categorySlugs,
@@ -303,13 +307,29 @@ export default function VendorRegistrationPage() {
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Store Description <span className="text-red-500">*</span>
+                    Short Store Description <span className="text-red-500">*</span>
                   </label>
                   <textarea
-                    placeholder="Describe your store and products..."
-                    value={formData.storeDescription}
-                    onChange={(e) => setFormData({ ...formData, storeDescription: e.target.value })}
-                    className="w-full h-32 px-4 py-3 rounded-xl border border-gray-200 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 resize-none"
+                    placeholder="Briefly describe your store, what you sell and what makes your brand special."
+                    value={formData.shortDescription}
+                    maxLength={154}
+                    onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })}
+                    className="w-full h-24 px-4 py-3 rounded-xl border border-gray-200 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 resize-none"
+                    required
+                  />
+                  <p className="mt-1 text-right text-xs text-gray-500">{formData.shortDescription.length}/154</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    About Your Store <span className="text-red-500">*</span>
+                  </label>
+                  <p className="mb-2 text-xs text-gray-500">Tell your complete brand story and give customers more information about your business. Markdown is supported.</p>
+                  <textarea
+                    placeholder="Tell customers about your business, products, values and what makes your store unique."
+                    value={formData.fullDescription}
+                    onChange={(e) => setFormData({ ...formData, fullDescription: e.target.value })}
+                    className="w-full min-h-40 px-4 py-3 rounded-xl border border-gray-200 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 resize-y font-mono text-sm"
                     required
                   />
                 </div>

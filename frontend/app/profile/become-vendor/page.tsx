@@ -48,6 +48,8 @@ export default function BecomeVendorPage() {
   const [formData, setFormData] = useState({
     storeName: "",
     storeDescription: "",
+    shortDescription: "",
+    fullDescription: "",
     storeCategory: "electronics-gadget",
     country: "Ghana",
     region: "Greater Accra",
@@ -91,6 +93,10 @@ export default function BecomeVendorPage() {
     if (step === 1) {
       if (!formData.storeName.trim()) {
         setError("Please enter your store name.");
+        return false;
+      }
+      if (!formData.shortDescription.trim() || formData.shortDescription.length > 154 || !formData.fullDescription.trim()) {
+        setError("Please provide a short store description (154 characters or fewer) and a full store description.");
         return false;
       }
       if (!formData.storeCategory) {
@@ -206,13 +212,29 @@ export default function BecomeVendorPage() {
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Store Description</label>
+                      <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Short Store Description *</label>
                       <textarea
-                        value={formData.storeDescription}
-                        onChange={(e) => setFormData({ ...formData, storeDescription: e.target.value })}
-                        placeholder="Describe your products, craftsmanship, and brand mission..."
+                        value={formData.shortDescription}
+                        maxLength={154}
+                        onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })}
+                        placeholder="Briefly describe your store, what you sell and what makes your brand special."
                         rows={3}
                         className="w-full p-2.5 text-xs rounded-xl bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
+                        required
+                      />
+                      <p className="mt-1 text-right text-[11px] text-gray-500">{formData.shortDescription.length}/154</p>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">About Your Store *</label>
+                      <p className="mb-2 text-[11px] text-gray-500">Tell your complete brand story and give customers more information about your business. Markdown is supported.</p>
+                      <textarea
+                        value={formData.fullDescription}
+                        onChange={(e) => setFormData({ ...formData, fullDescription: e.target.value })}
+                        placeholder="Tell customers about your business, products, values and what makes your store unique."
+                        rows={7}
+                        className="w-full p-2.5 text-xs rounded-xl bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                        required
                       />
                     </div>
 

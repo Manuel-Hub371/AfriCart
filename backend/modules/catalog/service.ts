@@ -357,12 +357,16 @@ export class CatalogService {
           slug: sc.slug,
         }));
       const categorySlugsList = categoriesList.map((c: any) => c.slug);
+      const fullDescription = s.fullDescription ?? s.description ?? null;
+      const shortDescription = s.shortDescription ?? (fullDescription ? String(fullDescription).slice(0, 154) : null);
 
       return {
         id: s.id,
         name: s.name,
         slug: s.slug,
-        description: s.description,
+        description: shortDescription,
+        shortDescription,
+        fullDescription,
         logo: s.logo,
         banner: s.banner,
         category: s.category || (categoriesList[0]?.name ?? "Electronics & Gadgets"),
@@ -426,6 +430,8 @@ export class CatalogService {
     });
 
     const averageRating = totalRatingsCount > 0 ? Number((totalRatingsSum / totalRatingsCount).toFixed(1)) : 0;
+    const fullDescription = (store as any).fullDescription || store.description || null;
+    const shortDescription = (store as any).shortDescription || (fullDescription ? String(fullDescription).slice(0, 154) : null);
 
     const rawAssignedStorePolicy = (store as any).currentStorePolicy || (store as any).storePolicies?.find((p: any) => p.isActive) || (store as any).storePolicies?.[0] || null;
     const rawAssignedPrivacyPolicy = (store as any).currentPrivacyPolicy || (store as any).privacyPolicies?.find((p: any) => p.isActive) || (store as any).privacyPolicies?.[0] || null;
@@ -443,7 +449,9 @@ export class CatalogService {
       id: store.id,
       name: store.name,
       slug: store.slug,
-      description: store.description || "Welcome to our store! We offer quality products and excellent customer service across Africa.",
+      description: shortDescription || "Welcome to our store! We offer quality products and excellent customer service across Africa.",
+      shortDescription,
+      fullDescription,
       logo: store.logo,
       banner: store.banner,
       category: store.category,

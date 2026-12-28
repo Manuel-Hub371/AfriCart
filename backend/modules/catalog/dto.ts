@@ -139,6 +139,8 @@ export interface StoreCatalogDTO {
   name: string;
   slug: string;
   description: string | null;
+  shortDescription: string | null;
+  fullDescription: string | null;
   logo: string | null;
   banner: string | null;
   category: string;

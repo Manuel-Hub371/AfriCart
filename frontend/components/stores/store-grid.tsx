@@ -25,6 +25,7 @@ export function StoreGrid({ stores = [] }: StoreGridProps) {
           name={store.name}
           slug={store.slug}
           description={store.description}
+          shortDescription={store.shortDescription || store.description}
           category={store.category || "General"}
           categories={store.categories || []}
           businessType={store.businessType || "Indivual"}

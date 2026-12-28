@@ -5,6 +5,8 @@ export interface UpdateStoreInput {
   name?: string;
   slug?: string;
   description?: string;
+  shortDescription?: string;
+  fullDescription?: string;
   category?: string;
   categories?: string[];
   categorySlugs?: string[];
@@ -45,6 +47,8 @@ export interface VendorStoreDTO {
   name: string;
   slug: string;
   description: string | null;
+  shortDescription: string | null;
+  fullDescription: string | null;
   logo: string | null;
   banner: string | null;
   category: string;
@@ -153,12 +157,24 @@ export const UpdateStoreSchema = {
     if (!data || typeof data !== "object") {
       return { success: false as const, error: "Invalid payload" };
     }
+    if (data.shortDescription !== undefined || data.fullDescription !== undefined) {
+      const shortDescription = String(data.shortDescription ?? "").trim();
+      const fullDescription = String(data.fullDescription ?? "").trim();
+      if (!shortDescription || !fullDescription) {
+        return { success: false as const, error: "Short and full store descriptions are required together" };
+      }
+      if (shortDescription.length > 154) {
+        return { success: false as const, error: "Short store description must be 154 characters or fewer" };
+      }
+    }
     return {
       success: true as const,
       data: {
         ...(data.name !== undefined && { name: String(data.name).trim() }),
         ...(data.slug !== undefined && { slug: String(data.slug).trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-") }),
         ...(data.description !== undefined && { description: String(data.description).trim() }),
+        ...(data.shortDescription !== undefined && { shortDescription: String(data.shortDescription).trim() }),
+        ...(data.fullDescription !== undefined && { fullDescription: String(data.fullDescription).trim() }),
         ...(data.category !== undefined && { category: String(data.category).trim() }),
         ...(Array.isArray(data.categorySlugs) && { categorySlugs: data.categorySlugs.map((s: any) => String(s).trim()) }),
         ...(Array.isArray(data.categories) && { categories: data.categories.map((s: any) => String(s).trim()) }),
@@ -263,7 +279,7 @@ export const RegisterVendorPayloadSchema = {
 
     const {
       firstName, lastName, email, phone, password,
-      storeName, storeDescription, storeCategory, storeCategories, storeCategorySlugs,
+      storeName, storeDescription, shortDescription, fullDescription, storeCategory, storeCategories, storeCategorySlugs,
       businessName, businessType, registrationNumber, taxId,
       country, region, city, streetAddress, postalCode,
       idDocumentUrl, businessCertificateUrl,
@@ -284,6 +300,14 @@ export const RegisterVendorPayloadSchema = {
     }
     if (!storeName || typeof storeName !== "string" || !storeName.trim()) {
       return { success: false as const, error: "Store name is required" };
+    }
+    const normalizedShortDescription = String(shortDescription ?? storeDescription ?? "").trim();
+    const normalizedFullDescription = String(fullDescription ?? storeDescription ?? "").trim();
+    if (!normalizedShortDescription) {
+      return { success: false as const, error: "Short store description is required" };
+    }
+    if (normalizedShortDescription.length > 154) {
+      return { success: false as const, error: "Short store description must be 154 characters or fewer" };
     }
     if (!streetAddress || typeof streetAddress !== "string" || !streetAddress.trim()) {
       return { success: false as const, error: "Street address is required" };
@@ -321,7 +345,9 @@ export const RegisterVendorPayloadSchema = {
         phone: phone ? String(phone).trim() : null,
         password: String(password),
         storeName: storeName.trim(),
-        storeDescription: storeDescription ? String(storeDescription).trim() : null,
+        storeDescription: normalizedFullDescription || null,
+        shortDescription: normalizedShortDescription,
+        fullDescription: normalizedFullDescription || null,
         categorySlugs: Array.from(new Set(rawCategories)),
         // Legal entity details are optional during onboarding. Use the store
         // name as a backward-compatible placeholder until verification.

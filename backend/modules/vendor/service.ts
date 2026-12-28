@@ -101,13 +101,17 @@ function toVendorStoreDTO(store: any): VendorStoreDTO {
     }));
 
   const categorySlugsList = categoriesList.map((c: any) => c.slug);
+  const fullDescription = store.fullDescription ?? store.description ?? null;
+  const shortDescription = store.shortDescription ?? (fullDescription ? String(fullDescription).slice(0, 154) : null);
 
   return {
     id: store.id,
     vendorProfileId: store.vendorProfileId,
     name: store.name,
     slug: store.slug,
-    description: store.description ?? null,
+    description: shortDescription,
+    shortDescription,
+    fullDescription,
     logo: store.logo ?? null,
     banner: store.banner ?? null,
     category: store.category || (categoriesList[0]?.name ?? "Electronics & Gadgets"),

@@ -108,6 +108,8 @@ export class VendorRepository {
         ...(input.name !== undefined && { name: input.name }),
         ...(input.slug !== undefined && { slug: input.slug }),
         ...(input.description !== undefined && { description: input.description }),
+        ...(input.shortDescription !== undefined && { shortDescription: input.shortDescription }),
+        ...(input.fullDescription !== undefined && { fullDescription: input.fullDescription }),
         ...(input.category !== undefined && { category: input.category }),
         ...(input.businessType !== undefined && { businessType: input.businessType }),
         ...(input.logo !== undefined && { logo: input.logo }),

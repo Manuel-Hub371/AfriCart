@@ -263,6 +263,8 @@ model Store {
   name            String
   slug            String        @unique
   description     String?
+  shortDescription String?      @db.VarChar(154)
+  fullDescription  String?
   logo            String?
   banner          String?
   category        String?
