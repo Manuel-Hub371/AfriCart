@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
 import { apiFetch } from "@/lib/api/client";
+import { Bell } from "lucide-react";
 import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
 import "./profile-dashboard.css";
 
@@ -59,14 +60,16 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [addingToCart, setAddingToCart] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const fetchDashboard = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [dashRes, wishlistRes] = await Promise.all([
+      const [dashRes, wishlistRes, notifRes] = await Promise.all([
         apiFetch("/api/profile/dashboard"),
         apiFetch("/api/wishlist"),
+        apiFetch("/api/notifications"),
       ]);
       if (!dashRes.ok) {
         const d = await dashRes.json().catch(() => ({}));
@@ -78,6 +81,13 @@ export default function DashboardPage() {
         setWishlistItems(Array.isArray(w) ? w : []);
       } else {
         setWishlistItems([]);
+      }
+      if (notifRes.ok) {
+        const n = await notifRes.json().catch(() => []);
+        const items = Array.isArray(n) ? n : n.notifications || [];
+        setUnreadCount(items.filter((item: any) => !item.isRead).length);
+      } else {
+        setUnreadCount(0);
       }
     } catch (e: any) {
       setError(e.message || "Failed to load dashboard");
@@ -136,7 +146,7 @@ export default function DashboardPage() {
   const navSettings = [
     { href: "/profile/addresses", icon: "?", label: "Addresses" },
     { href: "/profile/payments", icon: "?", label: "Payment Methods" },
-    { href: "/profile/notifications", icon: "?", label: "Notifications" },
+    { href: "/profile/notifications", icon: <Bell size={16} />, label: "Notifications" },
     { href: "/profile/settings", icon: "?", label: "Settings" },
     ...(isNonVendor ? [{ href: "/profile/become-vendor", icon: "??", label: "Become a Vendor" }] : []),
   ];
@@ -194,7 +204,10 @@ export default function DashboardPage() {
         <div className="mobile-topbar">
           <button type="button" className="menu-btn" aria-label="Open menu" onClick={() => setSidebarOpen(true)}>?</button>
           <div className="breadcrumb">Home / <span>My Account</span></div>
-          <Link href="/profile/notifications" className="header-btn" aria-label="Notifications">?</Link>
+          <Link href="/profile/notifications" className="header-btn" aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}>
+            <Bell size={16} />
+            {unreadCount > 0 && <span className="notification-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>}
+          </Link>
         </div>
 
         <header className="header">
@@ -205,9 +218,9 @@ export default function DashboardPage() {
               <input type="search" placeholder="Search products..." value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search products" />
             </form>
             <Link href="/profile/messages" className="header-btn" aria-label="Messages">?</Link>
-            <Link href="/profile/notifications" className="header-btn" aria-label="Notifications">
-              ?
-              <span className="dot" />
+            <Link href="/profile/notifications" className="header-btn" aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}>
+              <Bell size={16} />
+              {unreadCount > 0 && <span className="notification-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>}
             </Link>
             <Link href="/profile/settings" className="header-btn" aria-label="Account settings">?</Link>
           </div>

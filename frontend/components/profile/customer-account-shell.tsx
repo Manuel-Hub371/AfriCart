@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Bell } from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
+import { apiFetch } from "@/lib/api/client";
 import "./../../app/profile/profile-dashboard.css";
 
 type Props = {
@@ -21,8 +23,31 @@ export default function CustomerAccountShell({ title, subtitle, breadcrumb = "My
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => { setSidebarOpen(false); }, [pathname]);
+
+  useEffect(() => {
+    let active = true;
+    const loadUnread = async () => {
+      try {
+        const res = await apiFetch("/api/notifications");
+        if (!res.ok || !active) return;
+        const data = await res.json();
+        const items = Array.isArray(data) ? data : data.notifications || [];
+        setUnreadCount(items.filter((item: any) => !item.isRead).length);
+      } catch {
+        setUnreadCount(0);
+      }
+    };
+    loadUnread();
+    const onUpdated = () => loadUnread();
+    window.addEventListener("notifications:updated", onUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener("notifications:updated", onUpdated);
+    };
+  }, []);
 
   const handleLogout = async () => {
     try { setIsLoggingOut(true); await logout(); }
@@ -49,7 +74,7 @@ export default function CustomerAccountShell({ title, subtitle, breadcrumb = "My
   const navSettings = [
     { href: "/profile/addresses", icon: "⌖", label: "Addresses" },
     { href: "/profile/payments", icon: "▣", label: "Payment Methods" },
-    { href: "/profile/notifications", icon: "♧", label: "Notifications" },
+    { href: "/profile/notifications", icon: <Bell size={16} />, label: "Notifications" },
     { href: "/profile/settings", icon: "⚙", label: "Settings" },
     ...(isNonVendor ? [{ href: "/profile/become-vendor", icon: "🏪", label: "Become a Vendor" }] : []),
   ];
@@ -95,7 +120,10 @@ export default function CustomerAccountShell({ title, subtitle, breadcrumb = "My
         <div className="mobile-topbar">
           <button type="button" className="menu-btn" aria-label="Open menu" onClick={() => setSidebarOpen(true)}>☰</button>
           <div className="breadcrumb">Home / <span>{breadcrumb}</span></div>
-          <Link href="/profile/notifications" className="header-btn" aria-label="Notifications">♧</Link>
+          <Link href="/profile/notifications" className="header-btn" aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}>
+            <Bell size={16} />
+            {unreadCount > 0 && <span className="notification-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>}
+          </Link>
         </div>
         <header className="header">
           <div className="breadcrumb">Home / <span>{breadcrumb}</span></div>
@@ -105,7 +133,10 @@ export default function CustomerAccountShell({ title, subtitle, breadcrumb = "My
               <input type="search" placeholder="Search products..." value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search products" />
             </form>
             <Link href="/profile/messages" className="header-btn" aria-label="Messages">✉</Link>
-            <Link href="/profile/notifications" className="header-btn" aria-label="Notifications">♧<span className="dot" /></Link>
+            <Link href="/profile/notifications" className="header-btn" aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}>
+              <Bell size={16} />
+              {unreadCount > 0 && <span className="notification-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>}
+            </Link>
             <Link href="/profile/settings" className="header-btn" aria-label="Account settings">◉</Link>
           </div>
         </header>

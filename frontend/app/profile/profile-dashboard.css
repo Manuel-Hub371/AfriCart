@@ -68,6 +68,7 @@
   width: 36px; height: 36px; background: white; border: 1px solid var(--border); border-radius: 5px; display: grid; place-items: center; font-size: 16px; position: relative; color: var(--text); cursor: pointer;
 }
 .ac-customer-dashboard .dot { position: absolute; width: 6px; height: 6px; background: #d85f5f; border-radius: 50%; top: 7px; right: 7px; }
+.ac-customer-dashboard .notification-badge { position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #d85f5f; color: #fff; border: 1px solid var(--white); font-size: 9px; font-weight: 700; display: grid; place-items: center; }
 .ac-customer-dashboard .page-intro { display: flex; justify-content: space-between; align-items: center; margin-bottom: 23px; gap: 16px; }
 .ac-customer-dashboard .page-intro h1 { font-size: 23px; letter-spacing: -.5px; margin-bottom: 5px; color: var(--text); }
 .ac-customer-dashboard .page-intro p { color: var(--muted); font-size: 12px; }
