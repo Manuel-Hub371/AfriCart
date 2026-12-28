@@ -2,6 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Shared safe Markdown presentation for merchant-authored policy documents. */
+.policy-markdown {
+  color: #374151;
+  font-size: 0.875rem;
+  line-height: 1.75;
+}
+.policy-markdown h1,
+.policy-markdown h2,
+.policy-markdown h3 {
+  color: #111827;
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 1.25rem 0 0.5rem;
+}
+.policy-markdown h1 { font-size: 1.5rem; }
+.policy-markdown h2 { font-size: 1.125rem; }
+.policy-markdown h3 { font-size: 1rem; }
+.policy-markdown h1:first-child,
+.policy-markdown h2:first-child,
+.policy-markdown h3:first-child { margin-top: 0; }
+.policy-markdown p { margin: 0.75rem 0; }
+.policy-markdown ul,
+.policy-markdown ol { margin: 0.75rem 0; padding-left: 1.5rem; }
+.policy-markdown ul { list-style: disc; }
+.policy-markdown ol { list-style: decimal; }
+.policy-markdown li { padding-left: 0.25rem; margin: 0.25rem 0; }
+.policy-markdown blockquote { border-left: 3px solid #10b981; color: #4b5563; margin: 1rem 0; padding: 0.25rem 1rem; }
+.policy-markdown hr { border: 0; border-top: 1px solid #e5e7eb; margin: 1.5rem 0; }
+
 :root {
   --afri-green: #315C45;
   --afri-green-dark: #244633;

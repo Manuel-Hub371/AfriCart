@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { queueProductBestSellerRecalculation } from "@/modules/catalog/best-seller-calculator";
 import { UpdateStoreInput, VendorProductInput } from "./dto";
+import { policyContent, withPolicyContent } from "./policy-content";
 
 export class VendorRepository {
   /**
@@ -536,11 +537,11 @@ export class VendorRepository {
     ]);
     return {
       shipping,
-      refund,
-      return: returnPol,
-      warranty,
-      generalStore,
-      privacy,
+      refund: refund.map((item) => withPolicyContent(item as unknown as Record<string, unknown>, "refund")),
+      return: returnPol.map((item) => withPolicyContent(item as unknown as Record<string, unknown>, "return")),
+      warranty: warranty.map((item) => withPolicyContent(item as unknown as Record<string, unknown>, "warranty")),
+      generalStore: generalStore.map((item) => withPolicyContent(item as unknown as Record<string, unknown>, "store")),
+      privacy: privacy.map((item) => withPolicyContent(item as unknown as Record<string, unknown>, "privacy")),
       currentStorePolicyId: storeData?.currentStorePolicyId || null,
       currentPrivacyPolicyId: storeData?.currentPrivacyPolicyId || null,
     };
@@ -552,6 +553,7 @@ export class VendorRepository {
       data: {
         storeId,
         name: data.name,
+        content: data.content !== undefined ? String(data.content).trim() || null : policyContent(data, "store"),
         description: data.description || null,
         termsConditions: data.termsConditions || null,
         customerResponsibilities: data.customerResponsibilities || null,
@@ -573,6 +575,7 @@ export class VendorRepository {
       where: { id },
       data: {
         ...(data.name && { name: data.name }),
+        ...(data.content !== undefined && { content: String(data.content).trim() || null }),
         ...(data.description !== undefined && { description: data.description }),
         ...(data.termsConditions !== undefined && { termsConditions: data.termsConditions }),
         ...(data.customerResponsibilities !== undefined && { customerResponsibilities: data.customerResponsibilities }),
@@ -599,6 +602,7 @@ export class VendorRepository {
       data: {
         storeId,
         name: data.name,
+        content: data.content !== undefined ? String(data.content).trim() || null : policyContent(data, "privacy"),
         introduction: data.introduction || null,
         infoCollected: data.infoCollected || null,
         howInfoUsed: data.howInfoUsed || null,
@@ -622,6 +626,7 @@ export class VendorRepository {
       where: { id },
       data: {
         ...(data.name && { name: data.name }),
+        ...(data.content !== undefined && { content: String(data.content).trim() || null }),
         ...(data.introduction !== undefined && { introduction: data.introduction }),
         ...(data.infoCollected !== undefined && { infoCollected: data.infoCollected }),
         ...(data.howInfoUsed !== undefined && { howInfoUsed: data.howInfoUsed }),
@@ -661,6 +666,7 @@ export class VendorRepository {
       data: {
         storeId,
         name: data.name,
+        content: data.content !== undefined ? String(data.content).trim() || null : policyContent(data, "refund"),
         description: data.description || null,
         eligibilityPeriod: data.eligibilityPeriod || "7 days",
         refundType: data.refundType || "FULL_REFUND",
@@ -679,6 +685,7 @@ export class VendorRepository {
       where: { id },
       data: {
         ...(data.name && { name: data.name }),
+        ...(data.content !== undefined && { content: String(data.content).trim() || null }),
         ...(data.description !== undefined && { description: data.description }),
         ...(data.eligibilityPeriod && { eligibilityPeriod: data.eligibilityPeriod }),
         ...(data.refundType && { refundType: data.refundType }),
@@ -702,6 +709,7 @@ export class VendorRepository {
       data: {
         storeId,
         name: data.name,
+        content: data.content !== undefined ? String(data.content).trim() || null : policyContent(data, "return"),
         description: data.description || null,
         returnWindow: data.returnWindow || "14 days",
         returnConditions: data.returnConditions || null,
@@ -720,6 +728,7 @@ export class VendorRepository {
       where: { id },
       data: {
         ...(data.name && { name: data.name }),
+        ...(data.content !== undefined && { content: String(data.content).trim() || null }),
         ...(data.description !== undefined && { description: data.description }),
         ...(data.returnWindow && { returnWindow: data.returnWindow }),
         ...(data.returnConditions !== undefined && { returnConditions: data.returnConditions }),
@@ -743,6 +752,7 @@ export class VendorRepository {
       data: {
         storeId,
         name: data.name,
+        content: data.content !== undefined ? String(data.content).trim() || null : policyContent(data, "warranty"),
         warrantyType: data.warrantyType || "STORE",
         warrantyDuration: data.warrantyDuration || "12 Months",
         coverage: data.coverage || null,
@@ -760,6 +770,7 @@ export class VendorRepository {
       where: { id },
       data: {
         ...(data.name && { name: data.name }),
+        ...(data.content !== undefined && { content: String(data.content).trim() || null }),
         ...(data.warrantyType && { warrantyType: data.warrantyType }),
         ...(data.warrantyDuration && { warrantyDuration: data.warrantyDuration }),
         ...(data.coverage !== undefined && { coverage: data.coverage }),

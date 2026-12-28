@@ -9,6 +9,7 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
 import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
 import { Loader2, Store as StoreIcon } from "lucide-react";
+import { MarkdownDocument } from "@/components/vendor/markdown-policy-editor";
 
 function formatPrice(value: any): string {
   const amount = Number(value);
@@ -391,6 +392,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   const returnPolicy = store.activeReturnPolicy || null;
   const refundPolicy = store.activeRefundPolicy || null;
   const warrantyPolicy = store.activeWarrantyPolicy || null;
+  const assignedStorePolicy = store.currentStorePolicy || store.assignedStorePolicy || null;
   const privacyPolicy = store.currentPrivacyPolicy || store.assignedPrivacyPolicy || null;
   const supportEmail = store.supportEmail || store.contactEmail || null;
   const supportPhone = store.supportPhone || store.contactPhone || null;
@@ -445,6 +447,14 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
       ? [{ title: "Privacy", text: privacyPolicy?.description || store.privacyPolicy || "" }]
       : []),
   ].filter((item) => Boolean(item.text));
+
+  const markdownPolicies = [
+    assignedStorePolicy && { title: assignedStorePolicy.name || "Store Policy", content: assignedStorePolicy.content },
+    privacyPolicy && { title: privacyPolicy.name || "Privacy Policy", content: privacyPolicy.content },
+    refundPolicy && { title: refundPolicy.name || "Refund Policy", content: refundPolicy.content },
+    returnPolicy && { title: returnPolicy.name || "Return Policy", content: returnPolicy.content },
+    warrantyPolicy && { title: warrantyPolicy.name || "Warranty Policy", content: warrantyPolicy.content },
+  ].filter((item): item is { title: string; content: string } => Boolean(item?.content));
 
   const storeRating = store.numReviews > 0 ? Number(store.rating).toFixed(1) : "0.0";
   const productCount = store.productCount ?? products.length;
@@ -734,8 +744,18 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
               <div>
                 <div className="eyebrow">Shopping with confidence</div>
                 <h2>Store Policies</h2>
+                {markdownPolicies.length > 0 && (
+                  <div className="space-y-8">
+                    {markdownPolicies.map((policy) => (
+                      <article key={policy.title} className="policy-item">
+                        <strong>{policy.title}</strong>
+                        <MarkdownDocument content={policy.content} className="mt-3" />
+                      </article>
+                    ))}
+                  </div>
+                )}
                 <div className="policy-list">
-                  {policyItems.map((item, index) => (
+                  {policyItems.filter((item) => !["Refund Policy", "Warranty Policy", "Privacy"].includes(item.title)).map((item, index) => (
                     <div key={index} className="policy-item">
                       <strong>{item.title}</strong>
                       <span>{item.text}</span>

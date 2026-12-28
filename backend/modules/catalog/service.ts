@@ -9,6 +9,7 @@ import {
   StoreCatalogDTO,
 } from "./dto";
 import { resolveCampaignPricing, extractCampaigns } from "@/lib/campaign-pricing";
+import { withPolicyContent } from "@/modules/vendor/policy-content";
 
 export class CatalogService {
   constructor(private repo: CatalogRepository = catalogRepository) {}
@@ -426,12 +427,17 @@ export class CatalogService {
 
     const averageRating = totalRatingsCount > 0 ? Number((totalRatingsSum / totalRatingsCount).toFixed(1)) : 0;
 
-    const assignedStorePolicy = (store as any).currentStorePolicy || (store as any).storePolicies?.find((p: any) => p.isActive) || (store as any).storePolicies?.[0] || null;
-    const assignedPrivacyPolicy = (store as any).currentPrivacyPolicy || (store as any).privacyPolicies?.find((p: any) => p.isActive) || (store as any).privacyPolicies?.[0] || null;
+    const rawAssignedStorePolicy = (store as any).currentStorePolicy || (store as any).storePolicies?.find((p: any) => p.isActive) || (store as any).storePolicies?.[0] || null;
+    const rawAssignedPrivacyPolicy = (store as any).currentPrivacyPolicy || (store as any).privacyPolicies?.find((p: any) => p.isActive) || (store as any).privacyPolicies?.[0] || null;
+    const assignedStorePolicy = rawAssignedStorePolicy ? withPolicyContent(rawAssignedStorePolicy, "store") : null;
+    const assignedPrivacyPolicy = rawAssignedPrivacyPolicy ? withPolicyContent(rawAssignedPrivacyPolicy, "privacy") : null;
     const activeShippingPolicy = (store as any).shippingPolicies?.find((p: any) => p.isActive) || (store as any).shippingPolicies?.[0] || null;
-    const activeRefundPolicy = (store as any).refundPolicies?.find((p: any) => p.isActive) || (store as any).refundPolicies?.[0] || null;
-    const activeReturnPolicy = (store as any).returnPolicies?.find((p: any) => p.isActive) || (store as any).returnPolicies?.[0] || null;
-    const activeWarrantyPolicy = (store as any).warrantyPolicies?.find((p: any) => p.isActive) || (store as any).warrantyPolicies?.[0] || null;
+    const rawActiveRefundPolicy = (store as any).refundPolicies?.find((p: any) => p.isActive) || (store as any).refundPolicies?.[0] || null;
+    const rawActiveReturnPolicy = (store as any).returnPolicies?.find((p: any) => p.isActive) || (store as any).returnPolicies?.[0] || null;
+    const rawActiveWarrantyPolicy = (store as any).warrantyPolicies?.find((p: any) => p.isActive) || (store as any).warrantyPolicies?.[0] || null;
+    const activeRefundPolicy = rawActiveRefundPolicy ? withPolicyContent(rawActiveRefundPolicy, "refund") : null;
+    const activeReturnPolicy = rawActiveReturnPolicy ? withPolicyContent(rawActiveReturnPolicy, "return") : null;
+    const activeWarrantyPolicy = rawActiveWarrantyPolicy ? withPolicyContent(rawActiveWarrantyPolicy, "warranty") : null;
 
     return {
       id: store.id,

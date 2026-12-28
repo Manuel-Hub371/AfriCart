@@ -715,6 +715,7 @@ model RefundPolicy {
   storeId           String
   store             Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name              String
+  content           String?
   description       String?
   eligibilityPeriod String    @default("7 days") // "7 days", "14 days", "30 days"
   refundType        String    @default("FULL_REFUND") // "FULL_REFUND", "PARTIAL_REFUND", "STORE_CREDIT", "EXCHANGE_ONLY", "NO_REFUND"
@@ -734,6 +735,7 @@ model ReturnPolicy {
   storeId                String
   store                  Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name                   String
+  content                String?
   description            String?
   returnWindow           String    @default("14 days") // e.g. "14 days"
   returnConditions       String?
@@ -753,6 +755,7 @@ model WarrantyPolicy {
   storeId          String
   store            Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name             String
+  content          String?
   warrantyType     String    @default("STORE") // "MANUFACTURER", "STORE", "EXTENDED", "NONE"
   warrantyDuration String    @default("12 Months")
   coverage         String?
@@ -771,6 +774,7 @@ model StorePolicy {
   storeId                  String
   store                    Store     @relation("StorePolicies", fields: [storeId], references: [id], onDelete: Cascade)
   name                     String
+  content                  String?
   description              String?
   termsConditions          String?
   customerResponsibilities String?
@@ -793,6 +797,7 @@ model PrivacyPolicy {
   storeId            String
   store              Store     @relation("PrivacyPolicies", fields: [storeId], references: [id], onDelete: Cascade)
   name               String
+  content            String?
   introduction       String?
   infoCollected      String?
   howInfoUsed        String?

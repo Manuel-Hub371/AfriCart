@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { FileText, List, Star, Truck, HelpCircle, ShieldCheck, MapPin } from "lucide-react";
 import { ReviewSection } from "./review-section";
 import { ProductQuestions } from "./product-questions";
+import { MarkdownDocument } from "@/components/vendor/markdown-policy-editor";
 
 interface ShippingPolicyItem {
   id: string;
@@ -218,9 +219,7 @@ export function ProductTabs({
                   </div>
                 )}
               </div>
-              {refundPolicy.description && (
-                <p className="text-xs text-gray-600 leading-relaxed">{refundPolicy.description}</p>
-              )}
+              <MarkdownDocument content={refundPolicy.content || refundPolicy.description} className="text-xs" />
             </div>
           ) : (
             <p className="text-xs text-gray-500 italic">No refund policy assigned to this product.</p>
@@ -250,9 +249,7 @@ export function ProductTabs({
                   <strong className="text-emerald-700">{returnPolicy.shippingResponsibility}</strong>
                 </div>
               </div>
-              {returnPolicy.description && (
-                <p className="text-xs text-gray-600 leading-relaxed">{returnPolicy.description}</p>
-              )}
+              <MarkdownDocument content={returnPolicy.content || returnPolicy.description} className="text-xs" />
             </div>
           ) : (
             <p className="text-xs text-gray-500 italic">No return policy assigned to this product.</p>
@@ -282,9 +279,7 @@ export function ProductTabs({
                   <strong className="text-emerald-700">{warrantyPolicy.warrantyDuration}</strong>
                 </div>
               </div>
-              {warrantyPolicy.coverage && (
-                <p className="text-xs text-gray-600 leading-relaxed">{warrantyPolicy.coverage}</p>
-              )}
+              <MarkdownDocument content={warrantyPolicy.content || warrantyPolicy.coverage} className="text-xs" />
             </div>
           ) : (
             <p className="text-xs text-gray-500 italic">No warranty policy assigned to this product.</p>
