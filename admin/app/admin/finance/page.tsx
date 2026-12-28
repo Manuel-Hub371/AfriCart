@@ -4,6 +4,14 @@ import { useEffect, useState } from "react";
 import { DollarSign, TrendingUp, CreditCard, AlertCircle } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 
+function formatCurrency(value: unknown, fallback = "—") {
+  if (value === null || value === undefined || value === "") return fallback;
+  const amount = Number(value);
+  return Number.isFinite(amount)
+    ? `GH₵${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    : fallback;
+}
+
 export default function FinancePage() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -55,7 +63,7 @@ export default function FinancePage() {
             </div>
           </div>
           <p className="text-3xl font-bold text-green-700">
-            GH₵{data?.totalRevenue?.toLocaleString("en-US", { minimumFractionDigits: 2 }) || "0.00"}
+            {formatCurrency(data?.totalRevenue)}
           </p>
           <p className="text-xs text-neutral-600 mt-2">All completed transactions</p>
         </div>
@@ -68,7 +76,7 @@ export default function FinancePage() {
             </div>
           </div>
           <p className="text-3xl font-bold text-blue-700">
-            GH₵{data?.platformCommission?.toLocaleString("en-US", { minimumFractionDigits: 2 }) || "0.00"}
+            {formatCurrency(data?.platformCommission)}
           </p>
           <p className="text-xs text-neutral-600 mt-2">Total commissions earned</p>
         </div>
@@ -81,7 +89,7 @@ export default function FinancePage() {
             </div>
           </div>
           <p className="text-3xl font-bold text-amber-700">
-            GH₵{data?.pendingPayouts?.toLocaleString("en-US", { minimumFractionDigits: 2 }) || "0.00"}
+            {formatCurrency(data?.pendingPayouts)}
           </p>
           <p className="text-xs text-neutral-600 mt-2">{data?.pendingPayoutCount || 0} requests</p>
         </div>
@@ -89,7 +97,7 @@ export default function FinancePage() {
 
       <div className="bg-white border border-neutral-200 rounded-lg p-6">
         <h3 className="text-base font-semibold text-neutral-900 mb-4">Recent Transactions</h3>
-        {data?.recentTransactions && data.recentTransactions.length > 0 ? (
+        {Array.isArray(data?.recentTransactions) && data.recentTransactions.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
@@ -107,7 +115,7 @@ export default function FinancePage() {
                     <td className="py-3 px-4 font-mono text-neutral-900">{txn.id}</td>
                     <td className="py-3 px-4 text-neutral-700">{txn.type}</td>
                     <td className="py-3 px-4 font-mono font-semibold text-neutral-900">
-                      GH₵{txn.amount.toFixed(2)}
+                      {formatCurrency(txn.amount)}
                     </td>
                     <td className="py-3 px-4">
                       <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${

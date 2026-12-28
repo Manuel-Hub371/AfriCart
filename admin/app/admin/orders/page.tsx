@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import { ShoppingBag, Search, Filter } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 
+function formatAmount(value: unknown) {
+  const amount = Number(value);
+  return Number.isFinite(amount) ? `GH₵${amount.toFixed(2)}` : "—";
+}
+
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -16,7 +21,7 @@ export default function AdminOrdersPage() {
         const res = await apiFetch("/api/admin/orders?limit=50");
         if (res.ok) {
           const data = await res.json();
-          setOrders(data.items || []);
+          setOrders(Array.isArray(data?.items) ? data.items : []);
         }
       } catch (err) {
         console.error("Failed to fetch orders:", err);
@@ -92,7 +97,7 @@ export default function AdminOrdersPage() {
                     <td className="py-4 px-6 font-medium text-primary-700">{o.storeName}</td>
                     <td className="py-4 px-6 text-neutral-700">{o.itemCount} items</td>
                     <td className="py-4 px-6 font-mono font-semibold text-neutral-900">
-                      GH₵{o.totalAmount.toFixed(2)}
+                      {formatAmount(o.totalAmount)}
                     </td>
                     <td className="py-4 px-6">
                       <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">

@@ -1,8 +1,9 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import {
   FileCheck,
   CheckCircle2,
@@ -61,7 +62,7 @@ export default function VendorApplicationDetailPage({
     actionType: "REJECT",
   });
 
-  const fetchDetail = async () => {
+  const fetchDetail = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -76,11 +77,11 @@ export default function VendorApplicationDetailPage({
     } finally {
       setLoading(false);
     }
-  };
+  }, [storeId]);
 
   useEffect(() => {
     fetchDetail();
-  }, [storeId]);
+  }, [fetchDetail]);
 
   // APPROVE VENDOR
   const handleApprove = async () => {
@@ -403,9 +404,12 @@ export default function VendorApplicationDetailPage({
             {application.idDocumentUrl ? (
               <div className="space-y-3">
                 <div className="aspect-video bg-slate-900 rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center group relative">
-                  <img
+                  <Image
                     src={application.idDocumentUrl}
                     alt="Government ID Document"
+                    width={640}
+                    height={360}
+                    unoptimized
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                   />
                   <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -453,9 +457,12 @@ export default function VendorApplicationDetailPage({
             {application.businessCertificateUrl ? (
               <div className="space-y-3">
                 <div className="aspect-video bg-slate-900 rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center group relative">
-                  <img
+                  <Image
                     src={application.businessCertificateUrl}
                     alt="Business Registration Certificate"
+                    width={640}
+                    height={360}
+                    unoptimized
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                   />
                   <div className="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">

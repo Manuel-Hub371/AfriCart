@@ -16,6 +16,17 @@ type VendorMetrics = {
   rejectedApplications: number;
 };
 
+function formatCount(value: unknown, fallback = "—") {
+  if (value === null || value === undefined || value === "") return fallback;
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toLocaleString("en-US") : fallback;
+}
+
+function safeCount(value: unknown) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+}
+
 export default function VendorPerformancePage() {
   const [metrics, setMetrics] = useState<VendorMetrics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -28,7 +39,7 @@ export default function VendorPerformancePage() {
       const response = await apiFetch("/api/admin/dashboard");
       if (!response.ok) throw new Error("Failed to load vendor performance data");
       const data = await response.json();
-      setMetrics(data.metrics);
+      setMetrics(data.metrics && typeof data.metrics === "object" ? data.metrics : null);
     } catch (err: any) {
       setError(err?.message || "Failed to load vendor performance data");
     } finally {
@@ -126,18 +137,20 @@ function MetricCard({ label, value, icon, warning }: { label: string; value: num
         {icon}
       </div>
       <p className="text-xs text-neutral-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-neutral-900">{value.toLocaleString()}</p>
+      <p className="mt-1 text-2xl font-semibold text-neutral-900">{formatCount(value)}</p>
     </div>
   );
 }
 
 function StatusRow({ label, value, total, color }: { label: string; value: number; total: number; color: string }) {
-  const percent = total > 0 ? Math.min(Math.round((value / total) * 100), 100) : 0;
+  const safeValue = safeCount(value);
+  const safeTotal = safeCount(total);
+  const percent = safeTotal > 0 ? Math.min(Math.round((safeValue / safeTotal) * 100), 100) : 0;
   return (
     <div>
       <div className="mb-2 flex items-center justify-between text-xs">
         <span className="text-neutral-600">{label}</span>
-        <strong className="text-neutral-900">{value.toLocaleString()}</strong>
+        <strong className="text-neutral-900">{formatCount(value)}</strong>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-neutral-100"><span className={`block h-full rounded-full ${color}`} style={{ width: `${percent}%` }} /></div>
       <p className="mt-1 text-[10px] text-neutral-400">{percent}% of registered vendors</p>
@@ -146,7 +159,7 @@ function StatusRow({ label, value, total, color }: { label: string; value: numbe
 }
 
 function SummaryRow({ label, value, warning }: { label: string; value: number; warning?: boolean }) {
-  return <div className="flex items-center justify-between py-3 text-xs"><span className="text-neutral-600">{label}</span><strong className={warning ? "text-amber-600" : "text-neutral-900"}>{value.toLocaleString()}</strong></div>;
+  return <div className="flex items-center justify-between py-3 text-xs"><span className="text-neutral-600">{label}</span><strong className={warning ? "text-amber-600" : "text-neutral-900"}>{formatCount(value)}</strong></div>;
 }
 
 function ActionLink({ href, label, detail }: { href: string; label: string; detail: string }) {

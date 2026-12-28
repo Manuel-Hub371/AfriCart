@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   FileCheck,
@@ -31,7 +31,7 @@ export default function VendorApplicationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchApplications = async () => {
+  const fetchApplications = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -65,11 +65,11 @@ export default function VendorApplicationsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, searchQuery, statusFilter]);
 
   useEffect(() => {
     fetchApplications();
-  }, [statusFilter, page]);
+  }, [fetchApplications]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

@@ -33,8 +33,63 @@ type AdminOrder = {
   createdAt: string;
 };
 
-const formatCurrency = (value: number) =>
-  `GH₵${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const isMissingNumber = (value: unknown) => value === null || value === undefined || value === "";
+
+const toFiniteNumber = (value: unknown, fallback = 0) => {
+  if (isMissingNumber(value)) return fallback;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+};
+
+const formatNumber = (value: unknown, fallback = "—") => {
+  if (isMissingNumber(value)) return fallback;
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toLocaleString("en-US") : fallback;
+};
+
+const formatCurrency = (value: unknown, fallback = "—") => {
+  if (isMissingNumber(value)) return fallback;
+  const number = Number(value);
+  return Number.isFinite(number)
+    ? `GH₵${number.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    : fallback;
+};
+
+const normalizeMetrics = (value: unknown): AdminMetricsDTO => {
+  const raw = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const rawStatusCounts = raw.orderStatusCounts;
+  const orderStatusCounts = rawStatusCounts && typeof rawStatusCounts === "object"
+        ? Object.fromEntries(Object.entries(rawStatusCounts).map(([key, count]) => [key, toFiniteNumber(count, Number.NaN)]))
+    : {};
+  const rawTrend = Array.isArray(raw.salesTrend) ? raw.salesTrend : [];
+  const salesTrend = rawTrend.flatMap((point) => {
+    if (!point || typeof point !== "object") return [];
+    const item = point as Record<string, unknown>;
+    if (typeof item.date !== "string" || isMissingNumber(item.revenue)) return [];
+    const revenue = Number(item.revenue);
+    return Number.isFinite(revenue) ? [{ date: item.date, revenue }] : [];
+  });
+
+  return {
+    totalUsers: toFiniteNumber(raw.totalUsers, Number.NaN),
+    totalVendors: toFiniteNumber(raw.totalVendors, Number.NaN),
+    pendingApplications: toFiniteNumber(raw.pendingApplications, Number.NaN),
+    approvedVendors: toFiniteNumber(raw.approvedVendors, Number.NaN),
+    rejectedApplications: toFiniteNumber(raw.rejectedApplications, Number.NaN),
+    changesRequestedApplications: toFiniteNumber(raw.changesRequestedApplications, Number.NaN),
+    activeStores: toFiniteNumber(raw.activeStores, Number.NaN),
+    suspendedStores: toFiniteNumber(raw.suspendedStores, Number.NaN),
+    totalProducts: toFiniteNumber(raw.totalProducts, Number.NaN),
+    totalOrders: toFiniteNumber(raw.totalOrders, Number.NaN),
+    totalRevenue: toFiniteNumber(raw.totalRevenue, Number.NaN),
+    productsAwaitingReview: toFiniteNumber(raw.productsAwaitingReview, Number.NaN),
+    openSupportTickets: toFiniteNumber(raw.openSupportTickets, Number.NaN),
+    pendingPayouts: toFiniteNumber(raw.pendingPayouts, Number.NaN),
+    reportedListings: toFiniteNumber(raw.reportedListings, Number.NaN),
+    orderStatusCounts,
+    salesTrend,
+  };
+};
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" });
@@ -75,11 +130,20 @@ export function AdminOverview() {
       if (!dashboardResponse.ok) throw new Error("Failed to fetch dashboard metrics");
 
       const dashboardData = await dashboardResponse.json();
-      setMetrics(dashboardData.metrics);
+      setMetrics(normalizeMetrics(dashboardData.metrics));
 
-      if (logsResponse.ok) setRecentLogs((await logsResponse.json()).logs || []);
-      if (ordersResponse.ok) setRecentOrders((await ordersResponse.json()).items || []);
-      if (applicationsResponse.ok) setVendorApplications((await applicationsResponse.json()).items || []);
+      if (logsResponse.ok) {
+        const logsData = await logsResponse.json();
+        setRecentLogs(Array.isArray(logsData?.logs) ? logsData.logs : []);
+      }
+      if (ordersResponse.ok) {
+        const ordersData = await ordersResponse.json();
+        setRecentOrders(Array.isArray(ordersData?.items) ? ordersData.items : []);
+      }
+      if (applicationsResponse.ok) {
+        const applicationsData = await applicationsResponse.json();
+        setVendorApplications(Array.isArray(applicationsData?.items) ? applicationsData.items : []);
+      }
     } catch (err: any) {
       setError(err?.message || "Failed to load admin dashboard");
     } finally {
@@ -93,11 +157,11 @@ export function AdminOverview() {
 
   const fulfilment = useMemo(() => {
     const counts = metrics?.orderStatusCounts || {};
-    const completed = counts.DELIVERED || 0;
-    const processing = (counts.PROCESSING || 0) + (counts.SHIPPED || 0);
-    const pending = counts.PENDING || 0;
-    const cancelled = counts.CANCELLED || 0;
-    const total = Math.max(completed + processing + pending + cancelled, metrics?.totalOrders || 1);
+    const completed = toFiniteNumber(counts.DELIVERED);
+    const processing = toFiniteNumber(counts.PROCESSING) + toFiniteNumber(counts.SHIPPED);
+    const pending = toFiniteNumber(counts.PENDING);
+    const cancelled = toFiniteNumber(counts.CANCELLED);
+    const total = Math.max(completed + processing + pending + cancelled, toFiniteNumber(metrics?.totalOrders, 1));
     return [
       { label: "Completed", value: completed, color: "green" },
       { label: "Processing", value: processing, color: "blue" },
@@ -152,9 +216,9 @@ export function AdminOverview() {
 
       <section className="admin-dashboard-metrics" aria-label="Business metrics">
         <Metric label="Gross merchandise value" value={formatCurrency(metrics.totalRevenue)} trend="Live total" />
-        <Metric label="Total orders" value={metrics.totalOrders.toLocaleString()} trend="Marketplace orders" />
-        <Metric label="Active vendors" value={metrics.activeStores.toLocaleString()} trend={`${activeShare}% of registered vendors`} />
-        <Metric label="Registered customers" value={metrics.totalUsers.toLocaleString()} trend="Customer accounts" />
+        <Metric label="Total orders" value={formatNumber(metrics.totalOrders)} trend="Marketplace orders" />
+        <Metric label="Active vendors" value={formatNumber(metrics.activeStores)} trend={`${activeShare}% of registered vendors`} />
+        <Metric label="Registered customers" value={formatNumber(metrics.totalUsers)} trend="Customer accounts" />
       </section>
 
       <section className="admin-dashboard-primary-grid">
@@ -194,7 +258,7 @@ export function AdminOverview() {
         </div>
         <div className="admin-dashboard-panel">
           <PanelHeader title="Operational overview" subtitle="Items requiring administrative attention" />
-          <div className="admin-dashboard-panel-body admin-dashboard-quick-stats"><QuickStat label="Pending vendor approvals" value={metrics.pendingApplications} warning /><QuickStat label="Products awaiting review" value={metrics.productsAwaitingReview} /><QuickStat label="Open support tickets" value={metrics.openSupportTickets} /><QuickStat label="Pending payouts" value={formatCurrency(metrics.pendingPayouts)} /><QuickStat label="Reported listings" value={metrics.reportedListings} warning /></div>
+          <div className="admin-dashboard-panel-body admin-dashboard-quick-stats"><QuickStat label="Pending vendor approvals" value={formatNumber(metrics.pendingApplications)} warning /><QuickStat label="Products awaiting review" value={formatNumber(metrics.productsAwaitingReview)} /><QuickStat label="Open support tickets" value={formatNumber(metrics.openSupportTickets)} /><QuickStat label="Pending payouts" value={formatCurrency(metrics.pendingPayouts)} /><QuickStat label="Reported listings" value={formatNumber(metrics.reportedListings)} warning /></div>
         </div>
       </section>
     </div>
@@ -203,6 +267,6 @@ export function AdminOverview() {
 
 function Metric({ label, value, trend }: { label: string; value: string; trend: string }) { return <div className="admin-dashboard-metric"><span>{label}</span><strong>{value}</strong><small>{trend}</small></div>; }
 function PanelHeader({ title, subtitle, href, linkLabel }: { title: string; subtitle: string; href?: string; linkLabel?: string }) { return <div className="admin-dashboard-panel-header"><div><h2>{title}</h2><p>{subtitle}</p></div>{href && linkLabel && <Link href={href} className="admin-dashboard-text-link">{linkLabel} <ArrowRight size={12} /></Link>}</div>; }
-function ProgressRow({ label, value, percent, color }: { label: string; value: number; percent: number; color: string }) { return <div className="admin-dashboard-progress-row"><div className="admin-dashboard-progress-top"><span>{label}</span><strong>{value.toLocaleString()}</strong></div><div className="admin-dashboard-progress-track"><span className={color} style={{ width: `${Math.min(percent, 100)}%` }} /></div><small>{percent}% of all orders</small></div>; }
-function QuickStat({ label, value, warning }: { label: string; value: number | string; warning?: boolean }) { return <div className="admin-dashboard-quick-stat"><span>{label}</span><strong className={warning ? "warning" : ""}>{value}</strong></div>; }
+function ProgressRow({ label, value, percent, color }: { label: string; value: number; percent: number; color: string }) { return <div className="admin-dashboard-progress-row"><div className="admin-dashboard-progress-top"><span>{label}</span><strong>{formatNumber(value)}</strong></div><div className="admin-dashboard-progress-track"><span className={color} style={{ width: `${Math.min(percent, 100)}%` }} /></div><small>{percent}% of all orders</small></div>; }
+function QuickStat({ label, value, warning }: { label: string; value: number | string; warning?: boolean }) { return <div className="admin-dashboard-quick-stat"><span>{label}</span><strong className={warning ? "warning" : ""}>{typeof value === "number" ? formatNumber(value) : value}</strong></div>; }
 function EmptyState({ label }: { label: string }) { return <div className="admin-dashboard-empty"><CheckCircle2 size={20} /><p>{label}</p></div>; }

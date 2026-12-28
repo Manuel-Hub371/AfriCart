@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X, Download, FileText, ExternalLink, ShieldCheck, ZoomIn, ZoomOut } from "lucide-react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 
 interface DocumentViewerModalProps {
@@ -100,9 +101,12 @@ export function DocumentViewerModal({
           {documentUrl ? (
             isImage ? (
               <div className="overflow-auto max-h-full max-w-full flex items-center justify-center p-4">
-                <img
+                <Image
                   src={documentUrl}
                   alt={title}
+                  width={1200}
+                  height={800}
+                  unoptimized
                   style={{ transform: `scale(${zoom})`, transformOrigin: "center center" }}
                   className="max-h-[65vh] object-contain rounded-xl border border-slate-800 shadow-xl transition-transform duration-200"
                 />
