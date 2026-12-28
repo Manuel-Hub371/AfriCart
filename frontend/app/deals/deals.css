@@ -993,10 +993,6 @@
   .ac-deals-page .catalogue-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .ac-deals-page .benefits {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 @media (max-width: 860px) {
@@ -1004,24 +1000,21 @@
     width: calc(100% - 32px);
   }
 
-  .ac-deals-page .hero {
-    grid-template-columns: 1fr;
+  .ac-deals-page .hero,
+  .ac-deals-page .benefits,
+  .ac-deals-page .flash-section .section-head {
+    display: none;
   }
 
-  .ac-deals-page .hero-copy {
-    padding: 36px 28px;
-  }
-
-  .ac-deals-page .hero-art {
-    padding: 0 28px 28px;
-  }
-
-  .ac-deals-page .hero-frame {
-    min-height: 220px;
+  .ac-deals-page .breadcrumb {
+    padding: 14px 0 12px;
   }
 
   .ac-deals-page .flash-section {
-    padding: 28px 20px;
+    background: transparent;
+    border-radius: 0;
+    padding: 0;
+    margin-bottom: 36px;
   }
 
   .ac-deals-page .section-head {
@@ -1059,25 +1052,13 @@
   .ac-deals-page .newsletter-form {
     max-width: 100%;
   }
+
+  .ac-deals-page .catalogue-section {
+    padding-bottom: 90px;
+  }
 }
 
 @media (max-width: 600px) {
-  .ac-deals-page .hero h1 {
-    font-size: 36px;
-  }
-
-  .ac-deals-page .hero-frame {
-    grid-template-columns: 1fr 1fr;
-    min-height: 180px;
-    gap: 8px;
-    padding: 10px;
-  }
-
-  .ac-deals-page .benefits {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
   .ac-deals-page .deal-grid,
   .ac-deals-page .catalogue-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
