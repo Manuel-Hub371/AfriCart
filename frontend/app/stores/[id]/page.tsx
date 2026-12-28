@@ -234,6 +234,11 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [sortBy, setSortBy] = useState("featured");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [onSaleOnly, setOnSaleOnly] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(6);
   const [toastMessage, setToastMessage] = useState("");
   const [activeTab, setActiveTab] = useState<StorefrontTab>("products");
@@ -320,7 +325,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
 
   useEffect(() => {
     setVisibleCount(6);
-  }, [searchQuery, selectedCategory, sortBy, storeId]);
+  }, [searchQuery, selectedCategory, sortBy, minPrice, maxPrice, inStockOnly, onSaleOnly, storeId]);
 
   useEffect(() => {
     setSelectedPolicyKey("store");
@@ -398,6 +403,29 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
 
   const categories = useMemo(() => Object.keys(categoryCounts).sort(), [categoryCounts]);
 
+  const minPriceNumber = minPrice === "" ? null : Number(minPrice);
+  const maxPriceNumber = maxPrice === "" ? null : Number(maxPrice);
+  const invalidPriceRange =
+    (minPriceNumber !== null && !Number.isFinite(minPriceNumber)) ||
+    (maxPriceNumber !== null && !Number.isFinite(maxPriceNumber)) ||
+    (minPriceNumber !== null && maxPriceNumber !== null && minPriceNumber > maxPriceNumber);
+
+  const clearProductFilters = () => {
+    setSelectedCategory("all");
+    setMinPrice("");
+    setMaxPrice("");
+    setInStockOnly(false);
+    setOnSaleOnly(false);
+  };
+
+  const activeFilterCount = [
+    selectedCategory !== "all",
+    minPrice !== "",
+    maxPrice !== "",
+    inStockOnly,
+    onSaleOnly,
+  ].filter(Boolean).length;
+
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return products
@@ -410,6 +438,11 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
         if (selectedCategory !== "all" && p.category !== selectedCategory && p.categoryName !== selectedCategory) {
           return false;
         }
+        const price = Number(p.price);
+        if (minPriceNumber !== null && (!Number.isFinite(price) || price < minPriceNumber)) return false;
+        if (maxPriceNumber !== null && (!Number.isFinite(price) || price > maxPriceNumber)) return false;
+        if (inStockOnly && !(p.stock === undefined || Number(p.stock) > 0)) return false;
+        if (onSaleOnly && !(p.isDiscounted || Number(p.discountPercent) > 0)) return false;
         return true;
       })
       .sort((a: any, b: any) => {
@@ -421,7 +454,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
           Number(b.rating || 0) - Number(a.rating || 0)
         );
       });
-  }, [products, searchQuery, selectedCategory, sortBy]);
+  }, [products, searchQuery, selectedCategory, sortBy, minPriceNumber, maxPriceNumber, inStockOnly, onSaleOnly]);
 
   const visibleProducts = filteredProducts.slice(0, visibleCount);
 
@@ -699,52 +732,48 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             aria-hidden={panelHidden("products")}
           >
             <div className="store-content">
-              <aside className="sidebar">
-                <div className="sidebar-card">
-                  <h3>Shop Categories</h3>
-                  <div className="category-list">
-                    <button
-                      type="button"
-                      className={selectedCategory === "all" ? "active" : ""}
-                      onClick={() => setSelectedCategory("all")}
-                    >
-                      <span>All Products</span>
-                      <small>{products.length}</small>
+              <aside className={`sidebar filter-sidebar${mobileFiltersOpen ? " is-open" : ""}`} aria-label="Filter Products">
+                <div className="filter-sidebar-header">
+                  <h3>Filter Products</h3>
+                  <button type="button" className="filter-close" onClick={() => setMobileFiltersOpen(false)} aria-label="Close filters">×</button>
+                </div>
+
+                <div className="filter-group">
+                  <div className="filter-group-title">Category</div>
+                  <div className="filter-category-list">
+                    <button type="button" className={selectedCategory === "all" ? "active" : ""} onClick={() => setSelectedCategory("all")}>
+                      <span>All Products</span><small>{products.length}</small>
                     </button>
                     {categories.map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        className={selectedCategory === cat ? "active" : ""}
-                        onClick={() => setSelectedCategory(cat)}
-                      >
-                        <span>{cat}</span>
-                        <small>{categoryCounts[cat]}</small>
+                      <button key={cat} type="button" className={selectedCategory === cat ? "active" : ""} onClick={() => setSelectedCategory(cat)}>
+                        <span>{cat}</span><small>{categoryCounts[cat]}</small>
                       </button>
                     ))}
                   </div>
                 </div>
 
-                <div className="sidebar-card">
-                  <h3>About this Seller</h3>
-                  <div className="sidebar-info">
-                    <div><strong>Location</strong>{store.location || "Accra, Ghana"}</div>
-                    <div><strong>Seller Status</strong>{store.verified ? "Verified Seller" : "Independent Seller"}</div>
-                    <div><strong>Response Time</strong>{store.responseTime || "Usually within 24 hours"}</div>
-                    <div><strong>Member Since</strong>{joinedYear}</div>
+                <div className="filter-group">
+                  <div className="filter-group-title">Price range</div>
+                  <div className="price-filter-fields">
+                    <label><span>Minimum</span><input type="number" min="0" inputMode="decimal" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="GH₵ 0" aria-label="Minimum price" /></label>
+                    <label><span>Maximum</span><input type="number" min="0" inputMode="decimal" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="GH₵ 999" aria-label="Maximum price" /></label>
                   </div>
+                  {invalidPriceRange && <p className="filter-error">Enter a valid minimum and maximum price.</p>}
                 </div>
 
-                <div className="sidebar-card">
-                  <h3>Shopping Information</h3>
-                  <div className="sidebar-info">
-                    <div><strong>Delivery</strong>Available across Ghana through AfriCart checkout</div>
-                    <div><strong>Payment</strong>Secure mobile money and card payments</div>
-                    <div>
-                      <strong>Returns</strong>
-                      {returnPolicy?.returnWindow ? `Within ${returnPolicy.returnWindow}` : "Subject to seller policy"}
-                    </div>
-                  </div>
+                <div className="filter-group">
+                  <div className="filter-group-title">Availability</div>
+                  <label className="filter-check"><input type="checkbox" checked={inStockOnly} onChange={(e) => setInStockOnly(e.target.checked)} /><span>In Stock</span></label>
+                </div>
+
+                <div className="filter-group">
+                  <div className="filter-group-title">Offers</div>
+                  <label className="filter-check"><input type="checkbox" checked={onSaleOnly} onChange={(e) => setOnSaleOnly(e.target.checked)} /><span>On Sale</span></label>
+                </div>
+
+                <div className="filter-sidebar-actions">
+                  <button type="button" className="filter-clear" onClick={clearProductFilters}>Clear All</button>
+                  <button type="button" className="filter-apply" onClick={() => setMobileFiltersOpen(false)}>Apply Filters</button>
                 </div>
               </aside>
 
@@ -776,6 +805,9 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                     <p>Discover the latest pieces from this store.</p>
                   </div>
                   <div className="catalogue-controls">
+                    <button type="button" className="mobile-filter-button" onClick={() => setMobileFiltersOpen(true)}>
+                      Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+                    </button>
                     <input
                       type="text"
                       placeholder="Search this shop..."
