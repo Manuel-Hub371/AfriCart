@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Store,
-  Building2,
   MapPin,
   FileText,
   CreditCard,
@@ -21,14 +20,12 @@ import {
   Building,
 } from "lucide-react";
 import { OFFICIAL_STORE_CATEGORIES } from "@/lib/constants/store-categories";
-import { OFFICIAL_BUSINESS_TYPES } from "@/lib/constants/business-types";
 
 const STEPS = [
   { id: 1, title: "Store Profile", icon: Store },
-  { id: 2, title: "Business Info", icon: Building2 },
-  { id: 3, title: "Location", icon: MapPin },
-  { id: 4, title: "Documents", icon: FileText },
-  { id: 5, title: "Payout & Review", icon: CreditCard },
+  { id: 2, title: "Location", icon: MapPin },
+  { id: 3, title: "Documents", icon: FileText },
+  { id: 4, title: "Payout & Review", icon: CreditCard },
 ];
 
 export default function BecomeVendorPage() {
@@ -52,10 +49,6 @@ export default function BecomeVendorPage() {
     storeName: "",
     storeDescription: "",
     storeCategory: "electronics-gadget",
-    businessType: "Indivual",
-    businessName: "",
-    registrationNumber: "",
-    taxId: "",
     country: "Ghana",
     region: "Greater Accra",
     city: "Accra",
@@ -106,12 +99,6 @@ export default function BecomeVendorPage() {
       }
     }
     if (step === 2) {
-      if (!formData.businessName.trim()) {
-        setError("Please enter your registered business or personal trading name.");
-        return false;
-      }
-    }
-    if (step === 3) {
       if (!formData.streetAddress.trim() || !formData.city.trim() || !formData.region.trim()) {
         setError("Please fill out your street address, city, and region.");
         return false;
@@ -154,7 +141,7 @@ export default function BecomeVendorPage() {
   };
 
   return (
-    <CustomerAccountShell title="Become an AfriCart Vendor" subtitle="Complete the 5-step onboarding wizard to start selling your products across Africa." breadcrumb="Become a Vendor">
+    <CustomerAccountShell title="Become an AfriCart Vendor" subtitle="Complete the 4-step onboarding wizard to start selling your products across Africa." breadcrumb="Become a Vendor">
         <div className="stack" style={{maxWidth: 900}}>
 
           <div className="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/80 shadow-2xs">
@@ -290,62 +277,7 @@ export default function BecomeVendorPage() {
               {currentStep === 2 && (
                 <div className="space-y-4">
                   <div className="border-b border-gray-100 pb-3">
-                    <h2 className="text-base font-extrabold text-gray-900">Step 2: Business & Legal Entity</h2>
-                    <p className="text-xs text-gray-500 font-medium">Provide legal entity details for merchant verification</p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Business Type *</label>
-                      <select
-                        value={formData.businessType}
-                        onChange={(e) => setFormData({ ...formData, businessType: e.target.value })}
-                        className="w-full h-9 px-2.5 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold"
-                      >
-                        {OFFICIAL_BUSINESS_TYPES.map((bt) => (
-                          <option key={bt.value} value={bt.value}>{bt.name}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Registered Business Name *</label>
-                      <Input
-                        required
-                        value={formData.businessName}
-                        onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
-                        placeholder="Company or Sole Proprietor Name"
-                        className="h-9 text-xs rounded-xl bg-gray-50 border-gray-200 focus-within:border-emerald-500"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Business Registration Number (RGD)</label>
-                      <Input
-                        value={formData.registrationNumber}
-                        onChange={(e) => setFormData({ ...formData, registrationNumber: e.target.value })}
-                        placeholder="e.g. CS-12345678"
-                        className="h-9 text-xs rounded-xl bg-gray-50 border-gray-200 focus-within:border-emerald-500"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Tax Identification Number (TIN)</label>
-                      <Input
-                        value={formData.taxId}
-                        onChange={(e) => setFormData({ ...formData, taxId: e.target.value })}
-                        placeholder="e.g. C0001234567"
-                        className="h-9 text-xs rounded-xl bg-gray-50 border-gray-200 focus-within:border-emerald-500"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {currentStep === 3 && (
-                <div className="space-y-4">
-                  <div className="border-b border-gray-100 pb-3">
-                    <h2 className="text-base font-extrabold text-gray-900">Step 3: Physical Location & Address</h2>
+                    <h2 className="text-base font-extrabold text-gray-900">Step 2: Physical Location & Address</h2>
                     <p className="text-xs text-gray-500 font-medium">Where is your primary warehouse or store located?</p>
                   </div>
 
@@ -407,10 +339,10 @@ export default function BecomeVendorPage() {
                 </div>
               )}
 
-              {currentStep === 4 && (
+              {currentStep === 3 && (
                 <div className="space-y-4">
                   <div className="border-b border-gray-100 pb-3">
-                    <h2 className="text-base font-extrabold text-gray-900">Step 4: Verification Documents</h2>
+                    <h2 className="text-base font-extrabold text-gray-900">Step 3: Verification Documents</h2>
                     <p className="text-xs text-gray-500 font-medium">Upload identification and business certificate for verification</p>
                   </div>
 
@@ -448,10 +380,10 @@ export default function BecomeVendorPage() {
                 </div>
               )}
 
-              {currentStep === 5 && (
+              {currentStep === 4 && (
                 <div className="space-y-4">
                   <div className="border-b border-gray-100 pb-3">
-                    <h2 className="text-base font-extrabold text-gray-900">Step 5: Payout Profile & Final Review</h2>
+                    <h2 className="text-base font-extrabold text-gray-900">Step 4: Payout Profile & Final Review</h2>
                     <p className="text-xs text-gray-500 font-medium">Set up where your merchant sales payouts will be transferred</p>
                   </div>
 
@@ -509,7 +441,7 @@ export default function BecomeVendorPage() {
                   <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2 mt-4">
                     <h3 className="text-xs font-extrabold text-emerald-900">Summary Review</h3>
                     <p className="text-xs text-emerald-800 font-medium">
-                      Store <span className="font-bold">{formData.storeName}</span> ({formData.businessName}) located in {formData.city}, {formData.region}.
+                      Store <span className="font-bold">{formData.storeName}</span> located in {formData.city}, {formData.region}.
                     </p>
                   </div>
                 </div>

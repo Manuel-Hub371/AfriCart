@@ -80,9 +80,16 @@ export async function POST(req: Request) {
       payoutMethod, payoutProvider, payoutAccountNumber, payoutAccountName
     } = body;
 
-    if (!storeName || !businessName || !streetAddress || !city || !region || !country) {
-      return NextResponse.json({ message: "Required business fields are missing" }, { status: 400 });
+    if (!storeName || !streetAddress || !city || !region || !country) {
+      return NextResponse.json({ message: "Required store and location fields are missing" }, { status: 400 });
     }
+
+    // Business/legal details are collected later during verification. Keep the
+    // database's required business name populated with the store name for new
+    // applications, while preserving any explicitly supplied legacy values.
+    const normalizedBusinessName = typeof businessName === "string" && businessName.trim()
+      ? businessName.trim()
+      : String(storeName).trim();
 
     // Category Slugs Validation
     const rawCategories: string[] = Array.isArray(storeCategories) && storeCategories.length > 0
@@ -152,7 +159,7 @@ export async function POST(req: Request) {
       const vendorProfile = await tx.vendorProfile.create({
         data: {
           userId: user.id,
-          businessName,
+          businessName: normalizedBusinessName,
           businessCategory: categorySlugs[0] || "electronics-gadget",
           businessType: cleanBusinessType,
           country,
@@ -228,7 +235,7 @@ export async function POST(req: Request) {
             previousRoles: user.userRoles.map(ur => ur.role.name),
             newRoles: [...user.userRoles.map(ur => ur.role.name), "VENDOR"],
             storeName,
-            businessName
+            businessName: normalizedBusinessName
           }
         }
       });

@@ -51,7 +51,7 @@ export interface RegisterVendorData extends RegisterCustomerData {
   storeLogo?: string;
   storeBanner?: string;
   businessType?: string;
-  businessName: string;
+  businessName?: string;
   registrationNumber?: string;
   taxId?: string;
   businessEmail?: string;

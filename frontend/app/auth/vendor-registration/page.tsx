@@ -11,7 +11,6 @@ import { useAuth } from "@/lib/auth/context";
 import { useUpload } from "@/lib/hooks/use-upload";
 import { 
   Store, 
-  Building2, 
   MapPin, 
   FileText, 
   CreditCard, 
@@ -24,7 +23,6 @@ import {
   X
 } from "lucide-react";
 import { OFFICIAL_STORE_CATEGORIES } from "@/lib/constants/store-categories";
-import { OFFICIAL_BUSINESS_TYPES } from "@/lib/constants/business-types";
 
 export default function VendorRegistrationPage() {
   const router = useRouter();
@@ -62,10 +60,6 @@ export default function VendorRegistrationPage() {
     storeName: "",
     storeDescription: "",
     storeCategory: "",
-    businessType: "",
-    businessName: "",
-    registrationNumber: "",
-    taxId: "",
     businessEmail: "",
     businessPhone: "",
     country: "",
@@ -79,7 +73,7 @@ export default function VendorRegistrationPage() {
     acceptPrivacy: false,
   });
 
-  const totalSteps = 6;
+  const totalSteps = 5;
 
   const handleFileUpload = async (
     field: "storeLogo" | "storeBanner" | "idDocument" | "businessCertificate",
@@ -159,10 +153,6 @@ export default function VendorRegistrationPage() {
         storeLogo: storeLogoUrl.startsWith("blob:") ? undefined : storeLogoUrl || undefined,
         storeBanner: storeBannerUrl.startsWith("blob:") ? undefined : storeBannerUrl || undefined,
 
-        businessType: formData.businessType,
-        businessName: formData.businessName,
-        registrationNumber: formData.registrationNumber,
-        taxId: formData.taxId,
         businessEmail: formData.businessEmail,
         businessPhone: formData.businessPhone,
         country: formData.country,
@@ -186,11 +176,10 @@ export default function VendorRegistrationPage() {
 
   const steps = [
     { number: 1, title: "Store Info", icon: Store },
-    { number: 2, title: "Business", icon: Building2 },
-    { number: 3, title: "Contact", icon: MapPin },
-    { number: 4, title: "Verification", icon: FileText },
-    { number: 5, title: "Payout", icon: CreditCard },
-    { number: 6, title: "Review", icon: CheckCircle },
+    { number: 2, title: "Contact", icon: MapPin },
+    { number: 3, title: "Verification", icon: FileText },
+    { number: 4, title: "Payout", icon: CreditCard },
+    { number: 5, title: "Review", icon: CheckCircle },
   ];
 
   return (
@@ -523,73 +512,8 @@ export default function VendorRegistrationPage() {
               </div>
             )}
 
-            {/* Step 2: Business Information */}
+            {/* Step 2: Contact Information */}
             {currentStep === 2 && (
-              <div className="space-y-5">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Business Type <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={formData.businessType}
-                    onChange={(e) => setFormData({ ...formData, businessType: e.target.value })}
-                    className="w-full h-12 px-4 rounded-xl border border-gray-200 focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
-                    required
-                  >
-                    <option value="">Select business type</option>
-                    {OFFICIAL_BUSINESS_TYPES.map((bt) => (
-                      <option key={bt.value} value={bt.value}>
-                        {bt.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Business Name <span className="text-red-500">*</span>
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="Legal business name"
-                    value={formData.businessName}
-                    onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
-                    className="h-12 rounded-xl"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Business Registration Number (Optional)
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="e.g., RC123456"
-                    value={formData.registrationNumber}
-                    onChange={(e) => setFormData({ ...formData, registrationNumber: e.target.value })}
-                    className="h-12 rounded-xl"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">Required for registered companies</p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Tax ID / VAT Number (Optional)
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="Tax identification number"
-                    value={formData.taxId}
-                    onChange={(e) => setFormData({ ...formData, taxId: e.target.value })}
-                    className="h-12 rounded-xl"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Step 3: Contact Information */}
-            {currentStep === 3 && (
               <div className="space-y-5">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -696,8 +620,8 @@ export default function VendorRegistrationPage() {
               </div>
             )}
 
-            {/* Step 4: Identity Verification */}
-            {currentStep === 4 && (
+            {/* Step 3: Identity Verification */}
+            {currentStep === 3 && (
               <div className="space-y-6">
                 <div className="bg-green-50 border border-green-200 rounded-xl p-4">
                   <p className="text-sm text-gray-700">
@@ -762,7 +686,7 @@ export default function VendorRegistrationPage() {
                   </div>
                 </div>
 
-                {formData.businessType === "company" && (
+                <div>
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
                       Business Registration Certificate <span className="text-red-500">*</span>
@@ -816,12 +740,12 @@ export default function VendorRegistrationPage() {
                       )}
                     </div>
                   </div>
-                )}
+                </div>
               </div>
             )}
 
-            {/* Step 5: Payout Preference */}
-            {currentStep === 5 && (
+            {/* Step 4: Payout Preference */}
+            {currentStep === 4 && (
               <div className="space-y-6">
                 <div className="bg-green-50 border border-green-200 rounded-xl p-4">
                   <p className="text-sm text-gray-700">
@@ -866,8 +790,8 @@ export default function VendorRegistrationPage() {
               </div>
             )}
 
-            {/* Step 6: Review & Agreements */}
-            {currentStep === 6 && (
+            {/* Step 5: Review & Agreements */}
+            {currentStep === 5 && (
               <div className="space-y-6">
                 <div>
                   <h3 className="text-lg font-bold text-gray-900 mb-4">Review Your Information</h3>
@@ -882,10 +806,6 @@ export default function VendorRegistrationPage() {
                         <img src={storeLogoUrl} alt="Logo" className="w-16 h-16 object-cover rounded-lg border" />
                       </div>
                     )}
-                    <div>
-                      <p className="text-sm text-gray-600">Business Type</p>
-                      <p className="font-semibold text-gray-900">{formData.businessType || "Not selected"}</p>
-                    </div>
                     <div>
                       <p className="text-sm text-gray-600">Business Email</p>
                       <p className="font-semibold text-gray-900">{formData.businessEmail || "Not provided"}</p>

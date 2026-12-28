@@ -134,7 +134,7 @@ export async function POST(req: Request) {
         const vendorProfile = await tx.vendorProfile.create({
           data: {
             userId: user.id,
-            businessName: data.businessName,
+            businessName: data.businessName || data.storeName,
             businessCategory: data.categorySlugs[0] || "electronics-gadget",
             businessType: data.businessType,
             country: data.country,

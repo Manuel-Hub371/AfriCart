@@ -285,9 +285,6 @@ export const RegisterVendorPayloadSchema = {
     if (!storeName || typeof storeName !== "string" || !storeName.trim()) {
       return { success: false as const, error: "Store name is required" };
     }
-    if (!businessName || typeof businessName !== "string" || !businessName.trim()) {
-      return { success: false as const, error: "Business name is required" };
-    }
     if (!streetAddress || typeof streetAddress !== "string" || !streetAddress.trim()) {
       return { success: false as const, error: "Street address is required" };
     }
@@ -326,7 +323,9 @@ export const RegisterVendorPayloadSchema = {
         storeName: storeName.trim(),
         storeDescription: storeDescription ? String(storeDescription).trim() : null,
         categorySlugs: Array.from(new Set(rawCategories)),
-        businessName: businessName.trim(),
+        // Legal entity details are optional during onboarding. Use the store
+        // name as a backward-compatible placeholder until verification.
+        businessName: businessName ? String(businessName).trim() : storeName.trim(),
         businessType: cleanBusinessType,
         registrationNumber: registrationNumber ? String(registrationNumber).trim() : null,
         taxId: taxId ? String(taxId).trim() : null,
