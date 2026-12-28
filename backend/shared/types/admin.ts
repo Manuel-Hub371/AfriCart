@@ -16,6 +16,12 @@ export interface AdminMetricsDTO {
   totalProducts: number;
   totalOrders: number;
   totalRevenue: number;
+  productsAwaitingReview: number;
+  openSupportTickets: number;
+  pendingPayouts: number;
+  reportedListings: number;
+  orderStatusCounts: Record<string, number>;
+  salesTrend: { date: string; revenue: number }[];
 }
 
 export interface VendorApplicationItemDTO {
