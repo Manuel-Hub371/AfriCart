@@ -625,6 +625,7 @@
 .ac-products-page .discovery-skeleton { height: 320px; border-radius: 14px; background: linear-gradient(90deg,#f1f1ea 25%,#f8f7f2 37%,#f1f1ea 63%); background-size: 400% 100%; animation: acProdShimmer 1.2s infinite; border: 1px solid #ecece5; }
 @keyframes acProdShimmer { 0%{background-position:100% 0} 100%{background-position:0 0} }
 .ac-products-page .discovery-empty { display: flex; align-items: center; gap: 10px; padding: 22px 18px; border: 1px dashed #d8ddd4; border-radius: 12px; background: #fbfaf6; color: #6e7a71; font-size: 12px; }
+.ac-products-page .discovery-label { display: inline-block; align-self: flex-start; margin-bottom: 6px; padding: 3px 7px; border-radius: 4px; background: #edf4ef; color: var(--green); text-transform: uppercase; letter-spacing: .6px; font-size: 9px; font-weight: 800; }
 
 .ac-products-page .category-cards { display: flex; flex-wrap: nowrap; gap: 16px; width: 100%; max-width: 100%; overflow-x: scroll; overflow-y: hidden; }
 .ac-products-page .category-card { position: relative; flex: 0 0 230px; width: 230px; height: 190px; min-height: 190px; border: 0; padding: 0; border-radius: 14px; overflow: hidden; background: #dfe6dc; cursor: pointer; text-align: left; }
@@ -649,6 +650,7 @@
   .ac-products-page .container { width: min(1240px, calc(100% - 40px)); }
   .ac-products-page .product-grid,
   .ac-products-page .discovery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ac-products-page .discovery-featured-section .discovery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 12px; }
   .ac-products-page .category-cards { gap: 12px; }
   .ac-products-page .category-card { flex-basis: 200px; width: 200px; height: 175px; min-height: 175px; }
   .ac-products-page .category-card-overlay { padding: 13px; }

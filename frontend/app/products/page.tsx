@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Mail, ArrowRight, Sparkles, TrendingUp, Clock3, Star, BadgePercent } from "lucide-react";
+import { Mail, ArrowRight, Sparkles, Star, BadgePercent } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/footer/footer";
 import { MobileFilterSheet } from "@/components/products/mobile-filter-sheet";
@@ -11,7 +11,7 @@ import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
 import { apiFetch } from "@/lib/api/client";
 import "./products.css";
 
-function ProductTile({ product }: { product: any }) {
+function ProductTile({ product, discoveryLabel }: { product: any; discoveryLabel?: string }) {
   const name = product.name || "Product";
   const brand = product.brand;
   const primaryImage = extractCoverImage(product.images, name, brand) || getCategoryFallbackImage(name, brand);
@@ -92,6 +92,7 @@ function ProductTile({ product }: { product: any }) {
         {wishlisted ? "♥" : "♡"}
       </button>
       <div className="product-info">
+        {discoveryLabel && <span className="discovery-label">{discoveryLabel}</span>}
         <span className="store-name">{product.store?.name || "Verified Store"}</span>
         <h3>
           <Link href={`/product/${product.id}`}>{name}</Link>
@@ -262,6 +263,43 @@ function ProductsContent() {
     });
     return map;
   }, [categories]);
+
+  const discoveredProducts = useMemo(() => {
+    const sources = [
+      { label: "Trending", items: discovery.trending },
+      { label: "New Arrival", items: discovery.newArrivals },
+      { label: "Featured", items: discovery.featured },
+    ];
+    const cursors = [0, 0, 0];
+    const seen = new Set<string>();
+    const result: Array<{ product: any; discoveryLabel: string }> = [];
+    const pattern = [0, 1, 2, 0, 1, 2, 0, 1];
+
+    const takeNext = (index: number): boolean => {
+      const source = sources[index];
+      while (cursors[index] < source.items.length) {
+        const product = source.items[cursors[index]++];
+        if (product?.id == null || seen.has(String(product.id))) continue;
+        seen.add(String(product.id));
+        result.push({ product, discoveryLabel: source.label });
+        return true;
+      }
+      return false;
+    };
+
+    for (const index of pattern) {
+      if (result.length >= 8) break;
+      if (!takeNext(index)) {
+        sources.some((_, fallbackIndex) => fallbackIndex !== index && takeNext(fallbackIndex));
+      }
+    }
+
+    while (result.length < 8) {
+      if (!sources.some((_, fallbackIndex) => takeNext(fallbackIndex))) break;
+    }
+
+    return result;
+  }, [discovery]);
 
   function updateQueryParams(updates: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
@@ -489,9 +527,31 @@ function ProductsContent() {
           </div>
         </section>
 
-        {renderDiscoverySection("trending-products", "Trending now", "Popular picks across AfriCart", "Products getting attention from shoppers right now.", discovery.trending, "/products?sortBy=trending#catalogue", <TrendingUp size={18} />, "Trending products will appear here as shoppers engage with the marketplace.")}
-        {renderDiscoverySection("new-arrivals", "New arrivals", "Fresh finds, just added", "Recently added products from vendors across the marketplace.", discovery.newArrivals, "/products?sortBy=newest#catalogue", <Clock3 size={18} />, "New arrivals will appear here when vendors add products.")}
-        {renderDiscoverySection("featured-products", "Featured products", "Handpicked products worth a look", "Selected products highlighted across AfriCart.", discovery.featured, "/products?isFeatured=true#catalogue", <Sparkles size={18} />, "Featured products will appear here once products are highlighted.")}
+        <section className="discovery-section discovery-featured-section desktop-only-section" id="discover-products">
+          <div className="section-head">
+            <div>
+              <span className="eyebrow">Curated for you</span>
+              <h2>Discover Products</h2>
+              <p>Trending picks, fresh arrivals and handpicked favourites from across AfriCart - all in one place.</p>
+            </div>
+            <button type="button" className="section-link" onClick={scrollToCatalogue}>
+              View all products <ArrowRight size={14} />
+            </button>
+          </div>
+          {discoveryLoading ? (
+            <div className="discovery-grid">
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => <div key={i} className="discovery-skeleton" />)}
+            </div>
+          ) : discoveredProducts.length > 0 ? (
+            <div className="discovery-grid">
+              {discoveredProducts.map(({ product, discoveryLabel }) => (
+                <ProductTile key={product.id} product={product} discoveryLabel={discoveryLabel} />
+              ))}
+            </div>
+          ) : (
+            <div className="discovery-empty"><Sparkles size={18} /><span>Discover products will appear here once trending, new and featured items are available.</span></div>
+          )}
+        </section>
 
         <section className="deals-promo-banner desktop-only-section">
           <div className="deals-promo-copy">
