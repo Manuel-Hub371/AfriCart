@@ -2710,3 +2710,41 @@
     font-size: 15px;
   }
 }
+
+/* Mobile storefront action proportions: 65% follow, 17.5% share, 17.5% message. */
+@media (max-width: 767px) {
+  .ac-storefront .store-actions {
+    display: flex;
+    width: 100%;
+    gap: 6px;
+    align-items: stretch;
+    flex-wrap: nowrap;
+  }
+
+  .ac-storefront .store-actions .btn {
+    width: auto;
+    height: 44px;
+    min-height: 44px;
+    min-width: 0;
+    flex: 0 0 calc(17.5% - 1.05px);
+    padding: 0 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    overflow: hidden;
+    font-size: clamp(8px, 2.5vw, 10px);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .ac-storefront .store-actions .btn:first-child {
+    flex-basis: calc(65% - 3.9px);
+  }
+
+  .ac-storefront .store-actions .btn svg {
+    width: 13px;
+    height: 13px;
+    flex: 0 0 auto;
+  }
+}
