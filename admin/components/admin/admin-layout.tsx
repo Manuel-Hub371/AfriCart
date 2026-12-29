@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AdminSidebarShell } from "./admin-sidebar-shell";
 import { AdminModuleTabs } from "./admin-module-tabs";
 import { Bell, Search, ExternalLink } from "lucide-react";
+import { useAuth } from "@/lib/auth/context";
 
 const COLLAPSE_KEY = "africart_admin_sidebar_collapsed";
 
@@ -15,6 +16,7 @@ interface AdminLayoutProps {
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const { user } = useAuth();
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -40,12 +42,13 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         >
           {/* Top Header - Modern Design */}
           <header className="admin-header sticky top-0 z-30 h-16 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-lg border-b border-neutral-200 dark:border-neutral-800 px-6 flex items-center justify-between shadow-sm">
-            <div className="flex items-center gap-4 flex-1">
+            <div className="flex min-w-0 items-center gap-7 flex-1">
+              <div className="admin-header-breadcrumb">AfriCart / <strong>Overview</strong></div>
               <div className="relative max-w-md w-full">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 dark:text-neutral-500" />
                 <input
                   type="search"
-                  placeholder="Search..."
+                  placeholder="Search marketplace..."
                   className="w-full pl-10 pr-4 py-2 text-sm bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-400 focus:border-transparent transition-all"
                 />
               </div>
@@ -68,6 +71,13 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 <ExternalLink className="w-4 h-4" />
                 <span>View Storefront</span>
               </Link>
+              <div className="admin-header-profile">
+                <div className="admin-header-avatar">{`${user?.firstName?.[0] || "A"}${user?.lastName?.[0] || "D"}`.toUpperCase()}</div>
+                <div className="hidden xl:block">
+                  <strong>{`${user?.firstName || "Admin"} ${user?.lastName || "User"}`}</strong>
+                  <small>{user?.roles?.includes("ADMIN") ? "Administrator" : "Admin"}</small>
+                </div>
+              </div>
             </div>
           </header>
 

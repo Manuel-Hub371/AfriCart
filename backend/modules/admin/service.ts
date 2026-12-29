@@ -22,6 +22,12 @@ export class AdminService {
       totalProducts,
       totalOrders,
       revenueAggregate,
+      productsAwaitingReview,
+      openSupportTickets,
+      pendingPayoutsAggregate,
+      reportedListings,
+      orderStatusGroups,
+      recentDeliveredOrders,
     ] = await Promise.all([
       db.user.count({ where: { deletedAt: null } }),
       db.vendorProfile.count({ where: { deletedAt: null } }),
@@ -37,9 +43,40 @@ export class AdminService {
         where: { status: "DELIVERED" },
         _sum: { totalAmount: true },
       }),
+      db.product.count({ where: { status: "DRAFT", deletedAt: null } }),
+      db.supportTicket.count({
+        where: { status: { in: ["open", "in-progress", "pending"] } },
+      }),
+      db.order.aggregate({
+        where: { status: "DELIVERED" },
+        _sum: { totalAmount: true },
+      }),
+      db.supportTicket.count({
+        where: {
+          subject: { startsWith: "Product Report:" },
+          status: { notIn: ["resolved", "closed"] },
+        },
+      }),
+      db.order.groupBy({
+        by: ["status"],
+        _count: { _all: true },
+      }),
+      db.order.findMany({
+        where: {
+          status: "DELIVERED",
+          createdAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
+        },
+        select: { createdAt: true, totalAmount: true },
+        orderBy: { createdAt: "asc" },
+      }),
     ]);
 
     const totalRevenue = Number(revenueAggregate._sum.totalAmount || 0);
+    const salesByDate = new Map<string, number>();
+    recentDeliveredOrders.forEach((order) => {
+      const date = order.createdAt.toISOString().slice(0, 10);
+      salesByDate.set(date, (salesByDate.get(date) || 0) + Number(order.totalAmount));
+    });
 
     return {
       totalUsers,
@@ -53,6 +90,14 @@ export class AdminService {
       totalProducts,
       totalOrders,
       totalRevenue,
+      productsAwaitingReview,
+      openSupportTickets,
+      pendingPayouts: Number(pendingPayoutsAggregate._sum.totalAmount || 0),
+      reportedListings,
+      orderStatusCounts: Object.fromEntries(
+        orderStatusGroups.map((group) => [group.status, group._count._all])
+      ),
+      salesTrend: Array.from(salesByDate, ([date, revenue]) => ({ date, revenue })),
     };
   }
 
