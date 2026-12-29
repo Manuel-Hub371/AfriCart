@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
 import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
-import { BadgeCheck, Building2, CalendarDays, Globe2, Link2, Loader2, Mail, MapPin, MessageCircle, Package, Phone, Share2, SlidersHorizontal, Star, Store as StoreIcon, UserCheck, UserPlus } from "lucide-react";
+import { BadgeCheck, Building2, CalendarDays, Globe2, Link2, Loader2, Mail, MapPin, MessageCircle, Package, Phone, Share2, ShoppingCart, SlidersHorizontal, Star, Store as StoreIcon, UserCheck, UserPlus } from "lucide-react";
 import { MarkdownDocument } from "@/components/vendor/markdown-policy-editor";
 
 function formatPrice(value: any): string {
@@ -144,7 +144,7 @@ function StoreProductCard({ product, onToast }: { product: any; onToast: (messag
             disabled={!inStock || adding}
             aria-label={inStock ? `Add ${product.name} to cart` : `${product.name} is out of stock`}
           >
-            +
+            <ShoppingCart aria-hidden="true" />
           </button>
         </div>
       </div>
