@@ -50,7 +50,7 @@ export function ProductCard({ product, isSelected, onSelect, onAction }: Product
 
   return (
     <Card
-      className={`group relative overflow-hidden transition-all duration-300 border ${
+      className={`group relative flex h-[455px] min-h-[455px] max-h-[455px] flex-col overflow-hidden transition-all duration-300 border max-[767px]:h-[355px] max-[767px]:min-h-[355px] max-[767px]:max-h-[355px] ${
         isSelected ? "border-emerald-500 shadow-xl ring-2 ring-emerald-200" : "border-gray-200 hover:shadow-lg hover:border-gray-300"
       }`}
       onMouseEnter={() => setIsHovered(true)}
@@ -85,11 +85,11 @@ export function ProductCard({ product, isSelected, onSelect, onAction }: Product
       </div>
 
       {/* Product Image */}
-      <div className="relative aspect-square bg-gray-100 overflow-hidden">
+      <div className="relative h-[250px] min-h-[250px] max-h-[250px] shrink-0 bg-gray-100 overflow-hidden max-[767px]:h-[175px] max-[767px]:min-h-[175px] max-[767px]:max-h-[175px]">
         <img
           src={imgSrc}
           alt={product.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          className="w-full h-full object-contain p-3 group-hover:scale-105 transition-transform duration-300"
           onError={() => {
             const fallback = getCategoryFallbackImage(product.name, product.category);
             if (imgSrc !== fallback) {
@@ -109,7 +109,7 @@ export function ProductCard({ product, isSelected, onSelect, onAction }: Product
       </div>
 
       {/* Product Info */}
-      <div className="p-4 space-y-3">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-4 space-y-3">
         {/* Name & Category */}
         <div>
           <h3 className="font-semibold text-gray-900 line-clamp-2 mb-1">
@@ -132,7 +132,7 @@ export function ProductCard({ product, isSelected, onSelect, onAction }: Product
         </div>
 
         {/* Last Updated */}
-        <p className="text-xs text-gray-400 pt-2 border-t border-gray-100">
+        <p className="mt-auto text-xs text-gray-400 pt-2 border-t border-gray-100">
           Updated {product.lastUpdated}
         </p>
       </div>

@@ -1,10 +1,10 @@
 "use client";
 
-import { StoreCard } from "@/components/stores/store-card";
 import { SectionHeader } from "@/components/home/section-header";
+import { StoreCarousel } from "@/components/home/store-carousel";
 
 export function FeaturedStores({ stores = [] }: { stores?: any[] }) {
-  const list = stores.length > 3 ? stores.slice(3, 6) : stores.slice(0, 3);
+  const list = stores.length > 3 ? stores.slice(3, 8) : stores.slice(0, 5);
 
   return (
     <section className="bg-africart-soft py-[78px] max-[760px]:py-[53px]" id="shops">
@@ -16,24 +16,7 @@ export function FeaturedStores({ stores = [] }: { stores?: any[] }) {
           action={{ label: "Browse all shops →", href: "/stores" }}
         />
         {list.length > 0 ? (
-          <div className="grid grid-cols-3 gap-[17px] max-[760px]:grid-cols-1 max-[760px]:gap-3">
-            {list.map((store) => (
-              <StoreCard
-                key={store.id}
-                id={store.id}
-                name={store.name}
-                slug={store.slug}
-                description={store.description}
-                shortDescription={store.shortDescription || store.description}
-                banner={store.banner}
-                logo={store.logo}
-                rating={store.rating}
-                productCount={store.productCount}
-                category={store.category}
-                location={store.city || store.location || store.country}
-              />
-            ))}
-          </div>
+          <StoreCarousel stores={list} />
         ) : (
           <div className="text-center py-8 text-[12px] text-africart-muted">No stores found.</div>
         )}

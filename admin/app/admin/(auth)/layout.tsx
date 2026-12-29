@@ -12,7 +12,7 @@ export default function AdminAuthLayout({ children }: { children: React.ReactNod
       <section className="admin-auth-brand-panel">
         <Link href="/" className="admin-auth-brand-logo">
           <span className="admin-auth-brand-icon"><ShoppingBag size={16} /></span>
-          Afri<span>Cart</span>
+          AfriCart
         </Link>
 
         <div className="admin-auth-brand-content">
@@ -37,7 +37,7 @@ export default function AdminAuthLayout({ children }: { children: React.ReactNod
       <section className="admin-auth-form-panel">
         <div className="admin-auth-mobile-logo">
           <span className="admin-auth-brand-icon"><ShoppingBag size={14} /></span>
-          Afri<span>Cart</span>
+          AfriCart
         </div>
         <div className="admin-auth-container">{children}</div>
         <div className="admin-auth-security-footer"><ShieldCheck size={12} /> Protected administrator authentication</div>

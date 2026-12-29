@@ -92,6 +92,11 @@ function ratingStars(rating: number): string {
   return "★".repeat(filled) + "☆".repeat(5 - filled);
 }
 
+function truncateStoreDescription(value: string, limit = 53): string {
+  if (value.length <= limit) return value;
+  return `${value.slice(0, limit - 3).trimEnd()}...`;
+}
+
 export default function StoresPage() {
   const [stores, setStores] = useState<any[]>([]);
   const [featuredStores, setFeaturedStores] = useState<any[]>([]);
@@ -374,17 +379,23 @@ export default function StoresPage() {
                         </div>
                       </div>
                       <p className="shop-description">
-                        {store.shortDescription || store.description || "Independent seller offering curated products on AfriCart."}
+                        <span className="shop-description-full">
+                          {store.shortDescription || store.description || "Independent seller offering curated products on AfriCart."}
+                        </span>
+                        <span className="shop-description-mobile">
+                          {truncateStoreDescription(store.shortDescription || store.description || "Independent seller offering curated products on AfriCart.")}
+                        </span>
                       </p>
                       <div className="shop-rating" aria-label={`Rated ${rating.toFixed(1)} out of 5`}>
                         <span className="shop-rating-mobile" aria-hidden="true">★ {rating.toFixed(1)}</span>
                         <span className="shop-rating-desktop">
                           {ratingStars(rating)} <span>{rating.toFixed(1)} · {store.numReviews || 0} reviews</span>
                         </span>
+                        <span className="shop-location-mobile">⌖ {store.location || "Location unavailable"}</span>
                       </div>
                       <div className="shop-information">
-                        <span>{store.category}</span>
-                        <strong>{store.productCount ?? 0} products</strong>
+                        <span className="shop-category">{store.category || "Marketplace"}</span>
+                        <strong className="shop-product-count">{store.productCount ?? 0} products</strong>
                       </div>
                       <div className="shop-footer">
                         <span className="location">⌖ {store.location}</span>

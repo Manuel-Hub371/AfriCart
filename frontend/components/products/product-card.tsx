@@ -98,14 +98,14 @@ export function ProductCard({
   };
 
   return (
-    <article className="group relative min-w-0">
-      <Link href={`/product/${id}`} className="block relative h-[250px] overflow-hidden rounded-[8px] bg-[#e7e8e1] max-[1100px]:h-[240px] max-[760px]:h-[clamp(165px,51vw,235px)]">
+    <article className="group relative flex h-[455px] min-h-[455px] max-h-[455px] min-w-0 flex-col overflow-hidden max-[767px]:h-[355px] max-[767px]:min-h-[355px] max-[767px]:max-h-[355px]">
+      <Link href={`/product/${id}`} className="relative block h-[250px] min-h-[250px] max-h-[250px] shrink-0 overflow-hidden rounded-[8px] bg-[#e7e8e1] max-[767px]:h-[175px] max-[767px]:min-h-[175px] max-[767px]:max-h-[175px]">
         {imgSrc ? (
           <img
             src={imgSrc}
             alt={name}
             loading="lazy"
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+            className="w-full h-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.04]"
             onError={() => setImgSrc(getCategoryFallbackImage(name, brand))}
           />
         ) : (
@@ -157,22 +157,22 @@ export function ProductCard({
         {wishlisted ? "♥" : "♡"}
       </button>
 
-      <div className="pt-[9px] px-[2px]">
+      <div className="flex min-h-0 flex-1 flex-col px-[2px] pt-[9px] pb-0">
         <span className="block text-[7px] font-bold uppercase tracking-[0.12em] text-africart-muted truncate">
           {storeName || brand || "AfriCart Seller"}
           {verified && <CheckCircle className="inline h-2.5 w-2.5 ml-1 text-africart-green" />}
         </span>
         <Link href={`/product/${id}`}>
-          <h3 className="font-heading font-semibold text-[11px] text-africart-ink leading-[1.35] my-1 line-clamp-2 hover:text-africart-green transition-colors max-[760px]:text-[10px]">
+          <h3 className="font-heading font-semibold text-[11px] text-africart-ink leading-[1.35] my-1 line-clamp-2 overflow-hidden hover:text-africart-green transition-colors max-[767px]:text-[10px]">
             {name}
           </h3>
         </Link>
-        <div className="flex items-center gap-1 text-[9px] text-[#b78339]">
+        <div className="flex min-h-[14px] items-center gap-1 text-[9px] text-[#b78339]">
           <Star className="h-2.5 w-2.5 fill-current" />
           <span>{rating > 0 ? Number(rating).toFixed(1) : "New"}</span>
           <span className="text-[#89928b]">({reviews || 0})</span>
         </div>
-        <div className="flex items-center justify-between gap-2 mt-[5px] pt-[6px] border-t border-africart-line/70">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-africart-line/70 pt-[6px]">
           <div className="flex items-baseline gap-1 flex-wrap min-w-0">
             <span className="text-[12px] font-bold text-africart-green max-[760px]:text-[11px]">
               GH₵{Number(price).toFixed(2)}

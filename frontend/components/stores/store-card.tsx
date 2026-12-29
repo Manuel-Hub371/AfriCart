@@ -39,6 +39,11 @@ function fallbackFor(name: string): string {
   return coverFallbacks[hash];
 }
 
+function truncateStoreDescription(value: string, limit = 53): string {
+  if (value.length <= limit) return value;
+  return `${value.slice(0, limit - 3).trimEnd()}...`;
+}
+
 export function StoreCard({
   id,
   name,
@@ -95,7 +100,7 @@ export function StoreCard({
   };
 
   return (
-    <article className="overflow-hidden border border-africart-line rounded-[9px] bg-white transition-all duration-200 hover:-translate-y-[3px] hover:shadow-[0_14px_35px_#20292312]">
+    <article className="store-card overflow-hidden border border-africart-line rounded-[9px] bg-white transition-all duration-200 hover:-translate-y-[3px] hover:shadow-[0_14px_35px_#20292312]">
       <div className="relative h-[140px] bg-africart-soft overflow-hidden">
         <img
           src={isBannerUrl ? banner! : fallbackFor(name)}
@@ -125,9 +130,9 @@ export function StoreCard({
         </div>
       </div>
 
-      <div className="pt-[29px] pb-[15px] px-[16px]">
-        <div className="flex items-center justify-between gap-2">
-          <Link href={storeHref}>
+      <div className="store-card-body pt-[29px] pb-[15px] px-[16px]">
+        <div className="store-card-heading flex items-center justify-between gap-2">
+          <Link href={storeHref} className="store-card-name-link min-w-0">
             <h3 className="font-heading font-bold text-[13px] text-africart-ink hover:text-africart-green transition-colors truncate">
               {name}
             </h3>
@@ -135,11 +140,27 @@ export function StoreCard({
           {verified && <span className="text-[8px] font-bold text-africart-green shrink-0">✓ Verified</span>}
         </div>
 
-        <p className="text-[9px] text-africart-muted leading-[1.6] my-[7px] mb-[12px] line-clamp-2 min-h-[28px]">
-          {shortDescription || description || `Discover curated products from ${name} on AfriCart.`}
+        <p className="store-card-description text-[9px] text-africart-muted leading-[1.6] my-[7px] mb-[12px] line-clamp-2 min-h-[28px]">
+          <span className="store-card-description-full">
+            {shortDescription || description || `Discover curated products from ${name} on AfriCart.`}
+          </span>
+          <span className="store-card-description-mobile">
+            {truncateStoreDescription(shortDescription || description || `Discover curated products from ${name} on AfriCart.`)}
+          </span>
         </p>
 
-        <div className="flex items-center justify-between gap-2 pt-[10px] border-t border-africart-line text-[8px] text-africart-muted">
+        <div className="store-card-mobile-meta" aria-label="Store details">
+          <div className="store-card-meta-row">
+            <span className="store-card-rating">★ {rating > 0 ? Number(rating).toFixed(1) : "New"}</span>
+            <span className="store-card-location">⌖ {location || "Location unavailable"}</span>
+          </div>
+          <div className="store-card-meta-row">
+            <span className="store-card-product-count">{realProductCount} products</span>
+            <span className="store-card-category">{primaryCategory || "Marketplace"}</span>
+          </div>
+        </div>
+
+        <div className="store-card-desktop-footer flex items-center justify-between gap-2 pt-[10px] border-t border-africart-line text-[8px] text-africart-muted">
           <span className="truncate">
             {location ? `⌖ ${location}` : primaryCategory || `${realProductCount} products`}
             {rating > 0 ? ` · ★ ${Number(rating).toFixed(1)}` : ""}

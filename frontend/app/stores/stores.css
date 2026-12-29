@@ -868,3 +868,129 @@
   }
 }
 
+/* Compact catalogue cards for narrow screens. */
+.ac-stores-page .shop-location-mobile {
+  display: none;
+}
+
+.ac-stores-page .shop-description-mobile {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .ac-stores-page .shop-card {
+    height: 280px;
+    min-height: 280px;
+    max-height: 280px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .ac-stores-page .shop-cover {
+    height: 105px;
+    min-height: 105px;
+    max-height: 105px;
+    flex: 0 0 105px;
+  }
+
+  .ac-stores-page .shop-card-body {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 10px 10px 8px;
+  }
+
+  .ac-stores-page .shop-card-title {
+    min-width: 0;
+    gap: 7px;
+    margin-bottom: 5px;
+  }
+
+  .ac-stores-page .shop-card-title > div {
+    min-width: 0;
+  }
+
+  .ac-stores-page .shop-card-title h3 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .ac-stores-page .shop-description {
+    display: -webkit-box;
+    min-height: 26px;
+    max-height: 26px;
+    margin: 0 0 6px;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 9px;
+    line-height: 1.45;
+  }
+
+  .ac-stores-page .shop-description-full { display: none; }
+  .ac-stores-page .shop-description-mobile { display: block; }
+
+  .ac-stores-page .shop-rating,
+  .ac-stores-page .shop-information {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .ac-stores-page .shop-rating {
+    margin: auto 0 5px;
+    justify-content: flex-start;
+  }
+
+  .ac-stores-page .shop-rating-mobile {
+    display: inline-flex;
+    flex: 0 0 auto;
+    font-size: 9px;
+  }
+
+  .ac-stores-page .shop-rating-desktop { display: none; }
+
+  .ac-stores-page .shop-location-mobile {
+    display: block;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 9px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ac-stores-page .shop-information {
+    flex: 0 0 auto;
+    border-top: 1px solid var(--border);
+    padding-top: 6px;
+    font-size: 9px;
+  }
+
+  .ac-stores-page .shop-product-count {
+    flex: 0 0 auto;
+    order: -1;
+  }
+
+  .ac-stores-page .shop-category {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ac-stores-page .shop-footer { display: none; }
+}
+

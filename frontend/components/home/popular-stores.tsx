@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { StoreCard } from "@/components/stores/store-card";
 import { SectionHeader } from "@/components/home/section-header";
 import { apiFetch } from "@/lib/api/client";
+import { StoreCarousel } from "@/components/home/store-carousel";
 
 export function PopularStores({ initialStores }: { initialStores?: any[] }) {
   const [stores, setStores] = useState<any[]>(initialStores || []);
@@ -37,30 +37,15 @@ export function PopularStores({ initialStores }: { initialStores?: any[] }) {
         right={<span className="ac-more max-[760px]:text-[8px]">⌖ &nbsp;Ghana</span>}
       />
       {isLoading ? (
-        <div className="grid grid-cols-3 gap-[17px] max-[760px]:grid-cols-1 max-[760px]:gap-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-[310px] rounded-[9px] bg-africart-line animate-pulse" />
-          ))}
+        <div className="ac-store-carousel overflow-hidden">
+          <div className="ac-store-carousel-track">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="ac-store-carousel-card h-[310px] rounded-[9px] bg-africart-line animate-pulse" />
+            ))}
+          </div>
         </div>
       ) : stores.length > 0 ? (
-        <div className="grid grid-cols-3 gap-[17px] max-[760px]:grid-cols-1 max-[760px]:gap-3">
-          {stores.slice(0, 3).map((store) => (
-            <StoreCard
-              key={store.id}
-              id={store.id}
-              name={store.name}
-              slug={store.slug}
-              description={store.description}
-              shortDescription={store.shortDescription || store.description}
-              banner={store.banner}
-              logo={store.logo}
-              rating={store.rating}
-              productCount={store.productCount}
-              category={store.category}
-              location={store.city || store.location || store.country}
-            />
-          ))}
-        </div>
+        <StoreCarousel stores={stores.slice(0, 5)} />
       ) : (
         <div className="text-center py-8 text-[12px] text-africart-muted">No stores found.</div>
       )}

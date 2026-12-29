@@ -799,3 +799,46 @@
     font-size: 9px;
   }
 }
+
+/* Keep marketplace product cards compact and content-independent. */
+.ac-products-page .product {
+  height: 455px;
+  min-height: 455px;
+  max-height: 455px;
+}
+
+.ac-products-page .photo {
+  height: 250px;
+  min-height: 250px;
+  max-height: 250px;
+  aspect-ratio: auto;
+}
+
+.ac-products-page .product-info {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ac-products-page .product h3,
+.ac-products-page .meta {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+}
+
+.ac-products-page .product h3 { -webkit-line-clamp: 2; }
+.ac-products-page .meta { -webkit-line-clamp: 1; }
+
+@media (max-width: 767px) {
+  .ac-products-page .product {
+    height: 355px;
+    min-height: 355px;
+    max-height: 355px;
+  }
+
+  .ac-products-page .photo {
+    height: 175px;
+    min-height: 175px;
+    max-height: 175px;
+  }
+}

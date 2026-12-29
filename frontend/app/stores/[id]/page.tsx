@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
 import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
-import { Building2, CalendarDays, Globe2, Link2, Loader2, Mail, MapPin, Package, Phone, Star, Store as StoreIcon } from "lucide-react";
+import { BadgeCheck, Building2, CalendarDays, Globe2, Link2, Loader2, Mail, MapPin, MessageCircle, Package, Phone, Share2, SlidersHorizontal, Star, Store as StoreIcon, UserCheck, UserPlus } from "lucide-react";
 import { MarkdownDocument } from "@/components/vendor/markdown-policy-editor";
 
 function formatPrice(value: any): string {
@@ -629,11 +629,28 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             <div className="store-details">
               <div className="store-name-row">
                 <h1>{store.name}</h1>
-                {store.verified && <span className="verified">âœ“ Verified Seller</span>}
+                {store.verified && (
+                  <span className="verified verified-icon" title="Verified Seller" aria-label="Verified Seller">
+                    <BadgeCheck aria-hidden="true" />
+                  </span>
+                )}
               </div>
-              <p className="store-description">
+              <p className="store-description store-description-desktop">
                 {store.shortDescription || store.description || "Thoughtfully selected goods, delivered across Ghana with care."}
               </p>
+              <div className="store-mobile-rating" aria-label={`Rated ${storeRating} out of 5`}>
+                <Star aria-hidden="true" />
+                <strong>{storeRating}</strong>
+                <span>({store.numReviews || 0} reviews)</span>
+              </div>
+              <p className="store-description store-description-mobile">
+                {store.shortDescription || store.description || "Thoughtfully selected goods, delivered across Ghana with care."}
+              </p>
+              <div className="store-mobile-meta" aria-label="Store information">
+                <span className="store-mobile-location"><MapPin aria-hidden="true" /><strong>{store.location || "Accra, Ghana"}</strong></span>
+                <span><Package aria-hidden="true" /><strong>{productCount}</strong> Products</span>
+                <span><CalendarDays aria-hidden="true" /><strong>{joinedYear}</strong></span>
+              </div>
               <div className="store-meta legacy-meta">
                 <span>âŒ– <strong>{store.location || "Accra, Ghana"}</strong></span>
                 <span>â˜… <strong>{storeRating}</strong> ({store.numReviews || 0} reviews)</span>
