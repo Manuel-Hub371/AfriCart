@@ -41,7 +41,7 @@ export function AdminSidebarContent({
   const isEmptyNav = nav.length === 0;
 
   return (
-    <div className="flex h-full w-full flex-col bg-white dark:bg-neutral-900 border-r border-neutral-200 dark:border-neutral-800 transition-colors duration-200">
+    <div className="admin-sidebar-content flex h-full w-full flex-col bg-white dark:bg-neutral-900 border-r border-neutral-200 dark:border-neutral-800 transition-colors duration-200">
       <AdminSidebarHeader
         collapsed={collapsed}
         onToggleCollapse={onToggleCollapse}

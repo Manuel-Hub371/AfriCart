@@ -58,7 +58,7 @@ export function AdminSidebarShell({
   return (
     <>
       {/* Mobile top bar button */}
-      <div className="lg:hidden flex h-14 items-center border-b border-neutral-200 bg-white px-3">
+      <div className="admin-mobile-topbar lg:hidden flex h-14 items-center border-b border-neutral-200 bg-white px-3">
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
@@ -71,7 +71,7 @@ export function AdminSidebarShell({
       </div>
 
       {/* Desktop sidebar */}
-      <aside className={railClasses} aria-label="Admin navigation">
+      <aside className={`admin-sidebar-rail ${railClasses}`} aria-label="Admin navigation">
         <AdminSidebarContent
           collapsed={desktopCollapsed ?? collapsed}
           onToggleCollapse={handleToggleCollapse}
@@ -91,7 +91,7 @@ export function AdminSidebarShell({
             aria-hidden="true"
           />
           <aside
-            className="fixed inset-y-0 left-0 z-50 flex w-full max-w-xs flex-col bg-white border-r border-neutral-200 shadow-xl"
+            className="admin-mobile-drawer fixed inset-y-0 left-0 z-50 flex w-full max-w-xs flex-col bg-white border-r border-neutral-200 shadow-xl"
             aria-label="Mobile admin navigation"
           >
             <AdminSidebarContent

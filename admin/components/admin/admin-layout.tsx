@@ -28,18 +28,18 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
   return (
     <ProtectedRoute allowedRoles={["admin"]} redirectTo="/admin/login">
-      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 transition-colors duration-200">
+      <div className="admin-app min-h-screen bg-neutral-50 dark:bg-neutral-950 transition-colors duration-200">
         {/* Admin Sidebar (desktop + mobile) */}
         <AdminSidebarShell desktopCollapsed={collapsed} onDesktopToggle={setCollapsed} />
 
         {/* Main Admin Area */}
-        <div
-          className={`transition-[margin-left] duration-200 ${
-            collapsed ? "lg:ml-20" : "lg:ml-64"
+      <div
+          className={`admin-main transition-[margin-left] duration-200 ${
+            collapsed ? "admin-main-collapsed lg:ml-20" : "lg:ml-64"
           }`}
         >
           {/* Top Header - Modern Design */}
-          <header className="sticky top-0 z-30 h-16 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-lg border-b border-neutral-200 dark:border-neutral-800 px-6 flex items-center justify-between shadow-sm">
+          <header className="admin-header sticky top-0 z-30 h-16 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-lg border-b border-neutral-200 dark:border-neutral-800 px-6 flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-4 flex-1">
               <div className="relative max-w-md w-full">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 dark:text-neutral-500" />
@@ -72,7 +72,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           </header>
 
           {/* Content Area */}
-          <main className="p-6">
+          <main className="admin-content p-6">
             <AdminModuleTabs />
             {children}
           </main>

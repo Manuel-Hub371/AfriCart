@@ -59,7 +59,7 @@ export function AdminModuleTabs() {
   const Icon = resolved.icon;
 
   return (
-    <div className="mx-auto mb-6 max-w-7xl">
+    <div className="admin-module-tabs mx-auto mb-6 max-w-7xl">
       <div className="mb-3 flex items-center gap-2">
         {Icon && <Icon className="h-5 w-5 text-neutral-500 dark:text-neutral-400" aria-hidden="true" />}
         <h2 className="text-sm font-semibold text-neutral-900 dark:text-white">{resolved.title}</h2>
