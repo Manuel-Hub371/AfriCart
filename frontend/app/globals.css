@@ -528,6 +528,104 @@
 
     .store-card-category { flex: 1 1 auto; }
     .store-card-desktop-footer { display: none; }
+
+    .ac-home-store-carousel .store-card-description {
+      display: none;
+    }
+
+    .ac-home-store-carousel .store-card-body {
+      padding-top: 20px;
+    }
+  }
+
+}
+
+.ac-review-carousel,
+.ac-arrivals-mobile-carousel {
+  width: 100%;
+}
+
+.ac-review-card {
+  min-width: 0;
+}
+
+.ac-arrivals-mobile-carousel,
+.ac-arrivals-mobile-track {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .ac-review-carousel {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .ac-review-carousel::-webkit-scrollbar,
+  .ac-arrivals-mobile-carousel::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ac-review-card {
+    flex: 0 0 calc((100% - 24px) / 3);
+    min-height: 190px;
+    scroll-snap-align: start;
+    padding: 12px;
+    overflow: hidden;
+  }
+
+  .ac-review-card blockquote {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+    margin: 8px 0 10px;
+    font-size: 9px;
+    line-height: 1.5;
+  }
+
+  .ac-review-card > div:last-child {
+    min-width: 0;
+  }
+
+  .ac-review-card > div:last-child span {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .ac-review-card > div:last-child small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ac-arrivals-tiles {
+    display: none;
+  }
+
+  .ac-arrivals-mobile-carousel {
+    display: block;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .ac-arrivals-mobile-track {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 12px;
+    width: max-content;
+  }
+
+  .ac-arrivals-mobile-card {
+    flex: 0 0 calc((100vw - (var(--page-gutter) * 2) - 24px) / 3);
+    min-width: 0;
+    scroll-snap-align: start;
   }
 }
 

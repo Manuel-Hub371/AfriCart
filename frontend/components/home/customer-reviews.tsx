@@ -56,17 +56,17 @@ export function CustomerReviews({ initialReviews }: { initialReviews?: ReviewIte
           action={{ label: "Read customer stories →", href: "/products" }}
         />
         {isLoading ? (
-          <div className="grid grid-cols-3 gap-4 max-[760px]:grid-cols-1">
+          <div className="ac-review-carousel grid grid-cols-3 gap-4 max-[760px]:flex">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-[195px] rounded-[9px] bg-white animate-pulse" />
+              <div key={i} className="ac-review-card h-[195px] rounded-[9px] bg-white animate-pulse" />
             ))}
           </div>
         ) : reviews.length > 0 ? (
-          <div className="grid grid-cols-3 gap-4 max-[760px]:grid-cols-1 max-[760px]:gap-3">
-            {reviews.slice(0, 3).map((review) => (
+          <div className="ac-review-carousel grid grid-cols-3 gap-4 max-[760px]:flex">
+            {reviews.slice(0, 6).map((review) => (
               <article
                 key={review.id}
-                className="p-[22px] border border-[#e1e5dc] rounded-[9px] bg-white"
+                className="ac-review-card p-[22px] border border-[#e1e5dc] rounded-[9px] bg-white"
               >
                 <div className="text-[#b78339] tracking-[2px] text-[13px]">
                   {"★".repeat(Math.max(0, Math.min(5, Math.round(review.rating || 0))))}

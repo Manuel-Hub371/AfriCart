@@ -27,7 +27,7 @@ export default async function Home() {
         <FeaturedCategories initialCategories={data.categories} />
         <FeaturedProducts initialProducts={data.featuredProducts} />
         <SpecialDeals />
-        <NewArrivals categories={data.categories} />
+        <NewArrivals categories={data.categories} products={data.newArrivals} />
         <PopularStores initialStores={data.popularStores} />
         <FeaturedStores stores={data.popularStores} />
         <CustomerReviews initialReviews={data.recentReviews} />

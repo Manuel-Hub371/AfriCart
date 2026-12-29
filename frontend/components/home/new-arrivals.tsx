@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SectionHeader } from "@/components/home/section-header";
+import { ProductCard } from "@/components/products/product-card";
 
 const arrivalTiles = [
   {
@@ -25,7 +26,7 @@ const arrivalTiles = [
   },
 ];
 
-export function NewArrivals({ categories = [] }: { categories?: any[] }) {
+export function NewArrivals({ categories = [], products = [] }: { categories?: any[]; products?: any[] }) {
   return (
     <section className="bg-africart-soft py-[78px] max-[760px]:py-[53px]" id="best-arrivals">
       <div className="ac-container">
@@ -35,7 +36,7 @@ export function NewArrivals({ categories = [] }: { categories?: any[] }) {
           subtitle="Fresh discoveries selected from the latest additions."
           action={{ label: "View all new arrivals →", href: "/products?sort=newest" }}
         />
-        <div className="grid grid-cols-3 gap-[18px] max-[760px]:grid-cols-1 max-[760px]:gap-3">
+        <div className="ac-arrivals-tiles grid grid-cols-3 gap-[18px] max-[760px]:grid-cols-1 max-[760px]:gap-3">
           {arrivalTiles.map((tile) => {
             const match = categories.find((c) => {
               const text = `${c.slug || ""} ${c.name || ""}`.toLowerCase();
@@ -63,6 +64,36 @@ export function NewArrivals({ categories = [] }: { categories?: any[] }) {
             );
           })}
         </div>
+        {products.length > 0 && (
+          <div className="ac-arrivals-mobile-carousel" aria-label="Best arrival products">
+            <div className="ac-arrivals-mobile-track">
+              {products.slice(0, 8).map((product: any) => (
+                <div className="ac-arrivals-mobile-card" key={product.id}>
+                  <ProductCard
+                    id={product.id}
+                    name={product.name}
+                    brand={product.brand}
+                    storeName={product.store?.name || "AfriCart Seller"}
+                    verified={true}
+                    rating={product.rating || 0}
+                    reviews={product.numReviews || 0}
+                    price={product.price}
+                    originalPrice={product.originalPrice}
+                    isDiscounted={product.isDiscounted}
+                    discountPercent={product.discountPercent}
+                    campaignBadge={product.campaignBadge}
+                    campaignColor={product.campaignColor}
+                    campaignName={product.campaignName}
+                    image={product.images}
+                    inStock={product.stock > 0}
+                    imagesCount={Array.isArray(product.images) ? product.images.length : 1}
+                    isBestSeller={product.isBestSeller}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

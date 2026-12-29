@@ -66,7 +66,7 @@ export function StoreCarousel({ stores = [] }: StoreCarouselProps) {
         </div>
       )}
 
-      <div ref={viewportRef} className="ac-store-carousel" aria-label="Stores">
+      <div ref={viewportRef} className="ac-store-carousel ac-home-store-carousel" aria-label="Stores">
         <div className="ac-store-carousel-track">
           {stores.map((store) => (
             <div className="ac-store-carousel-card" key={store.id}>
