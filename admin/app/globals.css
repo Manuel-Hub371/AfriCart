@@ -544,3 +544,104 @@
   .admin-dashboard-metric > span { font-size: 9px; }
   .admin-dashboard-metric strong { font-size: 19px; }
 }
+
+/* Administrator authentication */
+.admin-auth {
+  --auth-green: #176b45;
+  --auth-green-dark: #105638;
+  --auth-ink: #202b25;
+  --auth-text: #59665e;
+  --auth-muted: #929c95;
+  --auth-line: #e5eae6;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  color: var(--auth-ink);
+  background: #fff;
+  font-family: Inter, "DM Sans", system-ui, sans-serif;
+}
+
+.admin-auth-brand-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 38px 48px;
+  overflow: hidden;
+  background: #f3f7f3;
+}
+.admin-auth-brand-logo,
+.admin-auth-mobile-logo { display: flex; align-items: center; gap: 10px; color: var(--auth-ink); font-size: 22px; font-weight: 800; letter-spacing: -1px; text-decoration: none; }
+.admin-auth-brand-logo > span:last-child,
+.admin-auth-mobile-logo > span:last-child { color: var(--auth-green); }
+.admin-auth-brand-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 8px; color: #fff; background: var(--auth-green); }
+.admin-auth-brand-content { position: relative; z-index: 1; max-width: 460px; padding-bottom: 45px; }
+.admin-auth-eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 22px; color: var(--auth-green); font-size: 10px; font-weight: 700; letter-spacing: 1.2px; }
+.admin-auth-eyebrow::before { content: ""; width: 20px; height: 1px; background: var(--auth-green); }
+.admin-auth-brand-content h1 { margin: 0 0 20px; font-size: clamp(32px, 4vw, 48px); line-height: 1.18; letter-spacing: -2px; font-weight: 700; }
+.admin-auth-brand-content h1 span { color: var(--auth-green); }
+.admin-auth-brand-content p { max-width: 390px; margin: 0; color: #748078; font-size: 13px; line-height: 1.9; }
+.admin-auth-access-note { display: flex; align-items: flex-start; gap: 12px; max-width: 380px; margin-top: 35px; padding: 17px; border: 1px solid #e2eae3; border-radius: 7px; background: rgba(255,255,255,.75); }
+.admin-auth-access-note > svg { flex: 0 0 auto; margin-top: 3px; color: var(--auth-green); }
+.admin-auth-access-note strong { display: block; margin-bottom: 5px; font-size: 11px; }
+.admin-auth-access-note small { display: block; color: var(--auth-muted); font-size: 10px; line-height: 1.7; }
+.admin-auth-brand-footer { color: #98a39b; font-size: 10px; }
+.admin-auth-form-panel { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 45px 30px; background: #fff; }
+.admin-auth-container { width: 100%; max-width: 400px; }
+.admin-auth-mobile-logo { display: none; }
+.admin-auth-security-footer { margin-top: 45px; color: #a0aaa3; font-size: 9px; text-align: center; }
+.admin-auth-security-footer svg { margin-right: 5px; vertical-align: -2px; color: var(--auth-green); }
+
+.admin-auth .admin-auth-card {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.admin-auth .admin-auth-card > div:first-child { padding: 0 0 30px; border-bottom: 0; text-align: left; }
+.admin-auth .admin-auth-card > div:first-child > div:first-child { display: none; }
+.admin-auth .admin-auth-card > div:first-child h1 { display: block; margin: 0 0 9px; color: var(--auth-ink); font-size: 26px; font-weight: 700; letter-spacing: -.8px; }
+.admin-auth .admin-auth-card > div:first-child h1 svg { display: none; }
+.admin-auth .admin-auth-card > div:first-child p { margin: 0; color: var(--auth-muted); font-size: 12px; line-height: 1.7; }
+.admin-auth .admin-auth-card > div:last-child { padding: 0; }
+.admin-auth .admin-auth-card label { color: #344139; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.admin-auth .admin-auth-card input { height: 46px; border: 1px solid var(--auth-line); border-radius: 5px; color: var(--auth-ink); background: #fff; font-size: 11px; box-shadow: none; }
+.admin-auth .admin-auth-card input::placeholder { color: #b0b8b2; }
+.admin-auth .admin-auth-card input:focus { border-color: var(--auth-green); box-shadow: 0 0 0 3px rgba(23,107,69,.07); }
+.admin-auth .admin-auth-card .relative > svg { color: #9aa49d; }
+.admin-auth .admin-auth-card button[type="button"] { color: #929c95; }
+.admin-auth .admin-auth-card button[type="button"]:hover { color: var(--auth-text); }
+.admin-auth .admin-auth-card .bg-red-950\/50 { border-color: #f1caca; background: #fff5f5; color: #a73c3c; }
+.admin-auth .admin-auth-card .bg-amber-950\/40 { border-color: #f1dcae; background: #fff9ed; color: #9a681e; }
+.admin-auth .admin-auth-card .text-slate-400,
+.admin-auth .admin-auth-card .text-slate-600 { color: var(--auth-muted); }
+.admin-auth .admin-auth-card .text-white { color: var(--auth-ink); }
+.admin-auth .admin-auth-card .border-slate-800 { border-color: var(--auth-line); }
+.admin-auth .admin-auth-card .border-slate-700 { border-color: var(--auth-line); }
+.admin-auth .admin-auth-card .bg-slate-950 { background: #fff; }
+.admin-auth .admin-auth-card a { color: var(--auth-green); }
+.admin-auth .admin-auth-card a:hover { color: var(--auth-green-dark); }
+.admin-auth .admin-auth-card button[type="submit"] { min-height: 47px; border: 0; border-radius: 5px; background: var(--auth-green); color: #fff; font-size: 11px; font-weight: 700; box-shadow: none; }
+.admin-auth .admin-auth-card button[type="submit"]:hover { background: var(--auth-green-dark); }
+.admin-auth .admin-auth-card .bg-emerald-500\/15 { background: var(--auth-green-soft); border-color: #cfe1d4; }
+.admin-auth .admin-auth-card .text-emerald-400 { color: var(--auth-green); }
+
+@media (max-width: 850px) {
+  .admin-auth { grid-template-columns: 42% 58%; }
+  .admin-auth-brand-panel { padding: 30px; }
+  .admin-auth-brand-content h1 { font-size: 35px; }
+}
+@media (max-width: 650px) {
+  .admin-auth { display: block; }
+  .admin-auth-brand-panel { display: none; }
+  .admin-auth-form-panel { min-height: 100vh; align-items: center; padding: 35px 22px; }
+  .admin-auth-mobile-logo { display: flex; margin-bottom: 45px; font-size: 20px; }
+  .admin-auth-mobile-logo .admin-auth-brand-icon { width: 32px; height: 32px; }
+  .admin-auth .admin-auth-card > div:first-child h1 { font-size: 24px; }
+  .admin-auth-security-footer { margin-top: 35px; }
+}
+@media (max-width: 390px) {
+  .admin-auth-form-panel { padding: 28px 17px; }
+  .admin-auth-mobile-logo { margin-bottom: 35px; }
+}

@@ -58,7 +58,7 @@ export default function AdminLoginPage() {
 
   return (
     <div className="w-full max-w-md">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl shadow-emerald-950/40 overflow-hidden">
+      <div className="admin-auth-card bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl shadow-emerald-950/40 overflow-hidden">
         {/* Card header */}
         <div className="px-8 pt-8 pb-6 text-center border-b border-slate-800">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-slate-950 font-black text-2xl mx-auto shadow-lg shadow-emerald-500/25 mb-3">
