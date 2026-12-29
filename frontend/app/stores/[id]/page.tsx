@@ -667,10 +667,15 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             </div>
             <div className="store-actions">
               <button type="button" className="btn btn-primary" onClick={handleFollowToggle}>
+                {isFollowing ? <UserCheck aria-hidden="true" /> : <UserPlus aria-hidden="true" />}
                 {isFollowing ? "âœ“ Following" : "+ Follow Shop"}
               </button>
-              <button type="button" className="btn btn-outline" onClick={handleShareStore}>â†— Share</button>
+              <button type="button" className="btn btn-outline" onClick={handleShareStore}>
+                <Share2 aria-hidden="true" />
+                â†— Share
+              </button>
               <button type="button" className="btn btn-outline" onClick={handleMessageStore} disabled={isStartingChat}>
+                <MessageCircle aria-hidden="true" />
                 Message
               </button>
             </div>
@@ -822,7 +827,8 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                     <p>Discover the latest pieces from this store.</p>
                   </div>
                   <div className="catalogue-controls">
-                    <button type="button" className="mobile-filter-button" onClick={() => setMobileFiltersOpen(true)}>
+                    <button type="button" className="mobile-filter-button" onClick={() => setMobileFiltersOpen(true)} aria-label="Filter products">
+                      <SlidersHorizontal aria-hidden="true" />
                       Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
                     </button>
                     <input
