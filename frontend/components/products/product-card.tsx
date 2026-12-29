@@ -98,7 +98,7 @@ export function ProductCard({
   };
 
   return (
-    <article className="group relative flex h-[455px] min-h-[455px] max-h-[455px] min-w-0 flex-col overflow-hidden max-[767px]:h-[355px] max-[767px]:min-h-[355px] max-[767px]:max-h-[355px]">
+    <article className="ac-product-card group relative flex h-[455px] min-h-[455px] max-h-[455px] min-w-0 flex-col overflow-hidden max-[767px]:h-[355px] max-[767px]:min-h-[355px] max-[767px]:max-h-[355px]">
       <Link href={`/product/${id}`} className="relative block h-[250px] min-h-[250px] max-h-[250px] shrink-0 overflow-hidden rounded-[8px] bg-[#e7e8e1] max-[767px]:h-[175px] max-[767px]:min-h-[175px] max-[767px]:max-h-[175px]">
         {imgSrc ? (
           <img
@@ -158,16 +158,16 @@ export function ProductCard({
       </button>
 
       <div className="flex min-h-0 flex-1 flex-col px-[2px] pt-[9px] pb-0">
-        <span className="block text-[7px] font-bold uppercase tracking-[0.12em] text-africart-muted truncate">
+        <span className="ac-card-meta block font-bold uppercase tracking-[0.08em] text-africart-muted truncate">
           {storeName || brand || "AfriCart Seller"}
           {verified && <CheckCircle className="inline h-2.5 w-2.5 ml-1 text-africart-green" />}
         </span>
         <Link href={`/product/${id}`}>
-          <h3 className="font-heading font-semibold text-[11px] text-africart-ink leading-[1.35] my-1 line-clamp-2 overflow-hidden hover:text-africart-green transition-colors max-[767px]:text-[10px]">
+          <h3 className="ac-card-title font-heading font-semibold text-africart-ink my-1 line-clamp-2 overflow-hidden hover:text-africart-green transition-colors">
             {name}
           </h3>
         </Link>
-        <div className="flex min-h-[14px] items-center gap-1 text-[9px] text-[#b78339]">
+        <div className="ac-card-meta flex min-h-[14px] items-center gap-1 text-[#b78339]">
           <Star className="h-2.5 w-2.5 fill-current" />
           <span>{rating > 0 ? Number(rating).toFixed(1) : "New"}</span>
           <span className="text-[#89928b]">({reviews || 0})</span>

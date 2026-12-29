@@ -31,7 +31,7 @@ export function BottomNav() {
           <Link
             key={item.label}
             href={item.href}
-            className={`flex flex-col items-center justify-center gap-[2px] text-[7px] font-semibold ${
+            className={`ac-nav-text flex flex-col items-center justify-center gap-[2px] font-semibold ${
               isActive ? "text-africart-green" : "text-[#7a847c]"
             }`}
           >

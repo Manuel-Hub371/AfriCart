@@ -32,6 +32,47 @@
 .policy-markdown hr { border: 0; border-top: 1px solid #e5e7eb; margin: 1.5rem 0; }
 
 :root {
+  /* AfriCart design-system foundation */
+  --font-body: "DM Sans", Inter, system-ui, sans-serif;
+  --font-heading: "Manrope", "DM Sans", system-ui, sans-serif;
+
+  --fs-h1: clamp(30px, 2.5vw, 40px);
+  --fs-h2: clamp(24px, 2vw, 32px);
+  --fs-h3: clamp(20px, 1.5vw, 24px);
+  --fs-h4: clamp(17px, 1.2vw, 19px);
+  --fs-body-lg: clamp(16px, 1.05vw, 17px);
+  --fs-body: clamp(14px, 0.95vw, 15px);
+  --fs-small: clamp(12px, 0.85vw, 13px);
+  --fs-label: clamp(11px, 0.78vw, 12px);
+  --fs-button: clamp(13px, 0.9vw, 14px);
+  --fs-nav: clamp(13px, 0.9vw, 14px);
+  --fs-card-title: clamp(14px, 1vw, 16px);
+
+  --lh-heading: 1.2;
+  --lh-section: 1.25;
+  --lh-card: 1.3;
+  --lh-body: 1.6;
+  --lh-label: 1.4;
+  --lh-button: 1.2;
+  --lh-nav: 1.3;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  --page-gutter: 32px;
+  --content-max-width: 1280px;
+  --section-gap: var(--space-12);
+  --section-content-gap: var(--space-6);
+
   --afri-green: #315C45;
   --afri-green-dark: #244633;
   --afri-ivory: #F8F7F2;
@@ -84,12 +125,29 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font: 14px/1.6 "DM Sans", Inter, system-ui, sans-serif;
+    font: var(--fs-body)/var(--lh-body) var(--font-body);
     -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: "Manrope", "DM Sans", system-ui, sans-serif;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    line-height: var(--lh-heading);
+    margin: 0;
+  }
+
+  h1 { font-size: var(--fs-h1); }
+  h2 { font-size: var(--fs-h2); }
+  h3 { font-size: var(--fs-h3); }
+  h4 { font-size: var(--fs-h4); }
+
+  p {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+  }
+
+  button, input, select, textarea {
+    font: inherit;
   }
 
   img {
@@ -141,16 +199,17 @@
 
 @layer components {
   .ac-container {
-    width: min(calc(100% - 64px), var(--afri-max));
+    width: min(calc(100% - (var(--page-gutter) * 2)), var(--content-max-width));
     margin-inline: auto;
   }
 
   .ac-eyebrow {
     display: inline-block;
     color: var(--afri-green);
-    font-size: 9px;
+    font-size: var(--fs-label);
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.08em;
+    line-height: var(--lh-label);
     text-transform: uppercase;
   }
 
@@ -161,19 +220,20 @@
     height: 1px;
     background: var(--afri-gold);
     vertical-align: middle;
-    margin-right: 8px;
+    margin-right: var(--space-2);
   }
 
   .ac-btn {
-    min-height: 45px;
+    min-height: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 0 18px;
+    gap: var(--space-2);
+    padding: 0 var(--space-4);
     border-radius: 6px;
-    font-size: 10px;
+    font-size: var(--fs-button);
     font-weight: 700;
+    line-height: var(--lh-button);
     transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
   }
 
@@ -199,26 +259,28 @@
     display: flex;
     align-items: end;
     justify-content: space-between;
-    gap: 20px;
-    margin-bottom: 26px;
+    gap: var(--space-5);
+    margin-bottom: var(--section-content-gap);
   }
 
   .ac-section-head h2 {
-    font: 800 30px/1.2 "Manrope", sans-serif;
-    letter-spacing: -1px;
-    margin: 7px 0 4px;
+    font: 700 var(--fs-h2)/var(--lh-section) var(--font-heading);
+    letter-spacing: -0.02em;
+    margin: var(--space-2) 0 var(--space-1);
   }
 
   .ac-section-head p {
     color: var(--afri-muted);
-    font-size: 11px;
+    font-size: var(--fs-small);
+    line-height: var(--lh-body);
     margin: 0;
   }
 
   .ac-more {
     color: var(--afri-green);
-    font-size: 10px;
+    font-size: var(--fs-small);
     font-weight: 700;
+    line-height: var(--lh-nav);
     white-space: nowrap;
   }
 
@@ -247,7 +309,56 @@
   }
 
   .section-padding {
-    @apply py-16 md:py-20;
+    padding-block: var(--space-8);
+  }
+
+  .ac-page-title {
+    font-size: var(--fs-h1);
+    font-weight: 700;
+    line-height: var(--lh-heading);
+  }
+
+  .ac-section-title {
+    font-size: var(--fs-h2);
+    font-weight: 700;
+    line-height: var(--lh-section);
+  }
+
+  .ac-section-subtitle,
+  .ac-body {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+  }
+
+  .ac-small,
+  .ac-meta {
+    font-size: var(--fs-small);
+    line-height: var(--lh-label);
+  }
+
+  .ac-label {
+    font-size: var(--fs-label);
+    line-height: var(--lh-label);
+  }
+
+  .ac-nav-text {
+    font-size: var(--fs-nav);
+    line-height: var(--lh-nav);
+  }
+
+  .ac-card-title {
+    font-size: var(--fs-card-title);
+    line-height: var(--lh-card);
+  }
+
+  .ac-card-body {
+    font-size: var(--fs-small);
+    line-height: var(--lh-body);
+  }
+
+  .ac-card-meta {
+    font-size: var(--fs-label);
+    line-height: var(--lh-label);
   }
 
   .ac-store-carousel {
@@ -271,16 +382,16 @@
   }
 
   .ac-store-carousel-card {
-    flex: 0 0 calc((100vw - 64px - 16px) / 2);
-    max-width: calc((var(--afri-max) - 16px) / 2);
+    flex: 0 0 calc((100vw - (var(--page-gutter) * 2) - var(--space-4)) / 2);
+    max-width: calc((var(--content-max-width) - var(--space-4)) / 2);
     min-width: 0;
     scroll-snap-align: start;
   }
 
   @media (min-width: 761px) {
     .ac-store-carousel-card {
-      flex-basis: calc((min(100vw - 64px, var(--afri-max)) - 32px) / 3);
-      max-width: calc((var(--afri-max) - 32px) / 3);
+      flex-basis: calc((min(100vw - (var(--page-gutter) * 2), var(--content-max-width)) - (var(--space-4) * 2)) / 3);
+      max-width: calc((var(--content-max-width) - (var(--space-4) * 2)) / 3);
     }
   }
 
@@ -416,24 +527,44 @@
 }
 
 @media (max-width: 1100px) {
+  :root {
+    --page-gutter: 24px;
+  }
+
   .ac-container {
-    width: min(calc(100% - 48px), var(--afri-max));
+    width: min(calc(100% - (var(--page-gutter) * 2)), var(--content-max-width));
   }
 }
 
 @media (max-width: 760px) {
+  :root {
+    --page-gutter: 16px;
+    --section-gap: var(--space-8);
+    --section-content-gap: var(--space-4);
+  }
+
   .ac-container {
-    width: calc(100% - 36px);
+    width: calc(100% - (var(--page-gutter) * 2));
   }
 
   .ac-section-head h2 {
-    font-size: 24px;
+    font-size: var(--fs-h2);
+  }
+
+  .section-padding {
+    padding-block: var(--space-8);
   }
 }
 
 @media (max-width: 380px) {
   .ac-container {
-    width: calc(100% - 28px);
+    width: calc(100% - (var(--page-gutter) * 2));
+  }
+}
+
+@media (min-width: 1024px) {
+  .section-padding {
+    padding-block: var(--space-12);
   }
 }
 

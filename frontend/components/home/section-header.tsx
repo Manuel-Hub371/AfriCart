@@ -24,24 +24,24 @@ export function SectionHeader({
   return (
     <div
       className={cn(
-        "flex items-end justify-between gap-5 mb-[26px]",
+        "flex items-end justify-between gap-5 mb-6",
         align === "center" && "flex-col items-center text-center",
         className
       )}
     >
       <div className={cn(align === "center" && "text-center")}>
         {eyebrow && <span className="ac-eyebrow">{eyebrow}</span>}
-        <h2 className="font-heading font-extrabold text-[30px] leading-[1.2] tracking-[-1px] text-africart-ink mt-[7px] mb-1 max-[760px]:text-[24px]">
+        <h2 className="ac-section-title text-africart-ink mt-2 mb-1">
           {title}
         </h2>
         {subtitle && (
-          <p className="text-[11px] text-africart-muted m-0 max-[760px]:text-[9px]">
+          <p className="ac-section-subtitle text-africart-muted m-0">
             {subtitle}
           </p>
         )}
       </div>
       {action && (
-        <Link href={action.href} className="ac-more shrink-0 max-[760px]:text-[8px]">
+        <Link href={action.href} className="ac-more shrink-0">
           {action.label}
         </Link>
       )}

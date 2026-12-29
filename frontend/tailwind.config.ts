@@ -76,7 +76,7 @@ const config: Config = {
         heading: ['"Manrope"', '"DM Sans"', "system-ui", "sans-serif"],
       },
       maxWidth: {
-        afri: "1320px",
+        afri: "1280px",
       },
       borderRadius: {
         lg: "var(--radius)",

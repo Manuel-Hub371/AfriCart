@@ -133,14 +133,14 @@ export function StoreCard({
       <div className="store-card-body pt-[29px] pb-[15px] px-[16px]">
         <div className="store-card-heading flex items-center justify-between gap-2">
           <Link href={storeHref} className="store-card-name-link min-w-0">
-            <h3 className="font-heading font-bold text-[13px] text-africart-ink hover:text-africart-green transition-colors truncate">
+            <h3 className="ac-card-title font-heading font-bold text-africart-ink hover:text-africart-green transition-colors truncate">
               {name}
             </h3>
           </Link>
           {verified && <span className="text-[8px] font-bold text-africart-green shrink-0">✓ Verified</span>}
         </div>
 
-        <p className="store-card-description text-[9px] text-africart-muted leading-[1.6] my-[7px] mb-[12px] line-clamp-2 min-h-[28px]">
+        <p className="store-card-description ac-card-body text-africart-muted my-[7px] mb-[12px] line-clamp-2 min-h-[28px]">
           <span className="store-card-description-full">
             {shortDescription || description || `Discover curated products from ${name} on AfriCart.`}
           </span>
