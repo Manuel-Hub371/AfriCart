@@ -963,17 +963,17 @@
 
 /* Related product cards use the same fixed proportions as marketplace cards. */
 .ac-pdp .product-card {
-  height: 455px;
-  min-height: 455px;
-  max-height: 455px;
+  height: 355px;
+  min-height: 355px;
+  max-height: 355px;
   display: flex;
   flex-direction: column;
 }
 
 .ac-pdp .product-card-image {
-  height: 250px;
-  min-height: 250px;
-  max-height: 250px;
+  height: 195px;
+  min-height: 195px;
+  max-height: 195px;
   aspect-ratio: auto;
 }
 
@@ -997,14 +997,14 @@
 
 @media (max-width: 767px) {
   .ac-pdp .product-card {
-    height: 355px;
-    min-height: 355px;
-    max-height: 355px;
+    height: 255px;
+    min-height: 255px;
+    max-height: 255px;
   }
 
   .ac-pdp .product-card-image {
-    height: 175px;
-    min-height: 175px;
-    max-height: 175px;
+    height: 125px;
+    min-height: 125px;
+    max-height: 125px;
   }
 }

@@ -98,14 +98,14 @@ export function ProductCard({
   };
 
   return (
-    <article className="ac-product-card group relative flex h-[455px] min-h-[455px] max-h-[455px] min-w-0 flex-col overflow-hidden max-[767px]:h-[355px] max-[767px]:min-h-[355px] max-[767px]:max-h-[355px]">
-      <Link href={`/product/${id}`} className="relative block h-[250px] min-h-[250px] max-h-[250px] shrink-0 overflow-hidden rounded-[8px] bg-[#e7e8e1] max-[767px]:h-[175px] max-[767px]:min-h-[175px] max-[767px]:max-h-[175px]">
+    <article className="ac-product-card group relative flex h-[355px] min-h-[355px] max-h-[355px] min-w-0 flex-col overflow-hidden max-[767px]:h-[255px] max-[767px]:min-h-[255px] max-[767px]:max-h-[255px]">
+      <Link href={`/product/${id}`} className="relative block h-[195px] min-h-[195px] max-h-[195px] shrink-0 overflow-hidden rounded-[8px] bg-[#e7e8e1] max-[767px]:h-[125px] max-[767px]:min-h-[125px] max-[767px]:max-h-[125px]">
         {imgSrc ? (
           <img
             src={imgSrc}
             alt={name}
             loading="lazy"
-            className="w-full h-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.04]"
+            className="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.04]"
             onError={() => setImgSrc(getCategoryFallbackImage(name, brand))}
           />
         ) : (
@@ -188,7 +188,7 @@ export function ProductCard({
               disabled={adding}
               title="Add to Cart"
               aria-label={`Add ${name} to cart`}
-              className="w-[26px] h-[26px] grid place-items-center rounded-[5px] bg-africart-green text-white hover:bg-africart-green-dark transition-colors shrink-0 disabled:opacity-50"
+              className="w-[30px] h-[30px] grid place-items-center rounded-[5px] bg-africart-green text-white hover:bg-africart-green-dark transition-colors shrink-0 disabled:opacity-50 max-[767px]:w-[30px] max-[767px]:h-[30px]"
             >
               <ShoppingCart className="h-3.5 w-3.5" />
             </button>
@@ -197,7 +197,7 @@ export function ProductCard({
               type="button"
               disabled
               title="Out of Stock"
-              className="w-[26px] h-[26px] grid place-items-center rounded-[5px] border border-africart-line text-[#b6beb7] cursor-not-allowed shrink-0"
+              className="w-[30px] h-[30px] grid place-items-center rounded-[5px] border border-africart-line text-[#b6beb7] cursor-not-allowed shrink-0 max-[767px]:w-[30px] max-[767px]:h-[30px]"
             >
               <ShoppingCart className="h-3.5 w-3.5" />
             </button>

@@ -73,6 +73,12 @@
   --section-gap: var(--space-12);
   --section-content-gap: var(--space-6);
 
+  /* Product-card geometry is shared by marketplace surfaces. */
+  --product-card-height: 355px;
+  --product-card-image-height: 195px;
+  --product-card-mobile-height: 255px;
+  --product-card-mobile-image-height: 125px;
+
   --afri-green: #315C45;
   --afri-green-dark: #244633;
   --afri-ivory: #F8F7F2;

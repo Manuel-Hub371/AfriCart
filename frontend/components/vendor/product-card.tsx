@@ -50,7 +50,7 @@ export function ProductCard({ product, isSelected, onSelect, onAction }: Product
 
   return (
     <Card
-      className={`group relative flex h-[455px] min-h-[455px] max-h-[455px] flex-col overflow-hidden transition-all duration-300 border max-[767px]:h-[355px] max-[767px]:min-h-[355px] max-[767px]:max-h-[355px] ${
+      className={`group relative flex h-[355px] min-h-[355px] max-h-[355px] flex-col overflow-hidden transition-all duration-300 border max-[767px]:h-[255px] max-[767px]:min-h-[255px] max-[767px]:max-h-[255px] ${
         isSelected ? "border-emerald-500 shadow-xl ring-2 ring-emerald-200" : "border-gray-200 hover:shadow-lg hover:border-gray-300"
       }`}
       onMouseEnter={() => setIsHovered(true)}
@@ -85,11 +85,11 @@ export function ProductCard({ product, isSelected, onSelect, onAction }: Product
       </div>
 
       {/* Product Image */}
-      <div className="relative h-[250px] min-h-[250px] max-h-[250px] shrink-0 bg-gray-100 overflow-hidden max-[767px]:h-[175px] max-[767px]:min-h-[175px] max-[767px]:max-h-[175px]">
+      <div className="relative h-[195px] min-h-[195px] max-h-[195px] shrink-0 bg-gray-100 overflow-hidden max-[767px]:h-[125px] max-[767px]:min-h-[125px] max-[767px]:max-h-[125px]">
         <img
           src={imgSrc}
           alt={product.name}
-          className="w-full h-full object-contain p-3 group-hover:scale-105 transition-transform duration-300"
+          className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
           onError={() => {
             const fallback = getCategoryFallbackImage(product.name, product.category);
             if (imgSrc !== fallback) {
@@ -109,20 +109,20 @@ export function ProductCard({ product, isSelected, onSelect, onAction }: Product
       </div>
 
       {/* Product Info */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-4 space-y-3">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3 space-y-2">
         {/* Name & Category */}
         <div>
-          <h3 className="font-semibold text-gray-900 line-clamp-2 mb-1">
+          <h3 className="text-[14px] leading-[1.3] font-semibold text-gray-900 line-clamp-2 mb-1 max-[767px]:text-[12px]">
             {product.name}
           </h3>
-          <div className="text-sm text-gray-500 font-medium">
+          <div className="text-[11px] leading-[1.3] text-gray-500 font-medium truncate max-[767px]:text-[10px]">
             {product.category}
           </div>
         </div>
 
         {/* Price & Rating */}
         <div className="flex items-center justify-between">
-          <p className="text-xl font-extrabold text-gray-900">
+          <p className="text-[16px] leading-[1.2] font-extrabold text-gray-900 max-[767px]:text-[14px]">
             GH₵{Number(product.price).toFixed(2)}
           </p>
           <div className="flex items-center gap-1">

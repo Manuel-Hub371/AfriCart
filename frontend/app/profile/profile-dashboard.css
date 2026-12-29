@@ -214,17 +214,17 @@
 @media (max-width:767px){ .ac-customer-dashboard .form-grid,.ac-customer-dashboard .meta-grid{grid-template-columns:1fr;} .ac-customer-dashboard .toolbar{align-items:stretch;} .ac-customer-dashboard .search-inline{width:100%;}}
 
 .ac-customer-dashboard .product-card {
-  height: 455px;
-  min-height: 455px;
-  max-height: 455px;
+  height: 355px;
+  min-height: 355px;
+  max-height: 355px;
   display: flex;
   flex-direction: column;
 }
 
 .ac-customer-dashboard .product-image {
-  height: 250px;
-  min-height: 250px;
-  max-height: 250px;
+  height: 195px;
+  min-height: 195px;
+  max-height: 195px;
   aspect-ratio: auto;
 }
 
@@ -246,15 +246,15 @@
 
 @media (max-width:767px){
   .ac-customer-dashboard .product-card {
-    height: 355px;
-    min-height: 355px;
-    max-height: 355px;
+    height: 255px;
+    min-height: 255px;
+    max-height: 255px;
   }
 
   .ac-customer-dashboard .product-image {
-    height: 175px;
-    min-height: 175px;
-    max-height: 175px;
+    height: 125px;
+    min-height: 125px;
+    max-height: 125px;
   }
 }
 

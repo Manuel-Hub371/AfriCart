@@ -1188,15 +1188,15 @@
 
 /* Keep deal cards aligned with the platform-wide product-card proportions. */
 .ac-deals-page .deal-card {
-  height: 455px;
-  min-height: 455px;
-  max-height: 455px;
+  height: 355px;
+  min-height: 355px;
+  max-height: 355px;
 }
 
 .ac-deals-page .deal-media-wrap {
-  height: 250px;
-  min-height: 250px;
-  max-height: 250px;
+  height: 195px;
+  min-height: 195px;
+  max-height: 195px;
 }
 
 .ac-deals-page .deal-media img {
@@ -1211,14 +1211,14 @@
 
 @media (max-width: 767px) {
   .ac-deals-page .deal-card {
-    height: 355px;
-    min-height: 355px;
-    max-height: 355px;
+    height: 255px;
+    min-height: 255px;
+    max-height: 255px;
   }
 
   .ac-deals-page .deal-media-wrap {
-    height: 175px;
-    min-height: 175px;
-    max-height: 175px;
+    height: 125px;
+    min-height: 125px;
+    max-height: 125px;
   }
 }

@@ -2361,15 +2361,15 @@
 
 /* Shared product-card proportions for storefront listings. */
 .ac-storefront .product-card {
-  height: 455px;
-  min-height: 455px;
-  max-height: 455px;
+  height: 355px;
+  min-height: 355px;
+  max-height: 355px;
 }
 
 .ac-storefront .product-image {
-  height: 250px;
-  min-height: 250px;
-  max-height: 250px;
+  height: 195px;
+  min-height: 195px;
+  max-height: 195px;
 }
 
 .ac-storefront .product-info {
@@ -2386,15 +2386,15 @@
 
 @media (max-width: 767px) {
   .ac-storefront .product-card {
-    height: 355px;
-    min-height: 355px;
-    max-height: 355px;
+    height: 255px;
+    min-height: 255px;
+    max-height: 255px;
   }
 
   .ac-storefront .product-image {
-    height: 175px;
-    min-height: 175px;
-    max-height: 175px;
+    height: 125px;
+    min-height: 125px;
+    max-height: 125px;
   }
 }
 
