@@ -13,10 +13,11 @@ type Props = {
   subtitle?: string;
   breadcrumb?: string;
   headerAction?: React.ReactNode;
+  pageClassName?: string;
   children: React.ReactNode;
 };
 
-export default function CustomerAccountShell({ title, subtitle, breadcrumb = "My Account", headerAction, children }: Props) {
+export default function CustomerAccountShell({ title, subtitle, breadcrumb = "My Account", headerAction, pageClassName, children }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
@@ -82,7 +83,7 @@ export default function CustomerAccountShell({ title, subtitle, breadcrumb = "My
   const isActive = (href: string) => pathname === href || (href !== "/profile" && !!pathname?.startsWith(href + "/"));
 
   return (
-    <div className="ac-customer-dashboard">
+    <div className={`ac-customer-dashboard${pageClassName ? ` ${pageClassName}` : ""}`}>
       <div className={sidebarOpen ? "sidebar-overlay open" : "sidebar-overlay"} onClick={() => setSidebarOpen(false)} />
       <aside className={sidebarOpen ? "sidebar open" : "sidebar"}>
         <Link href="/" className="logo"><div className="logo-mark">A</div><div className="logo-name">Afri<span>Cart</span></div></Link>

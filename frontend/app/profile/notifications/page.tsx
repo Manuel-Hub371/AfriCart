@@ -372,6 +372,7 @@ export default function NotificationsPage() {
       title="Notifications"
       subtitle="Stay updated with your orders, account activity and the latest from AfriCart."
       breadcrumb="Notifications"
+      pageClassName="notifications-shell"
       headerAction={
         <div className="notifications-header-actions">
           <button type="button" className="action-btn" onClick={handleMarkAllRead} disabled={unreadCount === 0}>

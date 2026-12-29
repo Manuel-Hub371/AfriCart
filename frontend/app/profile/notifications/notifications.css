@@ -844,6 +844,14 @@
     font-size: 12px;
   }
 
+  .ac-customer-dashboard.notifications-shell .page-intro > div:first-child {
+    display: none;
+  }
+
+  .ac-customer-dashboard .ac-notifications-page .summary-grid {
+    display: none;
+  }
+
   .ac-customer-dashboard .notifications-header-actions .action-btn {
     height: 34px;
     padding: 0 10px;
