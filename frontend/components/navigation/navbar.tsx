@@ -115,7 +115,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="relative z-50">
+    <header className="relative z-50 ac-main-header">
       <div className="bg-africart-green text-white text-[10px]">
         <div className="ac-container min-h-[34px] flex items-center justify-center gap-[18px] text-center">
           <span>Discover great finds from trusted independent sellers across the marketplace.</span>

@@ -2748,3 +2748,16 @@
     flex: 0 0 auto;
   }
 }
+
+@media (min-width: 1024px) {
+  .ac-storefront {
+    --ac-sticky-offset: var(--ac-store-nav-height);
+  }
+
+  .ac-storefront .store-nav {
+    position: sticky;
+    top: var(--ac-navbar-height);
+    z-index: 30;
+    background: var(--cream);
+  }
+}

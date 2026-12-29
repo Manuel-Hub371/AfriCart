@@ -894,3 +894,16 @@
     font-size: 8px;
   }
 }
+
+@media (min-width: 1024px) {
+  .ac-products-page .catalogue-region {
+    --ac-sticky-offset: var(--ac-products-intro-height);
+  }
+
+  .ac-products-page .catalogue-intro {
+    position: sticky;
+    top: var(--ac-navbar-height);
+    z-index: 30;
+    background: var(--paper);
+  }
+}

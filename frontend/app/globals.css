@@ -79,6 +79,11 @@
   --product-card-mobile-height: 255px;
   --product-card-mobile-image-height: 125px;
 
+  --ac-navbar-height: 160px;
+  --ac-products-intro-height: 126px;
+  --ac-store-nav-height: 54px;
+
+
   --afri-green: #315C45;
   --afri-green-dark: #244633;
   --afri-ivory: #F8F7F2;
@@ -705,16 +710,27 @@
 }
 
 @media (min-width: 1024px) {
+  html {
+    scroll-padding-top: var(--ac-navbar-height);
+  }
+
   .section-padding {
     padding-block: var(--space-12);
   }
 
+  .ac-main-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: #fff;
+  }
+
   .ac-sticky-filter-sidebar {
     position: sticky;
-    top: 100px;
+    top: calc(var(--ac-navbar-height) + var(--ac-sticky-offset, 0px));
     align-self: flex-start;
     height: fit-content;
-    max-height: calc(100vh - 120px);
+    max-height: calc(100vh - var(--ac-navbar-height) - var(--ac-sticky-offset, 0px) - 20px);
     overflow-y: auto;
     z-index: 10;
   }

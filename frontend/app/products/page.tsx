@@ -577,6 +577,7 @@ function ProductsContent() {
 
         {renderDiscoverySection("best-sellers", "Best sellers", "Loved by shoppers", "Products with the strongest sales performance on AfriCart.", discovery.bestSellers, "/products?sortBy=best_sellers#catalogue", <Star size={18} />, "Best sellers will appear here once sales data is available.")}
 
+        <div className="catalogue-region">
         <section className="catalogue-intro desktop-only-section" id="catalogue">
           <div className="section-head">
             <div>
@@ -761,6 +762,7 @@ function ProductsContent() {
             )}
           </div>
         </section>
+        </div>
 
         <section className="newsletter desktop-only-section">
           <div>
