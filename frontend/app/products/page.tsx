@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Mail, ArrowRight, Sparkles, Star, BadgePercent } from "lucide-react";
+import { Mail, ArrowRight, Sparkles, Star, BadgePercent, ShoppingCart } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/footer/footer";
 import { MobileFilterSheet } from "@/components/products/mobile-filter-sheet";
@@ -18,6 +18,7 @@ function ProductTile({ product, discoveryLabel }: { product: any; discoveryLabel
 
   const [imgSrc, setImgSrc] = useState<string>(primaryImage);
   const [wishlisted, setWishlisted] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
 
   useEffect(() => {
@@ -52,8 +53,11 @@ function ProductTile({ product, discoveryLabel }: { product: any; discoveryLabel
     }
   };
 
-  const handleAddToCart = async () => {
-    if (!inStock || added) return;
+  const handleAddToCart = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!inStock || adding || added) return;
+    setAdding(true);
     try {
       const res = await apiFetch("/api/cart", {
         method: "POST",
@@ -67,6 +71,8 @@ function ProductTile({ product, discoveryLabel }: { product: any; discoveryLabel
       }
     } catch (err) {
       console.error("Failed to add to cart:", err);
+    } finally {
+      setAdding(false);
     }
   };
 
@@ -102,22 +108,26 @@ function ProductTile({ product, discoveryLabel }: { product: any; discoveryLabel
           {"☆".repeat(5 - filledStars)} <span>({product.numReviews || 0})</span>
         </div>
         <div className="price-row">
-          <span className="price">GH₵ {Number(product.price).toFixed(2)}</span>
-          {product.originalPrice && product.originalPrice > product.price && (
-            <span className="old-price">GH₵ {Number(product.originalPrice).toFixed(2)}</span>
-          )}
+          <div className="price-group">
+            <span className="price">GH₵ {Number(product.price).toFixed(2)}</span>
+            {product.originalPrice && product.originalPrice > product.price && (
+              <span className="old-price">GH₵ {Number(product.originalPrice).toFixed(2)}</span>
+            )}
+          </div>
+          <span className="meta">
+            {[product.category, !inStock ? "Currently unavailable" : null].filter(Boolean).join(" · ")}
+          </span>
+          <button
+            type="button"
+            className={`quick-add${added ? " is-added" : ""}`}
+            disabled={!inStock || adding || added}
+            onClick={handleAddToCart}
+            aria-label={inStock ? `Add ${name} to cart` : `${name} is out of stock`}
+            title={!inStock ? "Out of stock" : added ? "Added to cart" : "Add to cart"}
+          >
+            <ShoppingCart aria-hidden="true" />
+          </button>
         </div>
-        <div className="meta">
-          {[product.category, !inStock ? "Currently unavailable" : null].filter(Boolean).join(" · ")}
-        </div>
-        <button
-          type="button"
-          className="quick-add"
-          disabled={!inStock}
-          onClick={handleAddToCart}
-        >
-          {!inStock ? "Out of stock" : added ? "Added ✓" : "＋ Add to cart"}
-        </button>
       </div>
     </article>
   );
