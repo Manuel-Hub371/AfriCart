@@ -481,7 +481,7 @@
       display: block;
       min-height: 26px;
       max-height: 26px;
-      margin: 5px 0 7px;
+      margin: 0 0 10px;
       overflow: hidden;
       line-height: 1.45;
     }
@@ -494,7 +494,7 @@
       min-width: 0;
       flex-direction: column;
       gap: 5px;
-      margin-top: auto;
+      margin-top: 0;
     }
 
     .store-card-meta-row {

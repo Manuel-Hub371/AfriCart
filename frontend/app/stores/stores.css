@@ -925,7 +925,7 @@
     display: -webkit-box;
     min-height: 26px;
     max-height: 26px;
-    margin: 0 0 6px;
+    margin: 0;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -948,7 +948,7 @@
   }
 
   .ac-stores-page .shop-rating {
-    margin: auto 0 5px;
+    margin: 10px 0 8px;
     justify-content: flex-start;
   }
 
@@ -974,7 +974,7 @@
   .ac-stores-page .shop-information {
     flex: 0 0 auto;
     border-top: 1px solid var(--border);
-    padding-top: 6px;
+    padding-top: 8px;
     font-size: 9px;
   }
 
