@@ -574,7 +574,8 @@
   gap: 16px;
   width: 100%;
   max-width: 100%;
-  overflow: hidden;
+  overflow-x: scroll;
+  overflow-y: hidden;
   margin-bottom: 70px;
 }
 

@@ -60,7 +60,7 @@ export function FeaturedCategories({ initialCategories }: { initialCategories?: 
         action={{ label: "View all categories →", href: "/products" }}
       />
       {isLoading ? (
-        <div className="flex flex-nowrap gap-[15px] overflow-hidden w-full max-[1100px]:gap-[12px] max-[760px]:gap-[10px]">
+        <div className="flex flex-nowrap gap-[15px] overflow-x-scroll w-full max-[1100px]:gap-[12px] max-[760px]:gap-[10px]">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div key={i} className="animate-pulse shrink-0 w-[180px] max-[1100px]:w-[165px] max-[760px]:w-[142px]">
               <div className="h-[165px] rounded-[8px] bg-africart-line max-[1100px]:h-[155px] max-[760px]:h-[125px]" />
@@ -69,7 +69,7 @@ export function FeaturedCategories({ initialCategories }: { initialCategories?: 
           ))}
         </div>
       ) : categories.length > 0 ? (
-        <div className="flex flex-nowrap gap-[15px] overflow-hidden w-full max-[1100px]:gap-[12px] max-[760px]:gap-[10px]">
+        <div className="flex flex-nowrap gap-[15px] overflow-x-scroll w-full max-[1100px]:gap-[12px] max-[760px]:gap-[10px]">
           {categories.slice(0, 12).map((category) => {
             const slug = category.slug || String(category.name || "").toLowerCase().replace(/\s+/g, "-");
             return (

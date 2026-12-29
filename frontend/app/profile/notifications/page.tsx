@@ -8,35 +8,31 @@ import { apiFetch } from "@/lib/api/client";
 import {
   ArrowRight,
   Bell,
-  BellRing,
   Check,
-  CheckCheck,
   CheckCircle2,
   CreditCard,
   Heart,
   Inbox,
+  Mail,
+  MoreVertical,
   Package,
   RotateCcw,
   Search,
-  Settings2,
-  SlidersHorizontal,
   Tag,
-  Trash2,
   Truck,
   UserRound,
-  X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-const FILTERS: { key: string; label: string; icon: LucideIcon }[] = [
-  { key: "all", label: "All Notifications", icon: Bell },
-  { key: "unread", label: "Unread", icon: BellRing },
-  { key: "orders", label: "Orders", icon: Package },
-  { key: "delivery", label: "Delivery", icon: Truck },
-  { key: "payments", label: "Payments", icon: CreditCard },
-  { key: "promotions", label: "Promotions", icon: Tag },
-  { key: "wishlist", label: "Wishlist Alerts", icon: Heart },
-  { key: "account", label: "Account", icon: UserRound },
+const FILTERS: { key: string; label: string; tabLabel: string }[] = [
+  { key: "all", label: "All Notifications", tabLabel: "All" },
+  { key: "unread", label: "Unread Notifications", tabLabel: "Unread" },
+  { key: "orders", label: "Order Notifications", tabLabel: "Orders" },
+  { key: "delivery", label: "Delivery Notifications", tabLabel: "Delivery" },
+  { key: "payments", label: "Payment Notifications", tabLabel: "Payments" },
+  { key: "promotions", label: "Promotional Notifications", tabLabel: "Promotions" },
+  { key: "wishlist", label: "Wishlist Alerts", tabLabel: "Wishlist" },
+  { key: "account", label: "Account Notifications", tabLabel: "Account" },
 ];
 
 const TYPE_OPTIONS = [
@@ -48,24 +44,13 @@ const TYPE_OPTIONS = [
   "account",
 ];
 
-const CATEGORY_META: Record<string, { icon: LucideIcon; className: string }> = {
-  orders: { icon: Package, className: "order" },
-  delivery: { icon: Truck, className: "delivery" },
-  payments: { icon: CreditCard, className: "payment" },
-  promotions: { icon: Tag, className: "promotion" },
-  wishlist: { icon: Heart, className: "wishlist" },
-  account: { icon: UserRound, className: "account" },
-};
-
-const FILTER_TITLES: Record<string, string> = {
-  all: "All Notifications",
-  unread: "Unread Notifications",
-  orders: "Order Notifications",
-  delivery: "Delivery Notifications",
-  payments: "Payment Notifications",
-  promotions: "Promotional Notifications",
-  wishlist: "Wishlist Alerts",
-  account: "Account Notifications",
+const CATEGORY_META: Record<string, { icon: LucideIcon; className: string; badge: string }> = {
+  orders: { icon: Package, className: "order", badge: "Order Update" },
+  delivery: { icon: Truck, className: "order", badge: "Delivery" },
+  payments: { icon: CreditCard, className: "payment", badge: "Payment" },
+  promotions: { icon: Tag, className: "promo", badge: "Promotion" },
+  wishlist: { icon: Heart, className: "promo", badge: "Wishlist" },
+  account: { icon: UserRound, className: "system", badge: "Account" },
 };
 
 const DEFAULT_PREFERENCES: Record<string, boolean> = {
@@ -74,10 +59,18 @@ const DEFAULT_PREFERENCES: Record<string, boolean> = {
   paymentUpdates: true,
   wishlistAlerts: true,
   promotions: true,
+  reviewReminders: true,
   inApp: true,
   email: true,
   push: true,
 };
+
+const SIDE_PREFERENCES = [
+  { key: "orderConfirmations", label: "Order updates" },
+  { key: "promotions", label: "Promotions" },
+  { key: "inApp", label: "Account activity" },
+  { key: "reviewReminders", label: "Review reminders" },
+];
 
 const PREFERENCE_GROUPS = [
   {
@@ -95,6 +88,7 @@ const PREFERENCE_GROUPS = [
     rows: [
       { key: "wishlistAlerts", title: "Wishlist price alerts", description: "Know when saved products have price reductions." },
       { key: "promotions", title: "Deals and promotions", description: "Receive information about campaigns and special offers." },
+      { key: "reviewReminders", title: "Review reminders", description: "Get reminded to share feedback on completed purchases." },
     ],
   },
   {
@@ -149,7 +143,7 @@ function formatNotificationTime(createdAt: string): string {
   }
 
   const time = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  if (group === "Yesterday") return `Yesterday · ${time}`;
+  if (group === "Yesterday") return `Yesterday, ${time}`;
   return date.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
@@ -161,6 +155,7 @@ export default function NotificationsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showPreferences, setShowPreferences] = useState(false);
   const [preferences, setPreferences] = useState<Record<string, boolean>>(DEFAULT_PREFERENCES);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
 
   const showToast = (message: string) => setToastMessage(message);
@@ -183,6 +178,15 @@ export default function NotificationsPage() {
     const timer = setTimeout(() => setToastMessage(""), 3200);
     return () => clearTimeout(timer);
   }, [toastMessage]);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const closeMenu = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest(".notification-menu-wrap")) setOpenMenuId(null);
+    };
+    document.addEventListener("mousedown", closeMenu);
+    return () => document.removeEventListener("mousedown", closeMenu);
+  }, [openMenuId]);
 
   async function loadNotifications() {
     try {
@@ -239,21 +243,13 @@ export default function NotificationsPage() {
 
   const grouped = useMemo(() => {
     const order: Array<"Today" | "Yesterday" | "Earlier"> = ["Today", "Yesterday", "Earlier"];
-    const subtitles: Record<string, string> = {
-      Today: "Recent activity",
-      Yesterday: "Previous activity",
-      Earlier: "Older activity",
-    };
     return order
-      .map((group) => ({
-        group,
-        subtitle: subtitles[group],
-        items: filtered.filter((item) => item.group === group),
-      }))
+      .map((group) => ({ group, items: filtered.filter((item) => item.group === group) }))
       .filter((entry) => entry.items.length > 0);
   }, [filtered]);
 
   const hasActiveFilters = activeFilter !== "all" || typeFilter !== "all" || searchQuery.trim() !== "";
+  const activeTitle = FILTERS.find((filter) => filter.key === activeFilter)?.label || "All Notifications";
 
   const notifyNavbar = () => window.dispatchEvent(new Event("notifications:updated"));
 
@@ -316,6 +312,25 @@ export default function NotificationsPage() {
     }
   };
 
+  const handleClearAll = async () => {
+    if (totalCount === 0) return;
+    try {
+      const results = await Promise.all(
+        notifications.map((item) => apiFetch(`/api/notifications/${item.id}`, { method: "DELETE" }))
+      );
+      if (results.some((res) => !res.ok)) {
+        showToast("Could not clear all notifications");
+        await loadNotifications();
+        return;
+      }
+      setNotifications([]);
+      notifyNavbar();
+      showToast("All notifications cleared");
+    } catch {
+      showToast("Could not clear all notifications");
+    }
+  };
+
   const handleSelectFilter = (key: string) => {
     setActiveFilter(key);
     if (key === "all" || key === "unread") {
@@ -328,6 +343,18 @@ export default function NotificationsPage() {
   const handleTypeChange = (value: string) => {
     setTypeFilter(value);
     setActiveFilter(value === "all" ? "all" : value);
+  };
+
+  const togglePreference = (key: string) => {
+    setPreferences((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem("africart-notification-preferences", JSON.stringify(next));
+      } catch {
+        showToast("Unable to save notification preferences");
+      }
+      return next;
+    });
   };
 
   const handleSavePreferences = () => {
@@ -343,48 +370,52 @@ export default function NotificationsPage() {
   return (
     <CustomerAccountShell
       title="Notifications"
-      subtitle="Stay informed about your orders, account and marketplace activities."
+      subtitle="Stay updated with your orders, account activity and the latest from AfriCart."
       breadcrumb="Notifications"
       headerAction={
         <div className="notifications-header-actions">
-          <button type="button" className="btn-secondary" onClick={handleMarkAllRead} disabled={unreadCount === 0}>
-            <CheckCheck size={15} /> Mark All as Read
+          <button type="button" className="action-btn" onClick={handleMarkAllRead} disabled={unreadCount === 0}>
+            <Check size={14} /> Mark all as read
           </button>
-          <button type="button" className="btn-primary" onClick={() => setShowPreferences(true)}>
-            <SlidersHorizontal size={15} /> Preferences
+          <button type="button" className="action-btn primary" onClick={handleClearAll} disabled={totalCount === 0}>
+            Clear all
           </button>
         </div>
       }
     >
       <div className="ac-notifications-page">
-        <section className="notification-stats">
-          <div className="stat-card">
-            <div className="stat-icon"><Bell size={19} /></div>
+        <section className="summary-grid">
+          <div className="summary-card">
+            <div className="summary-icon green"><Bell size={17} /></div>
             <div>
-              <div className="stat-number">{totalCount}</div>
-              <div className="stat-label">Total Notifications</div>
+              <div className="summary-label">Total Notifications</div>
+              <div className="summary-number">{totalCount}</div>
             </div>
           </div>
-          <div className="stat-card">
-            <div className="stat-icon orange"><BellRing size={19} /></div>
+          <div className="summary-card">
+            <div className="summary-icon gold"><Mail size={17} /></div>
             <div>
-              <div className="stat-number">{unreadCount}</div>
-              <div className="stat-label">Unread Notifications</div>
+              <div className="summary-label">Unread Notifications</div>
+              <div className="summary-number">{unreadCount}</div>
             </div>
           </div>
-          <div className="stat-card">
-            <div className="stat-icon blue"><CheckCircle2 size={19} /></div>
+          <div className="summary-card">
+            <div className="summary-icon blue"><CheckCircle2 size={17} /></div>
             <div>
-              <div className="stat-number">{readCount}</div>
-              <div className="stat-label">Read Notifications</div>
+              <div className="summary-label">Read Notifications</div>
+              <div className="summary-number">{readCount}</div>
             </div>
           </div>
         </section>
 
         <section className="notification-layout">
-          <aside className="sidebar">
-            <h3 className="sidebar-title">Notification Centre</h3>
-            <div className="filter-list">
+          <div className="notification-panel">
+            <div className="panel-header">
+              <h2>{activeTitle}</h2>
+              <span>{filtered.length} notifications</span>
+            </div>
+
+            <div className="filter-tabs" role="tablist" aria-label="Filter notifications">
               {FILTERS.map((filter) => {
                 const count =
                   filter.key === "all"
@@ -392,207 +423,250 @@ export default function NotificationsPage() {
                     : filter.key === "unread"
                       ? unreadCount
                       : categoryCounts[filter.key] || 0;
-                const Icon = filter.icon;
                 return (
                   <button
                     key={filter.key}
                     type="button"
-                    className={`filter-item${activeFilter === filter.key ? " active" : ""}`}
+                    role="tab"
+                    aria-selected={activeFilter === filter.key}
+                    className={`filter-tab${activeFilter === filter.key ? " active" : ""}`}
                     onClick={() => handleSelectFilter(filter.key)}
                   >
-                    <span className="filter-label">
-                      <span className="filter-icon"><Icon size={15} /></span>
-                      {filter.label}
-                    </span>
-                    <span className="filter-count">{count}</span>
+                    {filter.tabLabel}
+                    {(filter.key === "all" || filter.key === "unread") && <span>{count}</span>}
                   </button>
                 );
               })}
             </div>
-            <hr className="sidebar-divider" />
-            <button
-              type="button"
-              className="preference-link"
-              onClick={() => setShowPreferences(true)}
-            >
-              <Settings2 size={15} /> Notification Preferences
-            </button>
-          </aside>
 
-          <div>
-            {showPreferences ? (
-              <section className="preferences-panel">
-                <div className="preferences-heading">
-                  <div>
-                    <h2>Notification Preferences</h2>
-                    <p>
-                      Manage how AfriCart communicates with you.
-                      Choose the notification types and channels you want to receive.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="preferences-close"
-                    aria-label="Back to notifications"
-                    onClick={() => setShowPreferences(false)}
-                  >
-                    <X size={16} />
+            <div className="panel-tools">
+              <div className="notification-search-wrap">
+                <Search size={14} aria-hidden="true" />
+                <input
+                  type="search"
+                  className="notification-search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search notifications..."
+                  aria-label="Search notifications"
+                />
+                {searchQuery && (
+                  <button type="button" className="search-clear" aria-label="Clear search" onClick={() => setSearchQuery("")}>
+                    ×
                   </button>
-                </div>
+                )}
+              </div>
+              <select
+                className="toolbar-select"
+                value={typeFilter}
+                onChange={(e) => handleTypeChange(e.target.value)}
+                aria-label="Filter by type"
+              >
+                <option value="all">All Types</option>
+                {TYPE_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option.charAt(0).toUpperCase() + option.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-                {PREFERENCE_GROUPS.map((group) => (
-                  <div key={group.title} className="preference-group">
-                    <h3>{group.title}</h3>
-                    <p>{group.description}</p>
-                    {group.rows.map((row) => (
-                      <div key={row.key} className="preference-row">
-                        <div>
-                          <h4>{row.title}</h4>
-                          <p>{row.description}</p>
-                        </div>
-                        <label className="switch">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(preferences[row.key])}
-                            onChange={(e) =>
-                              setPreferences((prev) => ({ ...prev, [row.key]: e.target.checked }))
-                            }
-                            aria-label={row.title}
-                          />
-                          <span className="switch-slider" />
-                        </label>
-                      </div>
-                    ))}
+            {isLoading ? (
+              <div className="state-box">Loading notifications...</div>
+            ) : grouped.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-state-icon"><Inbox size={25} /></div>
+                <h3>No notifications found</h3>
+                <p>You&apos;re all caught up. Check back later for new updates.</p>
+                {hasActiveFilters && (
+                  <button type="button" className="clear-filters" onClick={clearFilters}>
+                    <RotateCcw size={13} /> Clear Filters
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="notification-groups">
+                {grouped.map(({ group, items }) => (
+                  <div key={group} className="notification-group">
+                    <div className="group-heading">{group}</div>
+                    {items.map((item) => {
+                      const meta = CATEGORY_META[item.category] || CATEGORY_META.account;
+                      const Icon = meta.icon;
+                      return (
+                        <article
+                          key={item.id}
+                          className={`notification-item${item.isRead ? "" : " unread"}`}
+                        >
+                          <div className={`notification-icon ${meta.className}`}><Icon size={17} /></div>
+                          <div className="notification-details">
+                            <div className="notification-title">
+                              {item.title}
+                              {!item.isRead && <span className="unread-dot" aria-label="Unread" />}
+                            </div>
+                            <p className="notification-description">{item.message}</p>
+                            <div className="notification-footer">
+                              <span className="notification-time">{item.timeLabel}</span>
+                              <span className="notification-category">{meta.badge}</span>
+                            </div>
+                            {(!item.isRead || item.link) && (
+                              <div className="notification-actions">
+                                {!item.isRead && (
+                                  <button
+                                    type="button"
+                                    className="notification-action"
+                                    onClick={() => handleToggleRead(item)}
+                                  >
+                                    Mark as read
+                                  </button>
+                                )}
+                                {item.link && (
+                                  <Link
+                                    href={item.link}
+                                    className="notification-action"
+                                    onClick={() => {
+                                      if (!item.isRead) handleToggleRead(item);
+                                    }}
+                                  >
+                                    View Details <ArrowRight size={11} />
+                                  </Link>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          <div className="notification-menu-wrap">
+                            <button
+                              type="button"
+                              className="notification-menu"
+                              aria-label="Notification options"
+                              aria-expanded={openMenuId === item.id}
+                              onClick={() => setOpenMenuId(openMenuId === item.id ? null : item.id)}
+                            >
+                              <MoreVertical size={16} />
+                            </button>
+                            {openMenuId === item.id && (
+                              <div className="notification-menu-dropdown">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    handleToggleRead(item);
+                                    setOpenMenuId(null);
+                                  }}
+                                >
+                                  {item.isRead ? "Mark as unread" : "Mark as read"}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="danger"
+                                  onClick={() => {
+                                    handleDelete(item.id);
+                                    setOpenMenuId(null);
+                                  }}
+                                >
+                                  Delete notification
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
                   </div>
                 ))}
-
-                <div className="preferences-actions">
-                  <button type="button" className="save-preferences" onClick={handleSavePreferences}>
-                    Save Preferences
-                  </button>
-                  <button
-                    type="button"
-                    className="back-to-notifications"
-                    onClick={() => setShowPreferences(false)}
-                  >
-                    Back to Notifications
-                  </button>
-                </div>
-              </section>
-            ) : (
-              <section className="notification-content">
-                <div className="content-toolbar">
-                  <h2>{FILTER_TITLES[activeFilter] || "All Notifications"}</h2>
-                  <div className="toolbar-actions">
-                    <div className="notification-search-wrap">
-                      <Search size={14} aria-hidden="true" />
-                      <input
-                        type="search"
-                        className="notification-search"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search notifications..."
-                        aria-label="Search notifications"
-                      />
-                    </div>
-                    <select
-                      className="toolbar-select"
-                      value={typeFilter}
-                      onChange={(e) => handleTypeChange(e.target.value)}
-                      aria-label="Filter by type"
-                    >
-                      <option value="all">All Types</option>
-                      {TYPE_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {option.charAt(0).toUpperCase() + option.slice(1)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {isLoading ? (
-                  <div className="state-box">Loading notifications...</div>
-                ) : grouped.length === 0 ? (
-                  <div className="empty-state">
-                    <div className="empty-icon"><Inbox size={26} /></div>
-                    <h3>No notifications found</h3>
-                    <p>You&apos;re all caught up, or no notifications match your current filter.</p>
-                    {hasActiveFilters && (
-                      <button type="button" className="clear-filters" onClick={clearFilters}>
-                        <RotateCcw size={14} /> Clear Filters
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <div>
-                    {grouped.map(({ group, subtitle, items }) => (
-                      <div key={group} className="notification-group">
-                        <div className="group-heading">
-                          <h3>{group}</h3>
-                          <span>{subtitle}</span>
-                        </div>
-                        {items.map((item) => {
-                          const meta = CATEGORY_META[item.category] || CATEGORY_META.account;
-                          const Icon = meta.icon;
-                          return (
-                            <article
-                              key={item.id}
-                              className={`notification-item${item.isRead ? "" : " unread"}`}
-                            >
-                              <div className={`notification-icon ${meta.className}`}><Icon size={18} /></div>
-                              <div className="notification-body">
-                                <div className="notification-title-row">
-                                  <h3 className="notification-title">{item.title}</h3>
-                                  {!item.isRead && <span className="unread-dot" aria-label="Unread" />}
-                                </div>
-                                <p className="notification-description">{item.message}</p>
-                                <div className="notification-meta">
-                                  <span className="notification-time">{item.timeLabel}</span>
-                                  {item.link && (
-                                    <Link
-                                      href={item.link}
-                                      className="notification-link"
-                                      onClick={() => {
-                                        if (!item.isRead) handleToggleRead(item);
-                                      }}
-                                    >
-                                      View Details <ArrowRight size={12} />
-                                    </Link>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="notification-actions">
-                                <button
-                                  type="button"
-                                  className="notification-action mark-read"
-                                  title={item.isRead ? "Mark as unread" : "Mark as read"}
-                                  aria-label={item.isRead ? "Mark as unread" : "Mark as read"}
-                                  onClick={() => handleToggleRead(item)}
-                                >
-                                  {item.isRead ? <RotateCcw size={14} /> : <Check size={15} />}
-                                </button>
-                                <button
-                                  type="button"
-                                  className="notification-action delete"
-                                  title="Delete"
-                                  aria-label="Delete notification"
-                                  onClick={() => handleDelete(item.id)}
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              </div>
-                            </article>
-                          );
-                        })}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
+              </div>
             )}
           </div>
+
+          {!showPreferences && (
+            <aside className="side-panel">
+              <div className="side-card">
+                <h3>Notification Preferences</h3>
+                {SIDE_PREFERENCES.map((pref) => (
+                  <div key={pref.key} className="preference-item">
+                    <span>{pref.label}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(preferences[pref.key])}
+                      aria-label={pref.label}
+                      className={`toggle${preferences[pref.key] ? " on" : ""}`}
+                      onClick={() => togglePreference(pref.key)}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="side-card">
+                <h3>Stay informed</h3>
+                <p className="help-text">
+                  Manage which notifications you receive and how AfriCart keeps you updated.
+                </p>
+                <button type="button" className="help-link" onClick={() => setShowPreferences(true)}>
+                  Manage notification settings →
+                </button>
+              </div>
+            </aside>
+          )}
         </section>
+
+        {showPreferences && (
+          <section className="preferences-panel">
+            <div className="preferences-heading">
+              <div>
+                <h2>Notification Preferences</h2>
+                <p>
+                  Manage how AfriCart communicates with you.
+                  Choose the notification types and channels you want to receive.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="preferences-close"
+                aria-label="Back to notifications"
+                onClick={() => setShowPreferences(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            {PREFERENCE_GROUPS.map((group) => (
+              <div key={group.title} className="preference-group">
+                <h3>{group.title}</h3>
+                <p>{group.description}</p>
+                {group.rows.map((row) => (
+                  <div key={row.key} className="preference-row">
+                    <div>
+                      <h4>{row.title}</h4>
+                      <p>{row.description}</p>
+                    </div>
+                    <label className="switch">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(preferences[row.key])}
+                        onChange={(e) =>
+                          setPreferences((prev) => ({ ...prev, [row.key]: e.target.checked }))
+                        }
+                        aria-label={row.title}
+                      />
+                      <span className="switch-slider" />
+                    </label>
+                  </div>
+                ))}
+              </div>
+            ))}
+
+            <div className="preferences-actions">
+              <button type="button" className="save-preferences" onClick={handleSavePreferences}>
+                Save Preferences
+              </button>
+              <button
+                type="button"
+                className="back-to-notifications"
+                onClick={() => setShowPreferences(false)}
+              >
+                Back to Notifications
+              </button>
+            </div>
+          </section>
+        )}
 
         {toastMessage && (
           <div className="toast show" role="status" aria-live="polite">{toastMessage}</div>
