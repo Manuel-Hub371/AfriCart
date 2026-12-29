@@ -589,7 +589,7 @@ function ProductsContent() {
         </section>
 
         <section className="catalog" id="products">
-          <aside className="sidebar" aria-label="Product filters">
+          <aside className="sidebar ac-sticky-filter-sidebar" aria-label="Product filters">
             <div className="filter-head">
               <b>Filter products</b>
               <button type="button" className="text-btn" onClick={handleClearAll}>

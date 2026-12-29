@@ -754,7 +754,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             aria-hidden={panelHidden("products")}
           >
             <div className="store-content">
-              <aside className={`sidebar filter-sidebar${mobileFiltersOpen ? " is-open" : ""}`} aria-label="Filter Products">
+              <aside className={`sidebar filter-sidebar ac-sticky-filter-sidebar${mobileFiltersOpen ? " is-open" : ""}`} aria-label="Filter Products">
                 <div className="filter-sidebar-header">
                   <h3>Filter Products</h3>
                   <button type="button" className="filter-close" onClick={() => setMobileFiltersOpen(false)} aria-label="Close filters">×</button>

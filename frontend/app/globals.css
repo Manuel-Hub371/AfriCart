@@ -708,6 +708,16 @@
   .section-padding {
     padding-block: var(--space-12);
   }
+
+  .ac-sticky-filter-sidebar {
+    position: sticky;
+    top: 100px;
+    align-self: flex-start;
+    height: fit-content;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+    z-index: 10;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
