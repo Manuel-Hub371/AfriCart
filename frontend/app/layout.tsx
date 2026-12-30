@@ -30,7 +30,7 @@ export default function RootLayout({
       </head>
       <body className="font-sans antialiased">
         <AuthProvider>
-          <div className="pb-16 md:pb-0">
+          <div className="pb-[calc(72px+env(safe-area-inset-bottom))] md:pb-0">
             {children}
           </div>
           <BottomNav />

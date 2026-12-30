@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Package } from "lucide-react";
+import { Heart, Package, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/footer/footer";
 import { ReviewSection } from "@/components/product/review-section";
@@ -67,6 +67,23 @@ function formatList(value: any): string {
   return "";
 }
 
+function summarizePaymentOptions(options: any): string {
+  const methods = Array.isArray(options?.methods) ? options.methods : [];
+  return methods
+    .flatMap((method: any) => {
+      const label = typeof method?.label === "string" ? method.label.trim() : "";
+      const providers = Array.isArray(method?.providers)
+        ? method.providers
+            .map((provider: any) => String(provider?.shortLabel || provider?.label || provider?.value || "").trim())
+            .filter(Boolean)
+        : [];
+      if (label && providers.length > 0) return [`${label} (${providers.join(", ")})`];
+      if (label) return [label];
+      return providers;
+    })
+    .join(" · ");
+}
+
 function shippingSummary(policy: any): string {
   const parts: string[] = [];
   if (policy?.deliveryTime) parts.push(String(policy.deliveryTime));
@@ -91,6 +108,11 @@ export function ProductDetailView({ product }: { product: any }) {
   const [adding, setAdding] = useState(false);
   const [activeTab, setActiveTab] = useState("description");
   const [relatedItems, setRelatedItems] = useState<any[]>([]);
+  const [relatedLoading, setRelatedLoading] = useState(true);
+  const [relatedError, setRelatedError] = useState("");
+  const [paymentOptions, setPaymentOptions] = useState<any>(null);
+  const [paymentLoading, setPaymentLoading] = useState(true);
+  const [paymentError, setPaymentError] = useState("");
   const [toastMessage, setToastMessage] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -176,20 +198,102 @@ export function ProductDetailView({ product }: { product: any }) {
   }, [maxQuantity]);
 
   useEffect(() => {
-    if (!product?.id) return;
-    async function loadRelated() {
+    let cancelled = false;
+    async function loadPaymentOptions() {
+      setPaymentLoading(true);
+      setPaymentError("");
       try {
-        const categoryQuery = product.category ? `category=${encodeURIComponent(product.category)}&` : "";
-        const res = await apiFetch(`/api/products?${categoryQuery}limit=8`);
-        if (!res.ok) return;
+        const res = await apiFetch("/api/payments/options");
+        if (!res.ok) throw new Error("Payment options request failed");
         const data = await res.json();
-        const list = (data.products || []).filter((p: any) => p.id !== product.id).slice(0, 4);
-        if (list.length > 0) setRelatedItems(list);
+        if (!cancelled) setPaymentOptions(data);
       } catch (err) {
-        console.error("Failed to load related products:", err);
+        console.error("Failed to load payment options:", err);
+        if (!cancelled) {
+          setPaymentOptions(null);
+          setPaymentError("Payment options could not be loaded right now.");
+        }
+      } finally {
+        if (!cancelled) setPaymentLoading(false);
       }
     }
+    loadPaymentOptions();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!product?.id) {
+      setRelatedLoading(false);
+      return;
+    }
+    let cancelled = false;
+
+    async function loadRelated() {
+      setRelatedLoading(true);
+      setRelatedError("");
+      const seen = new Set<string>([product.id]);
+      const collected: any[] = [];
+
+      const appendProducts = (items: any[]) => {
+        for (const item of items) {
+          if (!item?.id || seen.has(item.id)) continue;
+          seen.add(item.id);
+          collected.push(item);
+          if (collected.length >= 5) break;
+        }
+      };
+
+      try {
+        let categoryFailed = false;
+        if (product.category) {
+          const categoryParams = new URLSearchParams({
+            category: String(product.category),
+            excludeId: String(product.id),
+            limit: "5",
+            sortBy: "newest",
+          });
+          const categoryRes = await apiFetch(`/api/products?${categoryParams.toString()}`);
+          if (categoryRes.ok) {
+            const data = await categoryRes.json();
+            appendProducts(Array.isArray(data.products) ? data.products : []);
+          } else {
+            categoryFailed = true;
+          }
+        }
+
+        if (collected.length < 5) {
+          const generalParams = new URLSearchParams({
+            excludeId: String(product.id),
+            limit: "10",
+            sortBy: "newest",
+          });
+          const generalRes = await apiFetch(`/api/products?${generalParams.toString()}`);
+          if (generalRes.ok) {
+            const data = await generalRes.json();
+            appendProducts(Array.isArray(data.products) ? data.products : []);
+          } else if (!product.category || categoryFailed) {
+            throw new Error("Related products request failed");
+          }
+        }
+
+        if (!cancelled) setRelatedItems(collected.slice(0, 5));
+      } catch (err) {
+        console.error("Failed to load related products:", err);
+        if (!cancelled) {
+          setRelatedItems([]);
+          setRelatedError("Related products could not be loaded right now.");
+        }
+      } finally {
+        if (!cancelled) setRelatedLoading(false);
+      }
+    }
+
     loadRelated();
+    return () => {
+      cancelled = true;
+    };
   }, [product?.id, product?.category]);
 
   const handleVariantOption = (key: string, value: string) => {
@@ -361,6 +465,10 @@ export function ProductDetailView({ product }: { product: any }) {
 
   const relatedCards = relatedItems;
   const policyDocuments = [returnPolicy, refundPolicy, warrantyPolicy].filter(Boolean);
+  const paymentMethods = Array.isArray(paymentOptions?.methods) ? paymentOptions.methods : [];
+  const paymentSecurityMessage =
+    typeof paymentOptions?.security?.message === "string" ? paymentOptions.security.message.trim() : "";
+  const paymentSummaryText = summarizePaymentOptions(paymentOptions);
 
   return (
     <div className="ac-pdp">
@@ -524,47 +632,49 @@ export function ProductDetailView({ product }: { product: any }) {
                   : "Out of stock"}
               </div>
 
-              <div className="purchase-row">
-                <div className="quantity" aria-label="Quantity selector">
-                  <button type="button" onClick={() => setQuantity((q) => Math.max(1, getQuantity() - 1))} disabled={quantity <= 1 || !inStock} aria-label="Decrease quantity">
-                    −
+              <div className="purchase-controls">
+                <div className="purchase-row">
+                  <div className="quantity" aria-label="Quantity selector">
+                    <button type="button" onClick={() => setQuantity((q) => Math.max(1, getQuantity() - 1))} disabled={quantity <= 1 || !inStock} aria-label="Decrease quantity">
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      value={quantity}
+                      min={1}
+                      max={maxQuantity}
+                      inputMode="numeric"
+                      aria-label="Quantity"
+                      onChange={(e) => setQuantity(Math.min(maxQuantity, Math.max(1, Number.parseInt(e.target.value, 10) || 1)))}
+                    />
+                    <button type="button" onClick={() => setQuantity((q) => Math.min(maxQuantity, getQuantity() + 1))} disabled={quantity >= maxQuantity || !inStock} aria-label="Increase quantity">
+                      +
+                    </button>
+                  </div>
+                  <button className="add-cart" type="button" onClick={() => handleAddToCart(false)} disabled={!inStock || adding}>
+                    {adding ? "Adding..." : "Add to Cart"}
                   </button>
-                  <input
-                    type="number"
-                    value={quantity}
-                    min={1}
-                    max={maxQuantity}
-                    inputMode="numeric"
-                    aria-label="Quantity"
-                    onChange={(e) => setQuantity(Math.min(maxQuantity, Math.max(1, Number.parseInt(e.target.value, 10) || 1)))}
-                  />
-                  <button type="button" onClick={() => setQuantity((q) => Math.min(maxQuantity, getQuantity() + 1))} disabled={quantity >= maxQuantity || !inStock} aria-label="Increase quantity">
-                    +
+                  <button
+                    className="wishlist"
+                    type="button"
+                    aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
+                    aria-pressed={wishlisted}
+                    onClick={handleToggleWishlist}
+                  >
+                    <Heart size={19} strokeWidth={1.9} fill={wishlisted ? "currentColor" : "none"} />
                   </button>
                 </div>
-                <button className="add-cart" type="button" onClick={() => handleAddToCart(false)} disabled={!inStock || adding}>
-                  {adding ? "Adding..." : "Add to Cart"}
-                </button>
-                <button
-                  className="wishlist"
-                  type="button"
-                  aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-                  aria-pressed={wishlisted}
-                  onClick={handleToggleWishlist}
-                >
-                  {wishlisted ? "♥" : "♡"}
+                <button className="buy-now" type="button" onClick={() => handleAddToCart(true)} disabled={!inStock || adding}>
+                  Buy Now
                 </button>
               </div>
-              <button className="buy-now" type="button" onClick={() => handleAddToCart(true)} disabled={!inStock || adding}>
-                Buy Now
-              </button>
 
               <div className="delivery-card">
                 {shippingPolicies.map((policy: any) => {
                   const summary = shippingSummary(policy);
                   return (
                     <div className="delivery-item" key={`ship-${policy.id}`}>
-                      <span className="delivery-icon">↗</span>
+                      <span className="delivery-icon"><Truck size={14} strokeWidth={1.8} /></span>
                       <span>
                         <strong>{policy.name || formatOptionLabel(policy.shippingMethod) || "Delivery"}</strong>
                         {summary && <small>{summary}</small>}
@@ -574,7 +684,7 @@ export function ProductDetailView({ product }: { product: any }) {
                 })}
                 {returnPolicy && (
                   <div className="delivery-item">
-                    <span className="delivery-icon">↺</span>
+                    <span className="delivery-icon"><RotateCcw size={14} strokeWidth={1.8} /></span>
                     <span>
                       <strong>{returnPolicy.name || "Returns"}</strong>
                       <small>
@@ -586,13 +696,28 @@ export function ProductDetailView({ product }: { product: any }) {
                 )}
                 {shippingPolicies.length === 0 && !returnPolicy && (
                   <div className="delivery-item">
-                    <span className="delivery-icon">↗</span>
+                    <span className="delivery-icon"><Truck size={14} strokeWidth={1.8} /></span>
                     <span>
                       <strong>Delivery &amp; returns</strong>
                       <small>The seller has not provided delivery or return information for this product yet.</small>
                     </span>
                   </div>
                 )}
+                <div className="delivery-item" aria-live="polite">
+                  <span className="delivery-icon"><ShieldCheck size={14} strokeWidth={1.8} /></span>
+                  <span>
+                    <strong>Secure checkout</strong>
+                    {paymentLoading && <small>Loading payment options…</small>}
+                    {!paymentLoading && paymentError && <small>{paymentError}</small>}
+                    {!paymentLoading && !paymentError && paymentSummaryText && <small>{paymentSummaryText}</small>}
+                    {!paymentLoading && !paymentError && !paymentSummaryText && (
+                      <small>No payment options are currently available.</small>
+                    )}
+                    {!paymentLoading && !paymentError && paymentSecurityMessage && (
+                      <small>{paymentSecurityMessage}</small>
+                    )}
+                  </span>
+                </div>
               </div>
 
               {storeName && (
@@ -752,6 +877,36 @@ export function ProductDetailView({ product }: { product: any }) {
               ) : (
                 <p className="tab-empty-state">No return, refund, or warranty information has been provided by the seller.</p>
               )}
+
+              <h3>Checkout &amp; payment</h3>
+              {paymentLoading ? (
+                <p className="tab-empty-state">Loading payment options…</p>
+              ) : paymentError ? (
+                <p className="tab-empty-state">{paymentError}</p>
+              ) : paymentMethods.length > 0 ? (
+                <div className="policy-list">
+                  {paymentMethods.map((method: any, index: number) => {
+                    const providers = Array.isArray(method?.providers)
+                      ? method.providers
+                          .map((provider: any) => String(provider?.shortLabel || provider?.label || provider?.value || "").trim())
+                          .filter(Boolean)
+                      : [];
+                    return (
+                      <div className="policy-card" key={method?.id || index}>
+                        <strong>{method?.label || "Payment method"}</strong>
+                        <ul className="policy-details">
+                          {providers.length > 0 && (
+                            <li><span>Supported providers</span><span>{providers.join(", ")}</span></li>
+                          )}
+                        </ul>
+                        {paymentSecurityMessage && <p className="policy-description">{paymentSecurityMessage}</p>}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="tab-empty-state">No payment options are currently available.</p>
+              )}
             </div>
 
             <div className="tab-panel" id="panel-reviews" role="tabpanel" aria-labelledby="tab-reviews" hidden={activeTab !== "reviews"}>
@@ -762,25 +917,41 @@ export function ProductDetailView({ product }: { product: any }) {
           </section>
         </div>
 
-        {relatedCards.length > 0 && (
-          <section className="related-section" id="related">
-            <div className="container">
-              <div className="section-top">
-                <div>
-                  <span className="eyebrow">Keep exploring</span>
-                  <h2>You may also like</h2>
-                  <p>More discoveries from AfriCart sellers.</p>
-                </div>
-                <Link className="view-all" href="/products">View all products →</Link>
+        <section className="related-section" id="related" aria-labelledby="related-heading">
+          <div className="container">
+            <div className="section-top">
+              <div>
+                <span className="eyebrow">Keep exploring</span>
+                <h2 id="related-heading">You may also like</h2>
+                <p>More discoveries from AfriCart sellers.</p>
               </div>
-              <div className="product-grid">
-                {relatedCards.map((item) => (
-                  <ProductCard key={item.id} product={item} />
+              <Link className="view-all" href="/products">View all products →</Link>
+            </div>
+            {relatedLoading ? (
+              <div className="related-track" role="status" aria-label="Loading related products" aria-busy="true">
+                {Array.from({ length: 5 }).map((_, index) => (
+                  <div className="related-skeleton" key={index} aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
                 ))}
               </div>
-            </div>
-          </section>
-        )}
+            ) : relatedError ? (
+              <p className="related-message" role="status">{relatedError}</p>
+            ) : relatedCards.length > 0 ? (
+              <div className="related-track" role="list" aria-label="Related products">
+                {relatedCards.map((item) => (
+                  <div className="related-slide" role="listitem" key={item.id}>
+                    <ProductCard product={item} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="related-message" role="status">No related products are available right now.</p>
+            )}
+          </div>
+        </section>
       </main>
 
       <Footer />

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Package, Store, User, Heart, X, Menu, ShoppingBag, UserRound } from "lucide-react";
+import { Bell, Package, Store, User, Heart, X, Menu, ShoppingCart, UserRound } from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
 import { apiFetch } from "@/lib/api/client";
 
@@ -211,7 +211,7 @@ export function Navbar() {
             </Link>
 
             <Link href="/cart" className="relative flex flex-col items-center text-africart-green">
-              <ShoppingBag className="h-[20px] w-[20px]" strokeWidth={1.8} />
+              <ShoppingCart className="h-[20px] w-[20px]" strokeWidth={1.8} />
               <small className="text-[10px] text-[#536057]">Cart</small>
               {cartItemCount > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 grid place-items-center rounded-full bg-africart-terra text-white text-[8px] font-bold">
@@ -299,7 +299,7 @@ export function Navbar() {
           </Link>
           <div className="flex items-center gap-[14px]">
             <Link href="/cart" aria-label="Cart" className="relative text-africart-green leading-none">
-              <ShoppingBag className="h-[22px] w-[22px]" />
+              <ShoppingCart className="h-[22px] w-[22px]" strokeWidth={1.8} />
               {cartItemCount > 0 && (
                 <span className="absolute -top-1 -right-2 min-w-[16px] h-[16px] px-1 grid place-items-center rounded-full bg-africart-terra text-white text-[8px] font-bold">
                   {cartItemCount > 99 ? "99+" : cartItemCount}

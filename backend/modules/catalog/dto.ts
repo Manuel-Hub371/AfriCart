@@ -4,6 +4,7 @@ export interface GetProductsQueryInput {
   category?: string | string[];
   categories?: string[];
   storeId?: string;
+  excludeId?: string;
   minPrice?: number;
   maxPrice?: number;
   rating?: number;
@@ -38,6 +39,7 @@ export const GetProductsQuerySchema = {
         category: categoryList.length > 0 ? (categoryList.length === 1 ? categoryList[0] : categoryList) : undefined,
         categories: categoryList.length > 0 ? categoryList : undefined,
         storeId: data.storeId || undefined,
+        excludeId: typeof data.excludeId === "string" && data.excludeId.trim() ? data.excludeId.trim() : undefined,
         minPrice: isNaN(minPrice!) ? undefined : minPrice,
         maxPrice: isNaN(maxPrice!) ? undefined : maxPrice,
         rating: isNaN(rating!) ? undefined : rating,

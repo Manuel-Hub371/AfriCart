@@ -97,6 +97,10 @@ export class CatalogRepository {
       where.storeId = query.storeId;
     }
 
+    if (query.excludeId) {
+      where.id = { not: query.excludeId };
+    }
+
     // 5. Sorting
     let orderBy: any = { createdAt: "desc" };
     if (query.sortBy === "price_asc") {

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Smartphone, Check, Plus, Loader2, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/api/client";
 
 interface PaymentMethodsProps {
   savedPaymentMethods: any[];
@@ -22,12 +23,53 @@ export default function PaymentMethods({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [newProvider, setNewProvider] = useState("MTN");
+  const [newProvider, setNewProvider] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [newAccountName, setNewAccountName] = useState("");
+  const [paymentMethods, setPaymentMethods] = useState<any[]>([]);
+  const [providersLoading, setProvidersLoading] = useState(true);
+  const [providersError, setProvidersError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadPaymentOptions() {
+      try {
+        const res = await apiFetch("/api/payments/options");
+        if (!res.ok) throw new Error("Payment options request failed");
+        const data = await res.json();
+        if (cancelled) return;
+        const methods = Array.isArray(data.methods) ? data.methods : [];
+        setPaymentMethods(methods);
+        const mobileMethod = methods.find((method: any) => method.id === "mobile_money") || methods[0];
+        const firstProvider = Array.isArray(mobileMethod?.providers) ? mobileMethod.providers[0] : null;
+        if (firstProvider?.value) setNewProvider((current) => current || firstProvider.value);
+      } catch (err) {
+        console.error("Failed to load payment options:", err);
+        if (!cancelled) setProvidersError("Could not load payment providers.");
+      } finally {
+        if (!cancelled) setProvidersLoading(false);
+      }
+    }
+    loadPaymentOptions();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const mobileMoneyMethod =
+    paymentMethods.find((method: any) => method.id === "mobile_money") || paymentMethods[0] || null;
+  const methodLabel = mobileMoneyMethod?.label || "Mobile Money";
+  const providers = Array.isArray(mobileMoneyMethod?.providers) ? mobileMoneyMethod.providers : [];
+  const providerNames = providers
+    .map((provider: any) => String(provider?.shortLabel || provider?.label || provider?.value || "").trim())
+    .filter(Boolean);
 
   const handleCreateNew = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!newProvider) {
+      setError("Please select a mobile money provider");
+      return;
+    }
     if (!newPhone.trim() || !newAccountName.trim()) {
       setError("Please enter phone number and account name");
       return;
@@ -69,12 +111,20 @@ export default function PaymentMethods({
           </div>
           <div>
             <h3 className="text-sm font-extrabold text-gray-900 flex items-center gap-2">
-              Mobile Money Payment
+              {methodLabel} Payment
               <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
                 Official AfriCart Channel
               </span>
             </h3>
-            <p className="text-xs text-gray-600">Fast, instant authorization via MTN MoMo, Telecel Cash & AT Money</p>
+            <p className="text-xs text-gray-600">
+              {providersLoading
+                ? "Loading supported payment channels..."
+                : providersError
+                ? providersError
+                : providerNames.length > 0
+                ? `Fast, instant authorization via ${providerNames.join(", ")}`
+                : "No payment providers are currently available."}
+            </p>
           </div>
         </div>
       </div>
@@ -171,11 +221,22 @@ export default function PaymentMethods({
               <select
                 value={newProvider}
                 onChange={(e) => setNewProvider(e.target.value)}
-                className="w-full h-9 px-2.5 text-xs bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold"
+                disabled={providersLoading || Boolean(providersError) || providers.length === 0}
+                className="w-full h-9 px-2.5 text-xs bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold disabled:opacity-60"
               >
-                <option value="MTN">MTN Mobile Money</option>
-                <option value="Telecel">Telecel Cash (Vodafone)</option>
-                <option value="AT">AT Money (AirtelTigo)</option>
+                {providersLoading ? (
+                  <option value="">Loading providers...</option>
+                ) : providersError ? (
+                  <option value="">Providers unavailable</option>
+                ) : providers.length === 0 ? (
+                  <option value="">No providers available</option>
+                ) : (
+                  providers.map((provider: any) => (
+                    <option key={provider.value} value={provider.value}>
+                      {provider.label}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 
@@ -214,7 +275,7 @@ export default function PaymentMethods({
             </p>
             <Button
               type="submit"
-              disabled={isSaving}
+              disabled={isSaving || !newProvider}
               className="h-8 px-4 text-xs font-bold gap-1 rounded-xl gradient-primary text-white"
             >
               {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
