@@ -11,14 +11,19 @@ import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
 import { apiFetch } from "@/lib/api/client";
 import "./products.css";
 
-const CLASSIFICATION_BADGES = [
+const CLASSIFICATION_BADGES: Array<{
+  key: string;
+  label: string;
+  icon: typeof Star;
+  gold?: boolean;
+}> = [
   { key: "TRENDING", label: "Trending", icon: TrendingUp, gold: true },
   { key: "FEATURED", label: "Featured", icon: Star },
   { key: "BEST_ARRIVAL", label: "Best Arrival", icon: Award, gold: true },
   { key: "NEW_ARRIVAL", label: "New Arrival", icon: BadgePlus },
   { key: "BEST_SELLER", label: "Bestseller", icon: Award, gold: true },
   { key: "LIMITED_STOCK", label: "Limited Stock", icon: Flame, gold: true },
-] as const;
+];
 
 const DISCOVERY_BADGE_KEYS: Record<string, string> = {
   Trending: "TRENDING",
