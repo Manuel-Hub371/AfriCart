@@ -42,5 +42,5 @@ export async function getHomepageData(): Promise<HomepageData> {
 }
 
 export async function getProductDetails(idOrSlug: string): Promise<any> {
-  return serverApiFetchJson(`/api/products/${encodeURIComponent(idOrSlug)}`, { revalidate: 60 }).catch(() => null);
+  return serverApiFetchJson(`/api/products/${encodeURIComponent(idOrSlug)}`, { cache: "no-store" }).catch(() => null);
 }

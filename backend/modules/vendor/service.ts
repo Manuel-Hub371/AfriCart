@@ -32,6 +32,8 @@ function toVendorProductDTO(product: any): VendorProductDTO {
     brand: product.brand ?? null,
     slug: product.slug,
     description: product.description ?? null,
+    shortDescription: product.shortDescription ?? null,
+    sku: product.sku ?? null,
     price: Number(product.price),
     categoryName: product.categoryName ?? null,
     images: normalizeImages(product.images),
@@ -288,7 +290,8 @@ export class VendorService {
       domainEvents.emit(EVENT_TOPICS.STOCK_LOW, { productId: product.id, stock: product.stock });
     }
 
-    return toVendorProductDTO(product);
+    const created = await vendorRepository.findVendorProductById(product.id, store.id);
+    return toVendorProductDTO(created ?? product);
   }
 
   /**

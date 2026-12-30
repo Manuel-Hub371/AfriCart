@@ -39,10 +39,11 @@ export class ReviewRepository {
         },
       });
 
-      // 3. Recalculate average rating for product
+      // 3. Recalculate aggregate rating and review count for product
       const aggregate = await tx.review.aggregate({
         where: { productId },
         _avg: { rating: true },
+        _count: { _all: true },
       });
 
       const avgRating = Math.round((aggregate._avg.rating || 0) * 10) / 10;
@@ -51,6 +52,7 @@ export class ReviewRepository {
         where: { id: productId },
         data: {
           rating: avgRating,
+          numReviews: aggregate._count._all,
         },
       });
 
@@ -267,17 +269,18 @@ export class ReviewRepository {
         where: { id: reviewId },
       });
 
-      // Recalculate product rating
+      // Recalculate product rating and review count
       const aggregate = await tx.review.aggregate({
         where: { productId: review.productId },
         _avg: { rating: true },
+        _count: { _all: true },
       });
 
       const avgRating = Math.round((aggregate._avg.rating || 0) * 10) / 10;
 
       await tx.product.update({
         where: { id: review.productId },
-        data: { rating: avgRating },
+        data: { rating: avgRating, numReviews: aggregate._count._all },
       });
 
       return review;

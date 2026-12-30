@@ -9,6 +9,7 @@ import MediaUploader from "@/components/vendor/product/media-uploader";
 import CategorySelector from "@/components/vendor/product/category-selector";
 import PricingCard from "@/components/vendor/product/pricing-card";
 import InventoryCard from "@/components/vendor/product/inventory-card";
+import SpecificationsCard, { SpecificationRow } from "@/components/vendor/product/specifications-card";
 import VariantManager, { GeneratedVariant } from "@/components/vendor/product/variant-manager";
 import ShippingCard, { ShippingPolicyOption } from "@/components/vendor/product/shipping-card";
 import PoliciesCard from "@/components/vendor/product/policies-card";
@@ -37,6 +38,7 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
     category: "",
     price: 0,
     stock: 0,
+    sku: "",
     status: "ACTIVE",
   });
   const [shortDescription, setShortDescription] = useState<string>("");
@@ -66,6 +68,7 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
   const [seoKeywords, setSeoKeywords] = useState<string>("");
   const [weight, setWeight] = useState<number>(0);
   const [dimensions, setDimensions] = useState<{ length?: number; width?: number; height?: number }>({});
+  const [specRows, setSpecRows] = useState<SpecificationRow[]>([]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
@@ -127,18 +130,36 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
             category: p.categoryName || "",
             price: p.price || 0,
             stock: p.stock || 0,
+            sku: p.sku || "",
             status: p.status || "ACTIVE",
           });
           setSlug(p.slug || "");
           setImages(Array.isArray(p.images) ? p.images : []);
           setWeight(p.weight || 0);
 
-          // Extract specifications
-          if (p.specifications && typeof p.specifications === "object") {
-            const specs = p.specifications as any;
-            if (specs.shortDescription) setShortDescription(specs.shortDescription);
-            if (specs.productType) setProductType(specs.productType);
-            if (Array.isArray(specs.tags)) setTags(specs.tags);
+          // Extract specifications and legacy fields
+          if (p.specifications && typeof p.specifications === "object" && !Array.isArray(p.specifications)) {
+            const specs = p.specifications as Record<string, any>;
+            if (typeof p.shortDescription === "string" && p.shortDescription) {
+              setShortDescription(p.shortDescription);
+            } else if (typeof specs.shortDescription === "string") {
+              setShortDescription(specs.shortDescription);
+            }
+            if (specs.productType) setProductType(String(specs.productType));
+            if (Array.isArray(specs.tags)) setTags(specs.tags.map((tag: any) => String(tag)).filter(Boolean));
+            const rows: SpecificationRow[] = Object.entries(specs)
+              .filter(([key, value]) => {
+                if (key === "shortDescription" || key === "productType" || key === "tags") return false;
+                return typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+              })
+              .map(([key, value], index) => ({
+                id: `spec-${index}-${key}`,
+                key,
+                value: String(value),
+              }));
+            setSpecRows(rows);
+          } else if (typeof p.shortDescription === "string") {
+            setShortDescription(p.shortDescription);
           }
 
           if (p.seoTitle) setSeoTitle(p.seoTitle);
@@ -190,33 +211,45 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
     const newStatus = targetStatus || productData.status;
 
     try {
+      const specifications: Record<string, string | string[]> = {};
+      specRows.forEach((row) => {
+        const key = row.key.trim();
+        const value = row.value.trim();
+        if (key && value) specifications[key] = value;
+      });
+      if (productType.trim()) specifications.productType = productType.trim();
+      if (tags.length > 0) specifications.tags = tags;
+
+      const cleanedDimensions: Record<string, number> = {};
+      if (dimensions.length && dimensions.length > 0) cleanedDimensions.length = dimensions.length;
+      if (dimensions.width && dimensions.width > 0) cleanedDimensions.width = dimensions.width;
+      if (dimensions.height && dimensions.height > 0) cleanedDimensions.height = dimensions.height;
+
       const res = await apiFetch(`/api/vendor/products/${productId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: productData.name.trim(),
-          brand: productData.brand.trim() || undefined,
-          description: productData.description.trim() || undefined,
+          brand: productData.brand.trim(),
+          description: productData.description.trim(),
+          shortDescription: shortDescription.trim(),
+          sku: productData.sku.trim(),
           price: productData.price,
           stock: productData.stock,
           categoryName: productData.category.trim() || undefined,
           images,
           variants,
-          weight: weight > 0 ? weight : undefined,
-          dimensions,
+          weight: weight > 0 ? weight : null,
+          dimensions: cleanedDimensions,
           shippingPolicyIds: selectedPolicyIds,
           refundPolicyId: selectedRefundPolicyId,
           returnPolicyId: selectedReturnPolicyId,
           warrantyPolicyId: selectedWarrantyPolicyId,
           campaignIds: selectedCampaignIds,
-          specifications: {
-            shortDescription: shortDescription.trim() || undefined,
-            productType: productType || "Physical Product",
-            tags: tags.length > 0 ? tags : [],
-          },
-          seoTitle: seoTitle.trim() || undefined,
-          seoDescription: seoDescription.trim() || undefined,
-          seoKeywords: seoKeywords.trim() || undefined,
+          specifications,
+          seoTitle: seoTitle.trim(),
+          seoDescription: seoDescription.trim(),
+          seoKeywords: seoKeywords.trim(),
           slug: slug.trim() || undefined,
           isFeatured,
           status: newStatus,
@@ -248,6 +281,7 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
     "Category",
     "Pricing",
     "Inventory",
+    "Specifications",
     "Variants",
     "Shipping",
     "Marketing & Labels",
@@ -419,6 +453,19 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
                 <InventoryCard
                   stock={productData.stock}
                   onStockChange={(stock) => setProductData((prev) => ({ ...prev, stock }))}
+                  sku={productData.sku}
+                  onSkuChange={(sku) => setProductData((prev) => ({ ...prev, sku }))}
+                />
+              </div>
+
+              <div id="section-specifications">
+                <SpecificationsCard
+                  specifications={specRows}
+                  onChangeSpecifications={setSpecRows}
+                  weight={weight}
+                  onWeightChange={setWeight}
+                  dimensions={dimensions}
+                  onDimensionsChange={setDimensions}
                 />
               </div>
 

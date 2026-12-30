@@ -85,18 +85,57 @@ export interface VendorStoreDTO {
   updatedAt: string;
 }
 
+export function normalizeSlug(value: unknown): string {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export function normalizeVendorDimensions(value: any): { length?: number; width?: number; height?: number } | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const result: { length?: number; width?: number; height?: number } = {};
+  for (const key of ["length", "width", "height"] as const) {
+    const parsed = Number(value[key]);
+    if (Number.isFinite(parsed) && parsed > 0) result[key] = parsed;
+  }
+  return Object.keys(result).length > 0 ? result : null;
+}
+
+export function normalizeVendorSpecifications(value: any): Record<string, any> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const result: Record<string, any> = {};
+  for (const [rawKey, rawValue] of Object.entries(value)) {
+    const key = String(rawKey ?? "").trim();
+    if (!key || key === "shortDescription") continue;
+    if (Array.isArray(rawValue)) {
+      const values = rawValue.map((item) => String(item ?? "").trim()).filter(Boolean);
+      if (values.length > 0) result[key] = values;
+    } else if (typeof rawValue === "string" || typeof rawValue === "number" || typeof rawValue === "boolean") {
+      const text = String(rawValue).trim();
+      if (text) result[key] = text;
+    }
+  }
+  return Object.keys(result).length > 0 ? result : null;
+}
+
 // Vendor Product DTOs
 export interface VendorProductInput {
   name: string;
   brand?: string;
   description?: string;
+  shortDescription?: string;
+  sku?: string;
+  slug?: string;
   price: number;
   categoryName?: string;
   images?: string[];
   stock: number;
-  weight?: number;
+  weight?: number | null;
   dimensions?: any;
-  specifications?: Record<string, any>;
+  specifications?: Record<string, any> | null;
   variants?: any[];
   shippingPolicyIds?: string[];
   refundPolicyId?: string | null;
@@ -122,6 +161,8 @@ export interface VendorProductDTO {
   brand: string | null;
   slug: string;
   description: string | null;
+  shortDescription: string | null;
+  sku: string | null;
   price: number;
   categoryName: string | null;
   images: string[];
@@ -221,30 +262,47 @@ export const VendorProductSchema = {
       return { success: false as const, error: "Valid non-negative price is required" };
     }
     const stock = data.stock !== undefined ? parseInt(data.stock, 10) : 0;
-    const weight = data.weight !== undefined ? parseFloat(data.weight) : undefined;
+
+    let weight: number | null | undefined;
+    if (data.weight === null || data.weight === "") {
+      weight = null;
+    } else if (data.weight !== undefined) {
+      const parsedWeight = parseFloat(data.weight);
+      weight = isNaN(parsedWeight) ? undefined : parsedWeight;
+    }
+
+    const shortDescription = data.shortDescription !== undefined
+      ? String(data.shortDescription ?? "").trim()
+      : undefined;
+    if (shortDescription && shortDescription.length > 300) {
+      return { success: false as const, error: "Short description must be 300 characters or fewer" };
+    }
 
     return {
       success: true as const,
       data: {
         name: data.name.trim(),
-        brand: data.brand ? String(data.brand).trim() : undefined,
-        description: data.description ? String(data.description).trim() : undefined,
+        brand: data.brand !== undefined ? String(data.brand ?? "").trim() : undefined,
+        description: data.description !== undefined ? String(data.description ?? "").trim() : undefined,
+        shortDescription,
+        sku: data.sku !== undefined ? String(data.sku ?? "").trim() : undefined,
+        slug: data.slug !== undefined ? normalizeSlug(data.slug) || undefined : undefined,
         price,
-        categoryName: data.categoryName ? String(data.categoryName).trim() : undefined,
+        categoryName: data.categoryName !== undefined ? String(data.categoryName ?? "").trim() : undefined,
         images: Array.isArray(data.images) ? data.images : (data.images ? [data.images] : []),
         stock: isNaN(stock) || stock < 0 ? 0 : stock,
-        weight: isNaN(weight!) ? undefined : weight,
-        dimensions: data.dimensions ?? undefined,
-        specifications: typeof data.specifications === "object" ? data.specifications : undefined,
+        weight,
+        dimensions: data.dimensions === undefined ? undefined : normalizeVendorDimensions(data.dimensions),
+        specifications: data.specifications === undefined ? undefined : normalizeVendorSpecifications(data.specifications),
         variants: Array.isArray(data.variants) ? data.variants : undefined,
         shippingPolicyIds: Array.isArray(data.shippingPolicyIds) ? data.shippingPolicyIds : [],
         refundPolicyId: data.refundPolicyId ? String(data.refundPolicyId) : null,
         returnPolicyId: data.returnPolicyId ? String(data.returnPolicyId) : null,
         warrantyPolicyId: data.warrantyPolicyId ? String(data.warrantyPolicyId) : null,
         campaignIds: Array.isArray(data.campaignIds) ? data.campaignIds : [],
-        seoTitle: data.seoTitle ? String(data.seoTitle).trim() : undefined,
-        seoDescription: data.seoDescription ? String(data.seoDescription).trim() : undefined,
-        seoKeywords: data.seoKeywords ? String(data.seoKeywords).trim() : undefined,
+        seoTitle: data.seoTitle !== undefined ? String(data.seoTitle ?? "").trim() : undefined,
+        seoDescription: data.seoDescription !== undefined ? String(data.seoDescription ?? "").trim() : undefined,
+        seoKeywords: data.seoKeywords !== undefined ? String(data.seoKeywords ?? "").trim() : undefined,
         isFeatured: Boolean(data.isFeatured),
         status: ["ACTIVE", "DRAFT", "OUT_OF_STOCK"].includes(data.status) ? data.status : "ACTIVE",
       } as VendorProductInput,

@@ -7,11 +7,15 @@ import { Input } from "@/components/ui/input";
 interface InventoryCardProps {
   stock?: number;
   onStockChange?: (val: number) => void;
+  sku?: string;
+  onSkuChange?: (val: string) => void;
 }
 
 export default function InventoryCard({
   stock = 0,
   onStockChange,
+  sku = "",
+  onSkuChange,
 }: InventoryCardProps) {
   const [trackInventory, setTrackInventory] = useState(true);
   const [continueSelling, setContinueSelling] = useState(false);
@@ -21,6 +25,21 @@ export default function InventoryCard({
       <h2 className="text-xl font-semibold mb-6">Inventory</h2>
 
       <div className="space-y-6">
+        {/* Product SKU */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            SKU (Stock Keeping Unit)
+          </label>
+          <Input
+            value={sku}
+            onChange={(e) => onSkuChange?.(e.target.value)}
+            placeholder="e.g., SKU-001"
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            Optional product-level SKU. Variant SKUs override this value on the product page.
+          </p>
+        </div>
+
         {/* Track Inventory Checkbox */}
         <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg">
           <input

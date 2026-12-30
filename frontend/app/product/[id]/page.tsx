@@ -8,11 +8,12 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!product) {
     return { title: "Product Not Found | AfriCart" };
   }
+  const metaDescription =
+    (product.shortDescription ? String(product.shortDescription).trim() : "") ||
+    (product.description ? String(product.description).replace(/[#*_>`\[\]()]/g, " ").replace(/\s+/g, " ").trim() : "");
   return {
     title: `${product.name} | AfriCart`,
-    description: product.description
-      ? String(product.description).slice(0, 155)
-      : "Discover product details and shop independent sellers on AfriCart.",
+    description: metaDescription ? metaDescription.slice(0, 155) : `View product details for ${product.name} on AfriCart.`,
   };
 }
 

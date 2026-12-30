@@ -192,6 +192,11 @@ export class CatalogRepository {
       where: {
         OR: [{ id: idOrSlug }, { slug: idOrSlug }],
         deletedAt: null,
+        status: "ACTIVE",
+        store: {
+          status: "ACTIVE",
+          deletedAt: null,
+        },
       },
       include: {
         category: true,
@@ -224,6 +229,22 @@ export class CatalogRepository {
             },
             _count: {
               select: { products: true, orderItems: true, followers: true },
+            },
+            shippingPolicies: {
+              where: { deletedAt: null },
+              orderBy: { updatedAt: "desc" },
+            },
+            refundPolicies: {
+              where: { deletedAt: null },
+              orderBy: { updatedAt: "desc" },
+            },
+            returnPolicies: {
+              where: { deletedAt: null },
+              orderBy: { updatedAt: "desc" },
+            },
+            warrantyPolicies: {
+              where: { deletedAt: null },
+              orderBy: { updatedAt: "desc" },
             },
           },
         },

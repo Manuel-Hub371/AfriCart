@@ -1,6 +1,13 @@
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { queueProductBestSellerRecalculation } from "@/modules/catalog/best-seller-calculator";
-import { UpdateStoreInput, VendorProductInput } from "./dto";
+import {
+  UpdateStoreInput,
+  VendorProductInput,
+  normalizeSlug,
+  normalizeVendorDimensions,
+  normalizeVendorSpecifications,
+} from "./dto";
 import { policyContent, withPolicyContent } from "./policy-content";
 
 export class VendorRepository {
@@ -172,28 +179,35 @@ export class VendorRepository {
    * Create a new product under vendor's store
    */
   async createVendorProduct(storeId: string, input: VendorProductInput) {
-    const slug = `${input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`;
+    const baseSlug = normalizeSlug(input.slug || input.name) || `product-${Date.now().toString(36)}`;
+    const existingSlug = await db.product.findUnique({ where: { slug: baseSlug }, select: { id: true } });
+    const slug = existingSlug ? `${baseSlug}-${Date.now().toString(36)}` : baseSlug;
+    const dimensions = normalizeVendorDimensions(input.dimensions);
+    const specifications = normalizeVendorSpecifications(input.specifications);
 
     return db.$transaction(async (tx) => {
       const product = await tx.product.create({
         data: {
           storeId,
           name: input.name,
-          brand: input.brand || null,
+          brand: input.brand?.trim() || null,
           slug,
-          description: input.description || null,
+          description: input.description?.trim() || null,
+          shortDescription: input.shortDescription?.trim() || null,
+          sku: input.sku?.trim() || null,
           price: input.price,
           categoryName: input.categoryName || null,
           images: input.images || [],
           stock: input.stock ?? 0,
-          weight: input.weight || null,
+          weight: input.weight !== undefined && input.weight !== null ? Number(input.weight) : null,
+          ...(dimensions && { dimensions }),
           refundPolicyId: input.refundPolicyId || null,
           returnPolicyId: input.returnPolicyId || null,
           warrantyPolicyId: input.warrantyPolicyId || null,
-          seoTitle: input.seoTitle || null,
-          seoDescription: input.seoDescription || null,
-          seoKeywords: input.seoKeywords || null,
-          ...(input.specifications && { specifications: input.specifications }),
+          seoTitle: input.seoTitle?.trim() || null,
+          seoDescription: input.seoDescription?.trim() || null,
+          seoKeywords: input.seoKeywords?.trim() || null,
+          ...(specifications && { specifications }),
           isFeatured: Boolean(input.isFeatured),
           status: input.status || "ACTIVE",
         },
@@ -245,25 +259,46 @@ export class VendorRepository {
    * Update existing vendor product with ownership check
    */
   async updateVendorProduct(productId: string, storeId: string, input: Partial<VendorProductInput>) {
+    let nextSlug: string | undefined;
+    if (input.slug !== undefined) {
+      const normalized = normalizeSlug(input.slug);
+      if (normalized) {
+        const conflict = await db.product.findFirst({
+          where: { slug: normalized, id: { not: productId } },
+          select: { id: true },
+        });
+        if (conflict) {
+          throw { code: "SLUG_CONFLICT", message: "A product with this slug already exists", status: 409 };
+        }
+        nextSlug = normalized;
+      }
+    }
+    const nextDimensions = input.dimensions !== undefined ? normalizeVendorDimensions(input.dimensions) : undefined;
+    const nextSpecifications = input.specifications !== undefined ? normalizeVendorSpecifications(input.specifications) : undefined;
+
     return db.$transaction(async (tx) => {
       const updated = await tx.product.updateMany({
         where: { id: productId, storeId, deletedAt: null },
         data: {
           ...(input.name && { name: input.name }),
-          ...(input.brand !== undefined && { brand: input.brand }),
-          ...(input.description !== undefined && { description: input.description }),
+          ...(nextSlug && { slug: nextSlug }),
+          ...(input.brand !== undefined && { brand: String(input.brand ?? "").trim() || null }),
+          ...(input.description !== undefined && { description: String(input.description ?? "").trim() || null }),
+          ...(input.shortDescription !== undefined && { shortDescription: String(input.shortDescription ?? "").trim() || null }),
+          ...(input.sku !== undefined && { sku: String(input.sku ?? "").trim() || null }),
           ...(input.price !== undefined && { price: input.price }),
-          ...(input.categoryName !== undefined && { categoryName: input.categoryName }),
+          ...(input.categoryName !== undefined && { categoryName: input.categoryName || null }),
           ...(input.images !== undefined && { images: input.images }),
           ...(input.stock !== undefined && { stock: input.stock }),
-          ...(input.weight !== undefined && { weight: input.weight }),
-          ...(input.refundPolicyId !== undefined && { refundPolicyId: input.refundPolicyId }),
-          ...(input.returnPolicyId !== undefined && { returnPolicyId: input.returnPolicyId }),
-          ...(input.warrantyPolicyId !== undefined && { warrantyPolicyId: input.warrantyPolicyId }),
-          ...(input.specifications !== undefined && { specifications: input.specifications }),
-          ...(input.seoTitle !== undefined && { seoTitle: input.seoTitle }),
-          ...(input.seoDescription !== undefined && { seoDescription: input.seoDescription }),
-          ...(input.seoKeywords !== undefined && { seoKeywords: input.seoKeywords }),
+          ...(input.weight !== undefined && { weight: input.weight === null ? null : Number(input.weight) }),
+          ...(input.dimensions !== undefined && { dimensions: nextDimensions ?? Prisma.DbNull }),
+          ...(input.refundPolicyId !== undefined && { refundPolicyId: input.refundPolicyId || null }),
+          ...(input.returnPolicyId !== undefined && { returnPolicyId: input.returnPolicyId || null }),
+          ...(input.warrantyPolicyId !== undefined && { warrantyPolicyId: input.warrantyPolicyId || null }),
+          ...(input.specifications !== undefined && { specifications: nextSpecifications ?? Prisma.DbNull }),
+          ...(input.seoTitle !== undefined && { seoTitle: String(input.seoTitle ?? "").trim() || null }),
+          ...(input.seoDescription !== undefined && { seoDescription: String(input.seoDescription ?? "").trim() || null }),
+          ...(input.seoKeywords !== undefined && { seoKeywords: String(input.seoKeywords ?? "").trim() || null }),
           ...(input.isFeatured !== undefined && { isFeatured: input.isFeatured }),
           ...(input.status && { status: input.status }),
         },

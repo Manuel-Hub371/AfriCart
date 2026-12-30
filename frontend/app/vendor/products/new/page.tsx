@@ -9,6 +9,7 @@ import MediaUploader from "@/components/vendor/product/media-uploader";
 import CategorySelector from "@/components/vendor/product/category-selector";
 import PricingCard from "@/components/vendor/product/pricing-card";
 import InventoryCard from "@/components/vendor/product/inventory-card";
+import SpecificationsCard, { SpecificationRow } from "@/components/vendor/product/specifications-card";
 import VariantManager, { GeneratedVariant } from "@/components/vendor/product/variant-manager";
 import ShippingCard, { ShippingPolicyOption } from "@/components/vendor/product/shipping-card";
 import PoliciesCard from "@/components/vendor/product/policies-card";
@@ -62,6 +63,7 @@ export default function AddProductPage() {
   const [seoKeywords, setSeoKeywords] = useState<string>("");
   const [weight, setWeight] = useState<number>(0);
   const [dimensions, setDimensions] = useState<{ length?: number; width?: number; height?: number }>({});
+  const [specRows, setSpecRows] = useState<SpecificationRow[]>([]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -129,33 +131,45 @@ export default function AddProductPage() {
     }
 
     try {
+      const specifications: Record<string, string | string[]> = {};
+      specRows.forEach((row) => {
+        const key = row.key.trim();
+        const value = row.value.trim();
+        if (key && value) specifications[key] = value;
+      });
+      if (productType.trim()) specifications.productType = productType.trim();
+      if (tags.length > 0) specifications.tags = tags;
+
+      const cleanedDimensions: Record<string, number> = {};
+      if (dimensions.length && dimensions.length > 0) cleanedDimensions.length = dimensions.length;
+      if (dimensions.width && dimensions.width > 0) cleanedDimensions.width = dimensions.width;
+      if (dimensions.height && dimensions.height > 0) cleanedDimensions.height = dimensions.height;
+
       const res = await apiFetch("/api/vendor/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: productData.name.trim(),
-          brand: productData.brand.trim() || undefined,
-          description: productData.description.trim() || undefined,
+          brand: productData.brand.trim(),
+          description: productData.description.trim(),
+          shortDescription: shortDescription.trim(),
+          sku: productData.sku.trim(),
           price: productData.price,
           stock: productData.stock,
           categoryName: productData.category.trim() || undefined,
           images,
           variants,
-          weight: weight > 0 ? weight : undefined,
-          dimensions,
+          weight: weight > 0 ? weight : null,
+          dimensions: cleanedDimensions,
           shippingPolicyIds: selectedPolicyIds,
           refundPolicyId: selectedRefundPolicyId,
           returnPolicyId: selectedReturnPolicyId,
           warrantyPolicyId: selectedWarrantyPolicyId,
           campaignIds: selectedCampaignIds,
-          specifications: {
-            shortDescription: shortDescription.trim() || undefined,
-            productType: productType || "Physical Product",
-            tags: tags.length > 0 ? tags : [],
-          },
-          seoTitle: seoTitle.trim() || undefined,
-          seoDescription: seoDescription.trim() || undefined,
-          seoKeywords: seoKeywords.trim() || undefined,
+          specifications,
+          seoTitle: seoTitle.trim(),
+          seoDescription: seoDescription.trim(),
+          seoKeywords: seoKeywords.trim(),
           slug: slug.trim() || undefined,
           isFeatured,
           status,
@@ -182,6 +196,7 @@ export default function AddProductPage() {
     "Category",
     "Pricing",
     "Inventory",
+    "Specifications",
     "Variants",
     "Shipping",
     "Marketing & Labels",
@@ -307,6 +322,19 @@ export default function AddProductPage() {
                 <InventoryCard
                   stock={productData.stock}
                   onStockChange={(stock) => setProductData((prev) => ({ ...prev, stock }))}
+                  sku={productData.sku}
+                  onSkuChange={(sku) => setProductData((prev) => ({ ...prev, sku }))}
+                />
+              </div>
+
+              <div id="section-specifications">
+                <SpecificationsCard
+                  specifications={specRows}
+                  onChangeSpecifications={setSpecRows}
+                  weight={weight}
+                  onWeightChange={setWeight}
+                  dimensions={dimensions}
+                  onDimensionsChange={setDimensions}
                 />
               </div>
 

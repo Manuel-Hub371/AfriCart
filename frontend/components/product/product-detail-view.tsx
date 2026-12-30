@@ -10,49 +10,9 @@ import { ReviewSection } from "@/components/product/review-section";
 import type { VariantItem } from "@/components/product/product-variants";
 import { apiFetch } from "@/lib/api/client";
 import { ProductCard } from "@/components/products/product-card";
-import { extractCoverImage, getCategoryFallbackImage, normalizeImages } from "@/lib/image-utils";
+import { MarkdownDocument } from "@/components/vendor/markdown-policy-editor";
+import { extractCoverImage, normalizeImages } from "@/lib/image-utils";
 import "./product-detail-view.css";
-
-const FALLBACK_RELATED = [
-  {
-    id: "fallback-1",
-    name: "Minimal Classic Watch",
-    storeName: "Morrow Goods",
-    price: 350,
-    tag: "Featured",
-    images: ["https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=80"],
-  },
-  {
-    id: "fallback-2",
-    name: "Wireless Studio Headphones",
-    storeName: "Sound District",
-    price: 685,
-    tag: "Top pick",
-    images: ["https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=700&q=80"],
-  },
-  {
-    id: "fallback-3",
-    name: "Everyday Statement Heels",
-    storeName: "Studio Naya",
-    price: 295,
-    images: ["https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=700&q=80"],
-  },
-  {
-    id: "fallback-4",
-    name: "Contemporary Everyday Look",
-    storeName: "Naya Lifestyle",
-    price: 390,
-    images: ["https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=700&q=80"],
-  },
-];
-
-const DEMO_COLORS = [
-  { label: "Tan brown", swatch: "#704b36" },
-  { label: "Black", swatch: "#242424" },
-  { label: "Sand", swatch: "#c8b69a" },
-];
-
-const DEMO_SIZES = ["Small", "Medium", "Large"];
 
 function formatPrice(value: any): string {
   return `GH₵ ${Number(value || 0).toFixed(2)}`;
@@ -70,6 +30,57 @@ function colorSwatch(label: string): string {
   return "#b9a68e";
 }
 
+function cleanSpecText(value: any): string {
+  if (Array.isArray(value)) return value.map((item) => cleanSpecText(item)).filter(Boolean).join(", ");
+  if (value === null || value === undefined) return "";
+  if (typeof value === "object") return "";
+  return String(value).trim();
+}
+
+function formatSpecLabel(key: string): string {
+  const trimmed = key.trim();
+  if (!trimmed) return "";
+  if (/\s/.test(trimmed)) return trimmed;
+  const words = trimmed
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(" ")
+    .filter(Boolean);
+  return words
+    .map((word) => (word === word.toUpperCase() ? word : word.charAt(0).toUpperCase() + word.slice(1)))
+    .join(" ");
+}
+
+function formatOptionLabel(value: any): string {
+  if (!value) return "";
+  return String(value)
+    .trim()
+    .split(/[_-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(" ");
+}
+
+function formatList(value: any): string {
+  if (Array.isArray(value)) return value.map((item) => String(item ?? "").trim()).filter(Boolean).join(", ");
+  if (typeof value === "string") return value.trim();
+  return "";
+}
+
+function shippingSummary(policy: any): string {
+  const parts: string[] = [];
+  if (policy?.deliveryTime) parts.push(String(policy.deliveryTime));
+  if (policy?.shippingCost !== undefined && policy?.shippingCost !== null) {
+    const cost = Number(policy.shippingCost);
+    parts.push(Number.isFinite(cost) && cost === 0 ? "Free delivery" : formatPrice(cost));
+  }
+  const regions = formatList(policy?.deliveryRegions);
+  if (regions) parts.push(regions);
+  const countries = formatList(policy?.supportedCountries);
+  if (countries) parts.push(countries);
+  return parts.join(" · ") || (policy?.description ? String(policy.description) : "");
+}
+
 export function ProductDetailView({ product }: { product: any }) {
   const router = useRouter();
   const [selectedVariant, setSelectedVariant] = useState<VariantItem | null>(null);
@@ -79,8 +90,6 @@ export function ProductDetailView({ product }: { product: any }) {
   const [wishlisted, setWishlisted] = useState(false);
   const [adding, setAdding] = useState(false);
   const [activeTab, setActiveTab] = useState("description");
-  const [demoColor, setDemoColor] = useState(DEMO_COLORS[0].label);
-  const [demoSize, setDemoSize] = useState("Medium");
   const [relatedItems, setRelatedItems] = useState<any[]>([]);
   const [toastMessage, setToastMessage] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -126,35 +135,41 @@ export function ProductDetailView({ product }: { product: any }) {
   const images = useMemo(() => {
     const productImages = normalizeImages(product?.images);
     const variantImages = selectedVariant?.images ? normalizeImages(selectedVariant.images) : [];
-    const unique = Array.from(new Set([...variantImages, ...productImages]));
-    if (unique.length > 0) return unique;
-    return product?.name ? [getCategoryFallbackImage(product.name, product.category)] : [];
-  }, [product?.images, product?.name, product?.category, selectedVariant?.images]);
+    return Array.from(new Set([...variantImages, ...productImages])).filter(Boolean);
+  }, [product?.images, selectedVariant?.images]);
 
   useEffect(() => {
     setActiveImage(0);
+    setQuantity(1);
   }, [product?.id]);
 
-  const activePrice = selectedVariant?.price ?? product?.price ?? 0;
-  const activeStock = selectedVariant?.stock ?? product?.stock ?? 0;
-  const activeSku =
-    selectedVariant?.sku ||
-    product?.sku ||
-    product?.slug ||
-    (product?.id ? String(product.id).slice(0, 8).toUpperCase() : "");
-  const inStock = Number(activeStock) > 0;
-  const maxQuantity = Math.min(20, Math.max(1, Number(activeStock) || 1));
+  const hasVariantSelection = variants.length > 0 && attributeKeys.length > 0;
+  const needsVariantSelection = hasVariantSelection && !selectedVariant;
+  const activePrice =
+    selectedVariant?.price !== null && selectedVariant?.price !== undefined
+      ? Number(selectedVariant.price)
+      : Number(product?.price || 0);
+  const activeStock = selectedVariant
+    ? Number(selectedVariant.stock ?? 0)
+    : hasVariantSelection
+    ? 0
+    : Number(product?.stock ?? 0);
+  const activeSku = cleanSpecText(selectedVariant?.sku) || cleanSpecText(product?.sku) || null;
+  const inStock = activeStock > 0 && !needsVariantSelection;
+  const maxQuantity = Math.min(20, Math.max(1, activeStock || 1));
   const discountPercent = Number(product?.discountPercent) || 0;
   const showOriginalPrice = Number(product?.originalPrice) > Number(activePrice) ? product.originalPrice : null;
   const storeInfo = product?.store || {};
-  const storeName = storeInfo.name || "AfriCart Store";
-  const storeHref = storeInfo.id || storeInfo.slug ? `/stores/${storeInfo.id || storeInfo.slug}` : "/stores";
-  const rating = Number(product?.rating) || 0;
-  const reviewCount = Number(product?.numReviews) || 0;
+  const storeName = typeof storeInfo.name === "string" ? storeInfo.name.trim() : "";
+  const storeHref = storeInfo.id || storeInfo.slug ? `/stores/${storeInfo.id || storeInfo.slug}` : null;
+  const storeVerified = Boolean(storeInfo.verified);
+  const storeLocation = typeof storeInfo.location === "string" ? storeInfo.location.trim() : "";
+  const rating = Number(product?.averageRating ?? product?.rating ?? 0);
+  const reviewCount = Number(product?.reviewCount ?? product?.numReviews ?? 0);
   const shippingPolicies = Array.isArray(product?.shippingPolicies) ? product.shippingPolicies : [];
-  const returnPolicy = product?.returnPolicy;
-  const refundPolicy = product?.refundPolicy;
-  const warrantyPolicy = product?.warrantyPolicy;
+  const returnPolicy = product?.returnPolicy && typeof product.returnPolicy === "object" ? product.returnPolicy : null;
+  const refundPolicy = product?.refundPolicy && typeof product.refundPolicy === "object" ? product.refundPolicy : null;
+  const warrantyPolicy = product?.warrantyPolicy && typeof product.warrantyPolicy === "object" ? product.warrantyPolicy : null;
 
   useEffect(() => {
     setQuantity((q) => Math.min(Math.max(1, q), maxQuantity));
@@ -164,7 +179,8 @@ export function ProductDetailView({ product }: { product: any }) {
     if (!product?.id) return;
     async function loadRelated() {
       try {
-        const res = await apiFetch(`/api/products?category=${encodeURIComponent(product.category || "")}&limit=8`);
+        const categoryQuery = product.category ? `category=${encodeURIComponent(product.category)}&` : "";
+        const res = await apiFetch(`/api/products?${categoryQuery}limit=8`);
         if (!res.ok) return;
         const data = await res.json();
         const list = (data.products || []).filter((p: any) => p.id !== product.id).slice(0, 4);
@@ -201,8 +217,6 @@ export function ProductDetailView({ product }: { product: any }) {
       setAdding(true);
       const variantInfo = selectedVariant
         ? { variantId: selectedVariant.id, ...selectedVariant.attributes }
-        : attributeKeys.length === 0
-        ? { color: demoColor, size: demoSize }
         : undefined;
 
       const res = await apiFetch("/api/cart", {
@@ -290,23 +304,50 @@ export function ProductDetailView({ product }: { product: any }) {
     );
   }
 
-  const specificationsData: Record<string, string> = {
-    ...(product.brand && { Brand: product.brand }),
-    ...(product.category && { Category: product.category }),
-    ...(activeSku && { SKU: activeSku }),
-    ...(product.weight && { Weight: `${product.weight} kg` }),
-    ...(product.dimensions &&
-      (product.dimensions.length || product.dimensions.width || product.dimensions.height) && {
-        Dimensions: `${product.dimensions.length || 0} x ${product.dimensions.width || 0} x ${product.dimensions.height || 0} cm`,
-      }),
-    "Dispatched By": storeName,
-    Condition: "New",
-    ...(product.specifications || {}),
+  const shortDescription = typeof product.shortDescription === "string" ? product.shortDescription.trim() : "";
+  const longDescription = typeof product.description === "string" ? product.description.trim() : "";
+
+  const specificationsData: Record<string, string> = {};
+  const pushSpec = (label: string, value: any) => {
+    const text = cleanSpecText(value);
+    const normalizedLabel = label.trim();
+    if (!text || !normalizedLabel) return;
+    const existing = Object.keys(specificationsData).find(
+      (key) => key.toLowerCase() === normalizedLabel.toLowerCase()
+    );
+    if (existing) return;
+    specificationsData[normalizedLabel] = text;
   };
+  pushSpec("Brand", product.brand);
+  pushSpec("Category", product.category);
+  if (activeSku) pushSpec("SKU", activeSku);
+  if (product.weight !== null && product.weight !== undefined && Number(product.weight) > 0) {
+    pushSpec("Weight", `${Number(product.weight)} kg`);
+  }
+  if (product.dimensions && typeof product.dimensions === "object" && !Array.isArray(product.dimensions)) {
+    const dims = product.dimensions as Record<string, any>;
+    const dimParts: string[] = [];
+    if (Number(dims.length) > 0) dimParts.push(`Length ${Number(dims.length)} cm`);
+    if (Number(dims.width) > 0) dimParts.push(`Width ${Number(dims.width)} cm`);
+    if (Number(dims.height) > 0) dimParts.push(`Height ${Number(dims.height)} cm`);
+    if (dimParts.length > 0) pushSpec("Dimensions", dimParts.join(" · "));
+  }
+  if (product.specifications && typeof product.specifications === "object" && !Array.isArray(product.specifications)) {
+    Object.entries(product.specifications as Record<string, any>).forEach(([key, value]) => {
+      if (key === "shortDescription") return;
+      pushSpec(formatSpecLabel(key), value);
+    });
+  }
 
   const imageBadge =
     product.campaignBadge ||
-    (product.isBestSeller ? "BESTSELLER" : product.isFeatured ? "FEATURED" : discountPercent ? `${discountPercent}% OFF` : "FEATURED");
+    (product.isBestSeller
+      ? "BESTSELLER"
+      : product.isFeatured
+      ? "FEATURED"
+      : discountPercent > 0
+      ? `${discountPercent}% OFF`
+      : null);
 
   const breadcrumbs = [
     { label: "Home", href: "/" },
@@ -314,11 +355,12 @@ export function ProductDetailView({ product }: { product: any }) {
     ...(product.category
       ? [{ label: product.category, href: `/products?category=${encodeURIComponent(product.category)}` }]
       : []),
-    ...(storeInfo.id || storeInfo.slug ? [{ label: storeName, href: storeHref }] : []),
+    ...(storeHref && storeName ? [{ label: storeName, href: storeHref }] : []),
     { label: product.name, href: "" },
   ];
 
-  const relatedCards = relatedItems.length > 0 ? relatedItems : FALLBACK_RELATED;
+  const relatedCards = relatedItems;
+  const policyDocuments = [returnPolicy, refundPolicy, warrantyPolicy].filter(Boolean);
 
   return (
     <div className="ac-pdp">
@@ -344,20 +386,20 @@ export function ProductDetailView({ product }: { product: any }) {
           <section className="product-layout" aria-labelledby="productTitle">
             <div className="gallery">
               <div className="main-image-wrap">
-                {images[activeImage] && (
+                {images[activeImage] ? (
                   <img
                     key={images[activeImage]}
                     className="main-image"
                     src={images[activeImage]}
                     alt={product.name}
-                    onError={(e) => {
-                      if (e.currentTarget.dataset.fallback === "1") return;
-                      e.currentTarget.dataset.fallback = "1";
-                      e.currentTarget.src = getCategoryFallbackImage(product.name, product.category);
-                    }}
                   />
+                ) : (
+                  <div className="main-image-empty" role="img" aria-label="No product images available">
+                    <Package size={38} />
+                    <span>No product images</span>
+                  </div>
                 )}
-                <span className="image-badge">{imageBadge}</span>
+                {imageBadge && <span className="image-badge">{imageBadge}</span>}
                 {images.length > 1 && (
                   <>
                     <button className="gallery-arrow prev" type="button" aria-label="Previous product image" onClick={() => setImage(activeImage - 1)}>
@@ -369,38 +411,40 @@ export function ProductDetailView({ product }: { product: any }) {
                   </>
                 )}
               </div>
-              <div className="thumbnail-list" aria-label="Product images">
-                {images.slice(0, 4).map((img, index) => (
-                  <button
-                    type="button"
-                    key={`${img}-${index}`}
-                    onClick={() => setImage(index)}
-                    className={activeImage === index ? "thumbnail active" : "thumbnail"}
-                    aria-label={`Show product image ${index + 1}`}
-                  >
-                    <img
-                      src={img}
-                      alt=""
-                      onError={(e) => {
-                        e.currentTarget.src = getCategoryFallbackImage(product.name, product.category);
-                      }}
-                    />
-                  </button>
-                ))}
-              </div>
-              <div className="gallery-caption">
-                <span>{images.length} product {images.length === 1 ? "image" : "images"}</span>
-                <span>◇ &nbsp;View details</span>
-              </div>
+              {images.length > 0 && (
+                <>
+                  <div className="thumbnail-list" aria-label="Product images">
+                    {images.slice(0, 4).map((img, index) => (
+                      <button
+                        type="button"
+                        key={`${img}-${index}`}
+                        onClick={() => setImage(index)}
+                        className={activeImage === index ? "thumbnail active" : "thumbnail"}
+                        aria-label={`Show product image ${index + 1}`}
+                      >
+                        <img src={img} alt="" />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="gallery-caption">
+                    <span>{images.length} product {images.length === 1 ? "image" : "images"}</span>
+                    <span>◇ &nbsp;View details</span>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="product-info">
-              <div className="seller-line">
-                Sold by <Link href={storeHref}>{storeName}</Link>
-                <span className="verified">
-                  <span className="verified-mark">✓</span> Verified seller
-                </span>
-              </div>
+              {storeName && (
+                <div className="seller-line">
+                  Sold by {storeHref ? <Link href={storeHref}>{storeName}</Link> : <span>{storeName}</span>}
+                  {storeVerified && (
+                    <span className="verified">
+                      <span className="verified-mark">✓</span> Verified seller
+                    </span>
+                  )}
+                </div>
+              )}
               <h1 id="productTitle">{product.name}</h1>
               <div className="rating-row">
                 <span className="stars" aria-label={`${rating} out of 5 stars`}>
@@ -410,8 +454,12 @@ export function ProductDetailView({ product }: { product: any }) {
                 <button type="button" onClick={() => setActiveTab("reviews")}>
                   {reviewCount} customer {reviewCount === 1 ? "review" : "reviews"}
                 </button>
-                <span className="rating-meta">·</span>
-                <span className="rating-meta">SKU: {activeSku}</span>
+                {activeSku && (
+                  <>
+                    <span className="rating-meta">·</span>
+                    <span className="rating-meta">SKU: {activeSku}</span>
+                  </>
+                )}
               </div>
 
               <div className="price-row">
@@ -421,9 +469,9 @@ export function ProductDetailView({ product }: { product: any }) {
               </div>
               <div className="tax-note">Price includes applicable product taxes. Delivery calculated at checkout.</div>
 
-              {product.description && <p className="short-description">{product.description}</p>}
+              {shortDescription && <p className="short-description">{shortDescription}</p>}
 
-              {attributeKeys.length > 0 ? (
+              {attributeKeys.length > 0 &&
                 attributeKeys.map((key) => {
                   const isColor = /colou?r/i.test(key);
                   const options = attributeOptions[key] || [];
@@ -465,48 +513,15 @@ export function ProductDetailView({ product }: { product: any }) {
                       )}
                     </div>
                   );
-                })
-              ) : (
-                <>
-                  <div className="option-block">
-                    <div className="option-heading"><strong>Colour</strong><span>{demoColor}</span></div>
-                    <div className="color-options" role="group" aria-label="Choose product colour">
-                      {DEMO_COLORS.map((c) => (
-                        <button
-                          type="button"
-                          key={c.label}
-                          className="color-choice"
-                          aria-label={c.label}
-                          title={c.label}
-                          aria-pressed={demoColor === c.label}
-                          style={{ background: c.swatch }}
-                          onClick={() => setDemoColor(c.label)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <div className="option-block">
-                    <div className="option-heading"><strong>Size</strong><span>{demoSize}</span></div>
-                    <div className="size-options" role="group" aria-label="Choose product size">
-                      {DEMO_SIZES.map((size) => (
-                        <button
-                          type="button"
-                          key={size}
-                          className="size-choice"
-                          aria-pressed={demoSize === size}
-                          onClick={() => setDemoSize(size)}
-                        >
-                          {size}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              )}
+                })}
 
               <div className={inStock ? "stock" : "stock out"}>
                 <span className="stock-dot" />
-                {inStock ? `In stock — ready to order (${activeStock} available)` : "Out of stock"}
+                {needsVariantSelection
+                  ? "Select a variant to check availability"
+                  : inStock
+                  ? `In stock — ready to order (${activeStock} available)`
+                  : "Out of stock"}
               </div>
 
               <div className="purchase-row">
@@ -545,51 +560,61 @@ export function ProductDetailView({ product }: { product: any }) {
               </button>
 
               <div className="delivery-card">
-                <div className="delivery-item">
-                  <span className="delivery-icon">↗</span>
-                  <span>
-                    <strong>Delivery across Ghana</strong>
-                    <small>
-                      {shippingPolicies[0]?.deliveryTime
-                        ? `${shippingPolicies[0].name || "Standard delivery"} · ${shippingPolicies[0].deliveryTime}`
-                        : "Delivery options and fees are confirmed at checkout."}
-                    </small>
-                  </span>
-                </div>
-                <div className="delivery-item">
-                  <span className="delivery-icon">◇</span>
-                  <span>
-                    <strong>Secure checkout</strong>
-                    <small>Payment options are handled securely through your payment provider.</small>
-                  </span>
-                </div>
-                <div className="delivery-item">
-                  <span className="delivery-icon">↺</span>
-                  <span>
-                    <strong>Returns &amp; support</strong>
-                    <small>
-                      {returnPolicy?.returnWindow
-                        ? `Returns accepted within ${returnPolicy.returnWindow}.`
-                        : "Review the seller's return policy before placing your order."}
-                    </small>
-                  </span>
-                </div>
+                {shippingPolicies.map((policy: any) => {
+                  const summary = shippingSummary(policy);
+                  return (
+                    <div className="delivery-item" key={`ship-${policy.id}`}>
+                      <span className="delivery-icon">↗</span>
+                      <span>
+                        <strong>{policy.name || formatOptionLabel(policy.shippingMethod) || "Delivery"}</strong>
+                        {summary && <small>{summary}</small>}
+                      </span>
+                    </div>
+                  );
+                })}
+                {returnPolicy && (
+                  <div className="delivery-item">
+                    <span className="delivery-icon">↺</span>
+                    <span>
+                      <strong>{returnPolicy.name || "Returns"}</strong>
+                      <small>
+                        {[returnPolicy.returnWindow, returnPolicy.returnConditions].filter(Boolean).join(" · ") ||
+                          "Return policy details are available in the Delivery & returns section."}
+                      </small>
+                    </span>
+                  </div>
+                )}
+                {shippingPolicies.length === 0 && !returnPolicy && (
+                  <div className="delivery-item">
+                    <span className="delivery-icon">↗</span>
+                    <span>
+                      <strong>Delivery &amp; returns</strong>
+                      <small>The seller has not provided delivery or return information for this product yet.</small>
+                    </span>
+                  </div>
+                )}
               </div>
 
-              <div className="seller-card">
-                <div className="seller-avatar">
-                  {extractCoverImage(storeInfo.logo) ? (
-                    <img src={extractCoverImage(storeInfo.logo)} alt={storeName} />
-                  ) : (
-                    storeName.charAt(0).toUpperCase()
-                  )}
+              {storeName && (
+                <div className="seller-card">
+                  <div className="seller-avatar">
+                    {extractCoverImage(storeInfo.logo) ? (
+                      <img src={extractCoverImage(storeInfo.logo)} alt={storeName} />
+                    ) : (
+                      storeName.charAt(0).toUpperCase()
+                    )}
+                  </div>
+                  <div className="seller-details">
+                    <strong>
+                      {storeName} {storeVerified && <span className="verified-mark">✓</span>}
+                    </strong>
+                    {[product.category, storeLocation].filter(Boolean).length > 0 && (
+                      <small>{[product.category, storeLocation].filter(Boolean).join(" · ")}</small>
+                    )}
+                  </div>
+                  {storeHref && <Link className="seller-link" href={storeHref}>Visit store →</Link>}
                 </div>
-                <div className="seller-details">
-                  <strong>{storeName} <span className="verified-mark">✓</span></strong>
-                  <small>{product.category || "Marketplace"} · {storeInfo.location || "Ghana"}</small>
-                </div>
-                <Link className="seller-link" href={storeHref}>Visit store →</Link>
-              </div>
+              )}
             </div>
           </section>
 
@@ -622,46 +647,111 @@ export function ProductDetailView({ product }: { product: any }) {
             </div>
 
             <div className="tab-panel" id="panel-description" role="tabpanel" aria-labelledby="tab-description" hidden={activeTab !== "description"}>
-              <h3>Made for everyday use</h3>
-              <p>{product.description || "No detailed description provided for this product."}</p>
-              <h3>What you&apos;ll receive</h3>
-              <p>One {product.name} from {storeName}, carefully packed and dispatched by the seller.</p>
+              {longDescription ? (
+                <MarkdownDocument content={longDescription} />
+              ) : (
+                <p className="tab-empty-state">No detailed description has been provided for this product.</p>
+              )}
             </div>
 
             <div className="tab-panel" id="panel-specifications" role="tabpanel" aria-labelledby="tab-specifications" hidden={activeTab !== "specifications"}>
-              <h3>Product specifications</h3>
-              <table className="spec-table">
-                <tbody>
-                  {Object.entries(specificationsData).map(([key, value]) => (
-                    <tr key={key}>
-                      <td>{key}</td>
-                      <td>{String(value)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {Object.keys(specificationsData).length > 0 ? (
+                <table className="spec-table">
+                  <tbody>
+                    {Object.entries(specificationsData).map(([key, value]) => (
+                      <tr key={key}>
+                        <td>{key}</td>
+                        <td>{value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p className="tab-empty-state">No specifications have been provided for this product.</p>
+              )}
             </div>
 
             <div className="tab-panel" id="panel-delivery" role="tabpanel" aria-labelledby="tab-delivery" hidden={activeTab !== "delivery"}>
               <h3>Delivery information</h3>
               {shippingPolicies.length > 0 ? (
-                shippingPolicies.map((policy: any) => (
-                  <p key={policy.id}>
-                    <strong>{policy.name}</strong> · {policy.deliveryTime} ·{" "}
-                    {policy.shippingCost === 0 ? "Free delivery" : formatPrice(policy.shippingCost)}
-                    {policy.deliveryRegions ? ` · ${policy.deliveryRegions}` : ""}
-                  </p>
-                ))
+                <div className="policy-list">
+                  {shippingPolicies.map((policy: any) => {
+                    const regions = formatList(policy.deliveryRegions);
+                    const countries = formatList(policy.supportedCountries);
+                    const cost = Number(policy.shippingCost);
+                    return (
+                      <div className="policy-card" key={policy.id}>
+                        <strong>{policy.name || formatOptionLabel(policy.shippingMethod) || "Shipping policy"}</strong>
+                        <ul className="policy-details">
+                          {policy.shippingMethod && (
+                            <li><span>Method</span><span>{formatOptionLabel(policy.shippingMethod)}</span></li>
+                          )}
+                          {policy.deliveryTime && (
+                            <li><span>Delivery time</span><span>{policy.deliveryTime}</span></li>
+                          )}
+                          {policy.shippingCost !== undefined && policy.shippingCost !== null && (
+                            <li>
+                              <span>Shipping cost</span>
+                              <span>{Number.isFinite(cost) && cost === 0 ? "Free" : formatPrice(policy.shippingCost)}</span>
+                            </li>
+                          )}
+                          {policy.freeShippingThreshold ? (
+                            <li><span>Free delivery from</span><span>{formatPrice(policy.freeShippingThreshold)}</span></li>
+                          ) : null}
+                          {policy.processingTime && (
+                            <li><span>Processing time</span><span>{policy.processingTime}</span></li>
+                          )}
+                          {regions && (
+                            <li><span>Delivery regions</span><span>{regions}</span></li>
+                          )}
+                          {countries && (
+                            <li><span>Countries served</span><span>{countries}</span></li>
+                          )}
+                          {policy.localPickup && (
+                            <li><span>Local pickup</span><span>Available</span></li>
+                          )}
+                          {policy.cashOnDelivery && (
+                            <li><span>Cash on delivery</span><span>Available</span></li>
+                          )}
+                          <li>
+                            <span>Order tracking</span>
+                            <span>{policy.trackingSupported ? "Supported" : "Not supported"}</span>
+                          </li>
+                        </ul>
+                        {policy.description && <p className="policy-description">{policy.description}</p>}
+                      </div>
+                    );
+                  })}
+                </div>
               ) : (
-                <p>Delivery fees and estimated delivery dates are calculated at checkout using your address and the seller&apos;s fulfilment configuration.</p>
+                <p className="tab-empty-state">No delivery information has been provided by the seller.</p>
               )}
+
               <h3>Returns &amp; refunds</h3>
-              <p>
-                {returnPolicy?.description ||
-                  "Return eligibility and refund conditions are supplied by the seller. Contact the seller or AfriCart support for assistance."}
-              </p>
-              {refundPolicy?.description && <p><strong>Refund policy:</strong> {refundPolicy.description}</p>}
-              {warrantyPolicy?.name && <p><strong>Warranty:</strong> {warrantyPolicy.name} {warrantyPolicy.warrantyDuration || ""}</p>}
+              {policyDocuments.length > 0 ? (
+                <div className="policy-list">
+                  {policyDocuments.map((policy: any) => (
+                    <div className="policy-card policy-markdown-card" key={policy.id}>
+                      {policy.content ? (
+                        <MarkdownDocument content={policy.content} />
+                      ) : (
+                        <>
+                          <strong>{policy.name}</strong>
+                          <p>
+                            {policy.description ||
+                              policy.returnConditions ||
+                              policy.conditions ||
+                              policy.coverage ||
+                              "Policy details have not been provided."}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="tab-empty-state">No return, refund, or warranty information has been provided by the seller.</p>
+              )}
             </div>
 
             <div className="tab-panel" id="panel-reviews" role="tabpanel" aria-labelledby="tab-reviews" hidden={activeTab !== "reviews"}>
@@ -672,32 +762,25 @@ export function ProductDetailView({ product }: { product: any }) {
           </section>
         </div>
 
-        <section className="related-section" id="related">
-          <div className="container">
-            <div className="section-top">
-              <div>
-                <span className="eyebrow">Keep exploring</span>
-                <h2>You may also like</h2>
-                <p>More discoveries from AfriCart sellers.</p>
+        {relatedCards.length > 0 && (
+          <section className="related-section" id="related">
+            <div className="container">
+              <div className="section-top">
+                <div>
+                  <span className="eyebrow">Keep exploring</span>
+                  <h2>You may also like</h2>
+                  <p>More discoveries from AfriCart sellers.</p>
+                </div>
+                <Link className="view-all" href="/products">View all products →</Link>
               </div>
-              <Link className="view-all" href="/products">View all products →</Link>
+              <div className="product-grid">
+                {relatedCards.map((item) => (
+                  <ProductCard key={item.id} product={item} />
+                ))}
+              </div>
             </div>
-            <div className="product-grid">
-              {relatedCards.map((item) => {
-                const isFallback = String(item.id).startsWith("fallback-");
-                return (
-                  <ProductCard
-                    key={item.id}
-                    product={item}
-                    href={isFallback ? "/products" : undefined}
-                    readOnly={isFallback}
-                    badgeText={isFallback ? item.tag : undefined}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
       </main>
 
       <Footer />

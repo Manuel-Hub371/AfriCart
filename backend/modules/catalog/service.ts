@@ -137,7 +137,7 @@ export class CatalogService {
     const st = product.store;
     const vp = st?.vendorProfile;
     const locationParts = [vp?.city, vp?.region, vp?.country].filter(Boolean);
-    const locationStr = locationParts.length > 0 ? locationParts.join(", ") : "Accra, Ghana";
+    const locationStr = locationParts.length > 0 ? locationParts.join(", ") : null;
 
     // Auto-generate badges
     const isBestSeller = isBestSellerProduct({
@@ -161,11 +161,77 @@ export class CatalogService {
     const productMeta = { id: product.id, categoryName: product.categoryName, brand: product.brand, storeId: product.storeId };
     const pricing = resolveCampaignPricing(product.price, campaigns, productMeta);
 
+    const rawSpecifications = (product as any).specifications;
+    const specificationSource =
+      rawSpecifications && typeof rawSpecifications === "object" && !Array.isArray(rawSpecifications)
+        ? (rawSpecifications as Record<string, any>)
+        : {};
+    const legacyShortDescription =
+      typeof specificationSource.shortDescription === "string" ? specificationSource.shortDescription.trim() : "";
+    const productShortDescription =
+      typeof (product as any).shortDescription === "string" ? (product as any).shortDescription.trim() : "";
+    const shortDescription = productShortDescription || legacyShortDescription || null;
+
+    const specifications: Record<string, string | string[]> = {};
+    for (const [key, rawValue] of Object.entries(specificationSource)) {
+      if (key === "shortDescription") continue;
+      if (Array.isArray(rawValue)) {
+        const values = rawValue.map((item) => String(item ?? "").trim()).filter(Boolean);
+        if (values.length > 0) specifications[key] = values;
+      } else if (rawValue !== null && rawValue !== undefined && typeof rawValue !== "object") {
+        const text = String(rawValue).trim();
+        if (text) specifications[key] = text;
+      }
+    }
+
+    // Product-assigned policies override the store's active/default policies.
+    const storeShippingPolicies = Array.isArray((st as any)?.shippingPolicies) ? (st as any).shippingPolicies : [];
+    const activeStoreShipping = storeShippingPolicies.filter((p: any) => p?.isActive && !p?.deletedAt);
+    const inheritedShipping = activeStoreShipping.length > 0 ? activeStoreShipping : storeShippingPolicies.slice(0, 1);
+    const productLinkedShipping = (product.shippingPolicies || [])
+      .map((sp: any) => sp.shippingPolicy)
+      .filter((sp: any) => sp && sp.isActive && !sp.deletedAt);
+    const effectiveShippingPolicies = productLinkedShipping.length > 0 ? productLinkedShipping : inheritedShipping;
+
+    const pickStorePolicy = (policies: any) => {
+      if (!Array.isArray(policies)) return null;
+      return (
+        policies.find((p: any) => p?.isActive && !p?.deletedAt) ||
+        policies.find((p: any) => !p?.deletedAt) ||
+        null
+      );
+    };
+    const rawRefundPolicy = (product as any).refundPolicy || pickStorePolicy((st as any)?.refundPolicies);
+    const rawReturnPolicy = (product as any).returnPolicy || pickStorePolicy((st as any)?.returnPolicies);
+    const rawWarrantyPolicy = (product as any).warrantyPolicy || pickStorePolicy((st as any)?.warrantyPolicies);
+    const effectiveRefundPolicy = rawRefundPolicy
+      ? withPolicyContent(rawRefundPolicy as Record<string, unknown>, "refund")
+      : null;
+    const effectiveReturnPolicy = rawReturnPolicy
+      ? withPolicyContent(rawReturnPolicy as Record<string, unknown>, "return")
+      : null;
+    const effectiveWarrantyPolicy = rawWarrantyPolicy
+      ? withPolicyContent(rawWarrantyPolicy as Record<string, unknown>, "warranty")
+      : null;
+
+    const productReviews = Array.isArray(product.reviews) ? product.reviews : [];
+    const reviewCount = productReviews.length;
+    const averageRating = reviewCount > 0
+      ? Math.round((productReviews.reduce((sum: number, r: any) => sum + Number(r.rating || 0), 0) / reviewCount) * 10) / 10
+      : 0;
+    const ratingBreakdown: Record<"5" | "4" | "3" | "2" | "1", number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    for (const review of productReviews) {
+      const key = Math.round(Number(review.rating));
+      if (key >= 1 && key <= 5) ratingBreakdown[String(key) as keyof typeof ratingBreakdown] += 1;
+    }
+
     return {
       id: product.id,
       name: product.name,
       slug: product.slug,
-      description: product.description,
+      description: product.description ?? null,
+      shortDescription,
+      sku: (product as any).sku ?? null,
       brand: product.brand || null,
 
       // Pricing — Part 10
@@ -189,16 +255,17 @@ export class CatalogService {
       discountPercent: pricing.discountPercent,
 
       campaigns,
-      category: product.categoryName || st?.category || "General",
+      category: product.categoryName || st?.category || null,
       images: normalizeImages(product.images),
       stock: product.stock,
       views: product.views,
-      rating: product.rating,
-      numReviews: product.numReviews,
+      rating: averageRating,
+      numReviews: reviewCount,
       soldCount: product.soldCount || 0,
       unitsSold: product.soldCount || 0,
-      averageRating: product.rating || 0,
-      reviewCount: product.numReviews || 0,
+      averageRating,
+      reviewCount,
+      ratingBreakdown,
       isFeatured: product.isFeatured,
       isBestSeller,
       bestSellerScore: product.bestSellerScore || 0,
@@ -207,10 +274,8 @@ export class CatalogService {
       weight: product.weight || null,
       dimensions: product.dimensions || null,
       badges: badgesList,
-      specifications: product.specifications || null,
-      shippingPolicies: (product.shippingPolicies || [])
-        .map((sp: any) => sp.shippingPolicy)
-        .filter((sp: any) => sp && sp.isActive && !sp.deletedAt)
+      specifications,
+      shippingPolicies: effectiveShippingPolicies
         .map((sp: any) => ({
           id: sp.id,
           name: sp.name,
@@ -220,39 +285,43 @@ export class CatalogService {
           freeShippingThreshold: sp.freeShippingThreshold ? Number(sp.freeShippingThreshold) : null,
           processingTime: sp.processingTime || null,
           deliveryRegions: sp.deliveryRegions || null,
+          supportedCountries: sp.supportedCountries || null,
           localPickup: Boolean(sp.localPickup),
           cashOnDelivery: Boolean(sp.cashOnDelivery),
           trackingSupported: Boolean(sp.trackingSupported),
           description: sp.description || null,
         })),
-      refundPolicy: (product as any).refundPolicy ? {
-        id: (product as any).refundPolicy.id,
-        name: (product as any).refundPolicy.name,
-        description: (product as any).refundPolicy.description || null,
-        eligibilityPeriod: (product as any).refundPolicy.eligibilityPeriod,
-        refundType: (product as any).refundPolicy.refundType,
-        conditions: (product as any).refundPolicy.conditions || null,
-        excludedProducts: (product as any).refundPolicy.excludedProducts || null,
-        processingTime: (product as any).refundPolicy.processingTime || null,
+      refundPolicy: effectiveRefundPolicy ? {
+        id: effectiveRefundPolicy.id,
+        name: effectiveRefundPolicy.name,
+        content: effectiveRefundPolicy.content || null,
+        description: effectiveRefundPolicy.description || null,
+        eligibilityPeriod: effectiveRefundPolicy.eligibilityPeriod,
+        refundType: effectiveRefundPolicy.refundType,
+        conditions: effectiveRefundPolicy.conditions || null,
+        excludedProducts: effectiveRefundPolicy.excludedProducts || null,
+        processingTime: effectiveRefundPolicy.processingTime || null,
       } : null,
-      returnPolicy: (product as any).returnPolicy ? {
-        id: (product as any).returnPolicy.id,
-        name: (product as any).returnPolicy.name,
-        description: (product as any).returnPolicy.description || null,
-        returnWindow: (product as any).returnPolicy.returnWindow,
-        returnConditions: (product as any).returnPolicy.returnConditions || null,
-        shippingResponsibility: (product as any).returnPolicy.shippingResponsibility,
-        acceptedReasons: (product as any).returnPolicy.acceptedReasons || null,
-        inspectionReqs: (product as any).returnPolicy.inspectionReqs || null,
+      returnPolicy: effectiveReturnPolicy ? {
+        id: effectiveReturnPolicy.id,
+        name: effectiveReturnPolicy.name,
+        content: effectiveReturnPolicy.content || null,
+        description: effectiveReturnPolicy.description || null,
+        returnWindow: effectiveReturnPolicy.returnWindow,
+        returnConditions: effectiveReturnPolicy.returnConditions || null,
+        shippingResponsibility: effectiveReturnPolicy.shippingResponsibility,
+        acceptedReasons: effectiveReturnPolicy.acceptedReasons || null,
+        inspectionReqs: effectiveReturnPolicy.inspectionReqs || null,
       } : null,
-      warrantyPolicy: (product as any).warrantyPolicy ? {
-        id: (product as any).warrantyPolicy.id,
-        name: (product as any).warrantyPolicy.name,
-        warrantyType: (product as any).warrantyPolicy.warrantyType,
-        warrantyDuration: (product as any).warrantyPolicy.warrantyDuration,
-        coverage: (product as any).warrantyPolicy.coverage || null,
-        exclusions: (product as any).warrantyPolicy.exclusions || null,
-        claimProcess: (product as any).warrantyPolicy.claimProcess || null,
+      warrantyPolicy: effectiveWarrantyPolicy ? {
+        id: effectiveWarrantyPolicy.id,
+        name: effectiveWarrantyPolicy.name,
+        content: effectiveWarrantyPolicy.content || null,
+        warrantyType: effectiveWarrantyPolicy.warrantyType,
+        warrantyDuration: effectiveWarrantyPolicy.warrantyDuration,
+        coverage: effectiveWarrantyPolicy.coverage || null,
+        exclusions: effectiveWarrantyPolicy.exclusions || null,
+        claimProcess: effectiveWarrantyPolicy.claimProcess || null,
       } : null,
       variants: (product.variants || []).map((v: any) => ({
         id: v.id,
@@ -284,12 +353,12 @@ export class CatalogService {
         productCount: st._count?.products || 0,
         totalSales: st._count?.orderItems || 0,
         followersCount: st._count?.followers || 0,
-        responseRate: 100,
-        responseTime: "< 2 hours",
+        responseRate: null,
+        responseTime: null,
         createdAt: st.createdAt.toISOString(),
         joinedDate: (vp?.createdAt || st.createdAt).toLocaleDateString("en-US", { month: "short", year: "numeric" }),
       },
-      reviews: product.reviews.map((r: any) => ({
+      reviews: productReviews.map((r: any) => ({
         id: r.id,
         rating: r.rating,
         comment: r.comment,
