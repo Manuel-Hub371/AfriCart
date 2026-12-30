@@ -9,6 +9,7 @@ import { Footer } from "@/components/footer/footer";
 import { ReviewSection } from "@/components/product/review-section";
 import type { VariantItem } from "@/components/product/product-variants";
 import { apiFetch } from "@/lib/api/client";
+import { ProductCard } from "@/components/products/product-card";
 import { extractCoverImage, getCategoryFallbackImage, normalizeImages } from "@/lib/image-utils";
 import "./product-detail-view.css";
 
@@ -684,25 +685,14 @@ export function ProductDetailView({ product }: { product: any }) {
             <div className="product-grid">
               {relatedCards.map((item) => {
                 const isFallback = String(item.id).startsWith("fallback-");
-                const href = isFallback ? "/products" : `/product/${item.id}`;
-                const image =
-                  extractCoverImage(item.images, item.name, item.category) ||
-                  getCategoryFallbackImage(item.name, item.category);
-                const tag = isFallback
-                  ? item.tag
-                  : item.campaignBadge || (item.isBestSeller ? "Bestseller" : item.isFeatured ? "Featured" : null);
                 return (
-                  <article className="product-card" key={item.id}>
-                    <Link href={href} className="product-card-image">
-                      <img src={image} alt={item.name} loading="lazy" />
-                      {tag && <span className="card-tag">{tag}</span>}
-                    </Link>
-                    <div className="card-info">
-                      <span className="card-store">{item.store?.name || item.storeName || "AfriCart Store"}</span>
-                      <h3><Link href={href}>{item.name}</Link></h3>
-                      <div className="card-price">{formatPrice(item.price)}</div>
-                    </div>
-                  </article>
+                  <ProductCard
+                    key={item.id}
+                    product={item}
+                    href={isFallback ? "/products" : undefined}
+                    readOnly={isFallback}
+                    badgeText={isFallback ? item.tag : undefined}
+                  />
                 );
               })}
             </div>

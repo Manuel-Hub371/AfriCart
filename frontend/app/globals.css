@@ -372,44 +372,6 @@
     line-height: var(--lh-label);
   }
 
-  .ac-product-card .ac-card-meta {
-    white-space: nowrap;
-  }
-
-  .ac-product-card .ac-card-title {
-    max-height: calc(var(--lh-card) * 2em);
-  }
-
-  .ac-product-card .ac-card-meta:first-child {
-    font-size: 11px;
-  }
-
-  .ac-product-card .ac-card-meta + a {
-    min-width: 0;
-  }
-
-  .ac-product-card .ac-card-meta + a h3 {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  @media (max-width: 767px) {
-    .ac-product-card .ac-card-meta:first-child {
-      font-size: 10px;
-    }
-
-    .ac-product-card .ac-card-title {
-      font-size: 12px;
-      line-height: 1.25;
-      max-height: 30px;
-    }
-
-    .ac-product-card > div:last-child {
-      padding-top: 6px;
-    }
-  }
-
   .ac-home-store-section {
     width: min(1240px, calc(100% - 48px));
   }
@@ -618,7 +580,7 @@
     display: grid;
   }
 
-  .ac-arrivals-mobile-grid > .ac-product-card {
+  .ac-arrivals-mobile-grid > .ac-product-card-scope {
     width: 100%;
   }
 }

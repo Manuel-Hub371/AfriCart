@@ -73,28 +73,7 @@ export function RelatedProducts({ currentProductId, category, storeId, storeName
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6">
               {categoryProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  id={product.id}
-                  name={product.name}
-                  brand={product.brand}
-                  storeName={product.store?.name || "AfriCart Store"}
-                  verified={true}
-                  rating={product.rating || 0}
-                  reviews={product.numReviews || 0}
-                  price={product.price}
-                  originalPrice={product.originalPrice}
-                  isDiscounted={product.isDiscounted}
-                  discountPercent={product.discountPercent}
-                  amountSaved={product.amountSaved}
-                  campaignBadge={product.campaignBadge}
-                  campaignColor={product.campaignColor}
-                  campaignName={product.campaignName}
-                  image={product.images}
-                  inStock={product.stock > 0}
-                  imagesCount={Array.isArray(product.images) ? product.images.length : 1}
-                  isBestSeller={product.isBestSeller}
-                />
+                <ProductCard key={product.id} product={product} />
               ))}
             </div>
           )}
@@ -115,28 +94,7 @@ export function RelatedProducts({ currentProductId, category, storeId, storeName
 
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6">
             {storeProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                id={product.id}
-                name={product.name}
-                brand={product.brand}
-                storeName={product.store?.name || storeName || "AfriCart Store"}
-                verified={true}
-                rating={product.rating || 5}
-                reviews={product.numReviews || 0}
-                price={product.price}
-                originalPrice={product.originalPrice}
-                isDiscounted={product.isDiscounted}
-                discountPercent={product.discountPercent}
-                amountSaved={product.amountSaved}
-                campaignBadge={product.campaignBadge}
-                campaignColor={product.campaignColor}
-                campaignName={product.campaignName}
-                image={product.images}
-                inStock={product.stock > 0}
-                imagesCount={Array.isArray(product.images) ? product.images.length : 1}
-                isBestSeller={product.isBestSeller}
-              />
+              <ProductCard key={product.id} product={product} />
             ))}
           </div>
         </div>

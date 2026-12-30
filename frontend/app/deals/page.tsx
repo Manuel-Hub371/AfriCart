@@ -7,13 +7,11 @@ import {
   ArrowUpRight,
   BadgePercent,
   Clock,
-  Heart,
   Loader2,
   Mail,
   PackageX,
   Search,
   ShieldCheck,
-  ShoppingBag,
   SlidersHorizontal,
   Tag,
   Truck,
@@ -21,6 +19,7 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/footer/footer";
+import { ProductCard } from "@/components/products/product-card";
 import { apiFetch } from "@/lib/api/client";
 import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
 import "./deals.css";
@@ -108,115 +107,8 @@ const DISCOUNT_TIERS = [
   { label: "50% off or more", value: "50" },
 ];
 
-function formatPrice(value: number): string {
-  return `GH₵${Number(value || 0).toFixed(2)}`;
-}
-
 function getDealImage(product: any): string {
   return extractCoverImage(product.images, product.name, product.category) || getCategoryFallbackImage(product.name, product.category);
-}
-
-function DealTile({ product }: { product: any }) {
-  const name = product.name || "Deal";
-  const category = product.category || "Marketplace";
-  const isTemplate = Boolean(product.isTemplate);
-  const discountPercent = Number(product.discountPercent) || 0;
-  const inStock = (product.stock ?? 1) > 0;
-  const [imgSrc, setImgSrc] = useState<string>(getDealImage(product));
-  const [wishlisted, setWishlisted] = useState(false);
-  const [added, setAdded] = useState(false);
-
-  useEffect(() => {
-    setImgSrc(getDealImage(product));
-  }, [product]);
-
-  const handleWishlist = async () => {
-    if (isTemplate) return;
-    try {
-      const res = await apiFetch("/api/wishlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id }),
-      });
-      if (res.ok) setWishlisted(true);
-    } catch (err) {
-      console.error("Failed to add to wishlist:", err);
-    }
-  };
-
-  const handleAddToCart = async () => {
-    if (isTemplate || !inStock || added) return;
-    try {
-      const res = await apiFetch("/api/cart", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id, quantity: 1 }),
-      });
-      if (res.ok) {
-        setAdded(true);
-        window.dispatchEvent(new Event("cart:updated"));
-        setTimeout(() => setAdded(false), 1100);
-      }
-    } catch (err) {
-      console.error("Failed to add to cart:", err);
-    }
-  };
-
-  const productHref = isTemplate ? "/products" : `/product/${product.id}`;
-
-  return (
-    <article className="deal-card">
-      <div className="deal-media-wrap">
-        <Link href={productHref} className="deal-media">
-          <img
-            src={imgSrc}
-            alt={name}
-            loading="lazy"
-            onError={() => setImgSrc(getCategoryFallbackImage(name, category))}
-          />
-          <span className="deal-tag">
-            {product.campaignBadge || (discountPercent > 0 ? `Flash Deal -${discountPercent}%` : "Flash Deal")}
-          </span>
-        </Link>
-        {!isTemplate && (
-          <button
-            type="button"
-            onClick={handleWishlist}
-            aria-label={wishlisted ? `${name} saved to wishlist` : `Add ${name} to wishlist`}
-            className={wishlisted ? "deal-heart saved" : "deal-heart"}
-          >
-            <Heart size={14} fill={wishlisted ? "currentColor" : "none"} />
-          </button>
-        )}
-      </div>
-      <div className="deal-body">
-        <span className="deal-category">{category}</span>
-        <Link href={productHref}>
-          <h3>{name}</h3>
-        </Link>
-        <div className="deal-prices">
-          <strong>{formatPrice(product.price)}</strong>
-          {product.originalPrice > product.price && <del>{formatPrice(product.originalPrice)}</del>}
-          {discountPercent > 0 && <span>-{discountPercent}%</span>}
-        </div>
-        {isTemplate ? (
-          <Link href="/products" className="deal-add">
-            Explore Deals <ArrowRight size={13} />
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={!inStock || added}
-            className={added ? "deal-add added" : "deal-add"}
-          >
-            <ShoppingBag size={13} />
-            {!inStock ? "Out of Stock" : added ? "Added to Cart" : "Add to Cart"}
-          </button>
-        )}
-      </div>
-    </article>
-  );
 }
 
 export default function DealsPage() {
@@ -515,7 +407,13 @@ export default function DealsPage() {
           </div>
           <div className="deal-grid">
             {flashDeals.slice(0, 4).map((deal) => (
-              <DealTile key={deal.id} product={deal} />
+              <ProductCard
+                  key={deal.id}
+                  product={deal}
+                  href={deal.isTemplate ? "/products" : undefined}
+                  readOnly={Boolean(deal.isTemplate)}
+                  badgeText={deal.isTemplate ? "Flash Deal" : undefined}
+                />
             ))}
           </div>
         </section>
@@ -705,7 +603,13 @@ export default function DealsPage() {
                 <>
                   <div className="catalogue-grid">
                     {catalogue.map((deal) => (
-                      <DealTile key={deal.id} product={deal} />
+                      <ProductCard
+                  key={deal.id}
+                  product={deal}
+                  href={deal.isTemplate ? "/products" : undefined}
+                  readOnly={Boolean(deal.isTemplate)}
+                  badgeText={deal.isTemplate ? "Flash Deal" : undefined}
+                />
                     ))}
                   </div>
                   {page < totalPages && (

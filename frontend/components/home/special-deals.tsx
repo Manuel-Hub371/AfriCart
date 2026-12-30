@@ -61,28 +61,7 @@ export function SpecialDeals() {
           />
           <div className="grid grid-cols-4 gap-[18px] max-[1100px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-x-3 max-[760px]:gap-y-5">
             {products.map((product) => (
-              <ProductCard
-                key={product.id}
-                id={product.id}
-                name={product.name}
-                brand={product.brand}
-                storeName={product.store?.name || "AfriCart Seller"}
-                verified={true}
-                rating={product.rating || 0}
-                reviews={product.numReviews || 0}
-                price={product.price}
-                originalPrice={product.originalPrice}
-                isDiscounted={product.isDiscounted}
-                discountPercent={product.discountPercent}
-                amountSaved={product.amountSaved}
-                campaignBadge={product.campaignBadge}
-                campaignColor={product.campaignColor}
-                campaignName={product.campaignName}
-                image={product.images}
-                inStock={product.stock > 0}
-                imagesCount={Array.isArray(product.images) ? product.images.length : 1}
-                isBestSeller={product.isBestSeller}
-              />
+              <ProductCard key={product.id} product={product} />
             ))}
           </div>
         </section>

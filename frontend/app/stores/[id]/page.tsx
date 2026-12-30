@@ -7,23 +7,10 @@ import { Footer } from "@/components/footer/footer";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
-import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
-import { BadgeCheck, Building2, CalendarDays, Globe2, Link2, Loader2, Mail, MapPin, MessageCircle, Package, Phone, Share2, ShoppingCart, SlidersHorizontal, Star, Store as StoreIcon, UserCheck, UserPlus } from "lucide-react";
+import { ProductCard } from "@/components/products/product-card";
+import { BadgeCheck, Building2, CalendarDays, Globe2, Link2, Loader2, Mail, MapPin, MessageCircle, Package, Phone, Share2, SlidersHorizontal, Star, Store as StoreIcon, UserCheck, UserPlus } from "lucide-react";
 import { MarkdownDocument } from "@/components/vendor/markdown-policy-editor";
 
-function formatPrice(value: any): string {
-  const amount = Number(value);
-  return `GHâ‚µ ${Number.isFinite(amount) ? amount.toFixed(2) : "0.00"}`;
-}
-
-function getProductTag(product: any): string | null {
-  if (product.isBestSeller) return "Bestseller";
-  if (product.campaignBadge) return product.campaignBadge;
-  if (product.campaignName) return product.campaignName;
-  if (product.isFeatured) return "Featured";
-  if (product.isDiscounted && Number(product.discountPercent) > 0) return `-${product.discountPercent}%`;
-  return null;
-}
 
 function safeWebsiteUrl(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -37,120 +24,6 @@ function safeSocialUrl(value: unknown): string | null {
   return /^https?:\/\//i.test(url) ? url : null;
 }
 
-function StoreProductCard({ product, onToast }: { product: any; onToast: (message: string) => void }) {
-  const router = useRouter();
-  const primaryImage =
-    extractCoverImage(product.images, product.name, product.brand) ||
-    getCategoryFallbackImage(product.name, product.brand);
-  const [imgSrc, setImgSrc] = useState(primaryImage);
-  const [wishlisted, setWishlisted] = useState(false);
-  const [adding, setAdding] = useState(false);
-
-  useEffect(() => {
-    setImgSrc(primaryImage);
-  }, [primaryImage]);
-
-  const inStock = product.stock === undefined || product.stock > 0;
-  const tag = getProductTag(product);
-  const stars = "â˜…".repeat(Math.max(0, Math.min(5, Math.round(Number(product.rating) || 0))));
-
-  const handleWishlist = async () => {
-    try {
-      const res = wishlisted
-        ? await apiFetch(`/api/wishlist/${product.id}`, { method: "DELETE" })
-        : await apiFetch("/api/wishlist", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ productId: product.id }),
-          });
-      if (res.status === 401) {
-        router.push("/auth/login");
-        return;
-      }
-      if (res.ok) {
-        setWishlisted(!wishlisted);
-        onToast(wishlisted ? "Removed from wishlist" : "Saved to wishlist");
-      } else {
-        onToast("Could not update wishlist");
-      }
-    } catch {
-      onToast("Could not update wishlist");
-    }
-  };
-
-  const handleAddToCart = async () => {
-    if (!inStock || adding) return;
-    try {
-      setAdding(true);
-      const res = await apiFetch("/api/cart", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id, quantity: 1 }),
-      });
-      if (res.status === 401) {
-        router.push("/auth/login");
-        return;
-      }
-      if (res.ok) {
-        window.dispatchEvent(new Event("cart:updated"));
-        onToast(`${product.name} added to cart`);
-      } else {
-        onToast("Unable to add item to cart");
-      }
-    } catch {
-      onToast("Unable to add item to cart");
-    } finally {
-      setAdding(false);
-    }
-  };
-
-  return (
-    <article className="product-card">
-      <div className="product-image">
-        <Link href={`/product/${product.id}`} aria-label={product.name}>
-          {imgSrc ? (
-            <img
-              src={imgSrc}
-              alt={product.name}
-              loading="lazy"
-              onError={() => setImgSrc(getCategoryFallbackImage(product.name, product.brand))}
-            />
-          ) : null}
-        </Link>
-        {tag && <span className="product-tag">{tag}</span>}
-        <button
-          type="button"
-          className={`wishlist${wishlisted ? " selected" : ""}`}
-          onClick={handleWishlist}
-          aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-        >
-          {wishlisted ? "â™¥" : "â™¡"}
-        </button>
-      </div>
-      <div className="product-info">
-        <div className="product-category">{product.category || product.categoryName || "AfriCart"}</div>
-        <h3>
-          <Link href={`/product/${product.id}`}>{product.name}</Link>
-        </h3>
-        <div className="rating">
-          {stars || "New"}<span> ({product.numReviews || 0})</span>
-        </div>
-        <div className="product-bottom">
-          <span className="price">{formatPrice(product.price)}</span>
-          <button
-            type="button"
-            className="add-cart"
-            onClick={handleAddToCart}
-            disabled={!inStock || adding}
-            aria-label={inStock ? `Add ${product.name} to cart` : `${product.name} is out of stock`}
-          >
-            <ShoppingCart aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-    </article>
-  );
-}
 
 type StorefrontTab = "products" | "about" | "reviews" | "policies";
 const STOREFRONT_TABS: StorefrontTab[] = ["products", "about", "reviews", "policies"];
@@ -850,7 +723,12 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                 {visibleProducts.length > 0 ? (
                   <div className="products">
                     {visibleProducts.map((product: any) => (
-                      <StoreProductCard key={product.id} product={product} onToast={showToast} />
+                      <ProductCard
+                        key={product.id}
+                        product={product}
+                        onAddToCartSuccess={() => showToast(`${product.name} added to cart`)}
+                        onUnauthorized={() => router.push("/auth/login")}
+                      />
                     ))}
                   </div>
                 ) : (

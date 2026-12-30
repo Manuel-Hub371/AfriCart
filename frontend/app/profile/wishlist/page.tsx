@@ -6,12 +6,7 @@ import CustomerAccountShell from "@/components/profile/customer-account-shell";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api/client";
-import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
-
-function formatCurrency(amount: number): string {
-  const value = Number.isFinite(amount) ? amount : 0;
-  return `GH₵${value.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import { ProductCard } from "@/components/products/product-card";
 
 export default function WishlistPage() {
   const router = useRouter();
@@ -23,8 +18,6 @@ export default function WishlistPage() {
   const [activeCategory, setActiveCategory] = useState("all");
   const [sortBy, setSortBy] = useState("recent");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [addedCartId, setAddedCartId] = useState<string | null>(null);
-  const [savingRecommendation, setSavingRecommendation] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
 
   const showToast = (message: string) => setToastMessage(message);
@@ -134,44 +127,6 @@ export default function WishlistPage() {
     [recommendations, wishlistedProductIds]
   );
 
-  const handleRemove = async (itemId: string) => {
-    try {
-      const res = await apiFetch(`/api/wishlist/${itemId}`, { method: "DELETE" });
-      if (res.ok) {
-        setItems(await res.json());
-        showToast("Removed from wishlist");
-      } else {
-        showToast("Could not remove item");
-      }
-    } catch {
-      showToast("Could not remove item");
-    }
-  };
-
-  const handleAddToCart = async (productId: string) => {
-    try {
-      const res = await apiFetch("/api/cart", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId, quantity: 1 }),
-      });
-      if (res.status === 401) {
-        router.push("/auth/login");
-        return;
-      }
-      if (res.ok) {
-        window.dispatchEvent(new Event("cart:updated"));
-        setAddedCartId(productId);
-        showToast("Added to cart");
-        setTimeout(() => setAddedCartId(null), 1500);
-      } else {
-        showToast("Could not add item to cart");
-      }
-    } catch {
-      showToast("Could not add item to cart");
-    }
-  };
-
   const handleShareWishlist = async () => {
     const shareUrl = window.location.href;
     if (typeof navigator !== "undefined" && navigator.share) {
@@ -197,32 +152,6 @@ export default function WishlistPage() {
       }
     }
     showToast(shareUrl);
-  };
-
-  const handleAddRecommendation = async (productId: string) => {
-    if (savingRecommendation) return;
-    try {
-      setSavingRecommendation(productId);
-      const res = await apiFetch("/api/wishlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId }),
-      });
-      if (res.status === 401) {
-        router.push("/auth/login");
-        return;
-      }
-      if (res.ok) {
-        setItems(await res.json());
-        showToast("Added to your wishlist");
-      } else {
-        showToast("Could not add to wishlist");
-      }
-    } catch {
-      showToast("Could not add to wishlist");
-    } finally {
-      setSavingRecommendation(null);
-    }
   };
 
   return (
@@ -316,77 +245,21 @@ export default function WishlistPage() {
 
               {visibleItems.length > 0 ? (
                 <section className={`wishlist-grid${viewMode === "list" ? " list-view" : ""}`}>
-                  {visibleItems.map((item: any) => {
-                    const product = item.product || {};
-                    const imgUrl =
-                      extractCoverImage(product.images || product.image, product.name) ||
-                      getCategoryFallbackImage(product.name);
-                    const discount = Number(product.discountPercent || 0);
-                    const hasDiscount = product.isDiscounted && discount > 0;
-                    const inStock = product.stock === undefined || product.stock > 0;
-
-                    return (
-                      <article key={item.id} className="wishlist-card">
-                        <div className="product-image-wrap">
-                          <Link href={`/product/${product.id}`}>
-                            <img
-                              className="product-image"
-                              src={imgUrl}
-                              alt={product.name}
-                              loading="lazy"
-                              onError={(e) => {
-                                (e.currentTarget as HTMLImageElement).src = getCategoryFallbackImage(product.name);
-                              }}
-                            />
-                          </Link>
-                          {hasDiscount && <span className="discount-badge">{Math.round(discount)}% OFF</span>}
-                          <span className={`availability-badge${inStock ? "" : " out-of-stock"}`}>
-                            {inStock ? "In Stock" : "Out of Stock"}
-                          </span>
-                          <button
-                            type="button"
-                            className="remove-wishlist"
-                            title="Remove from wishlist"
-                            aria-label={`Remove ${product.name} from wishlist`}
-                            onClick={() => handleRemove(item.id)}
-                          >
-                            ♥
-                          </button>
-                        </div>
-                        <div className="product-info">
-                          <p className="product-category">{product.categoryName || "Saved Product"}</p>
-                          <h3 className="product-title">
-                            <Link href={`/product/${product.id}`}>{product.name}</Link>
-                          </h3>
-                          <p className="seller-name">
-                            Sold by <strong>{product.storeName || "AfriCart"}</strong>
-                          </p>
-                          <div className="price-line">
-                            <span className="current-price">{formatCurrency(Number(product.price))}</span>
-                            {hasDiscount && Number(product.originalPrice) > Number(product.price) && (
-                              <span className="old-price">{formatCurrency(Number(product.originalPrice))}</span>
-                            )}
-                          </div>
-                          <p className={`price-alert${hasDiscount ? "" : " neutral"}`}>
-                            {hasDiscount ? "↓ Price reduced recently" : "Price unchanged"}
-                          </p>
-                          <div className="card-actions">
-                            <button
-                              type="button"
-                              className="add-cart"
-                              disabled={!inStock || addedCartId === product.id}
-                              onClick={() => handleAddToCart(product.id)}
-                            >
-                              {addedCartId === product.id ? "Added to Cart" : "Add to Cart"}
-                            </button>
-                            <Link href={`/product/${product.id}`} className="view-product" title="View product">
-                              ↗
-                            </Link>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
+                  {visibleItems.map((item: any) => (
+                    <ProductCard
+                      key={item.id}
+                      product={item.product || {}}
+                      initialWishlisted
+                      onWishlistChange={(saved) => {
+                        if (!saved) {
+                          setItems((prev: any[]) => prev.filter((entry) => entry.id !== item.id));
+                          showToast("Removed from wishlist");
+                        }
+                      }}
+                      onAddToCartSuccess={() => showToast("Added to cart")}
+                      onUnauthorized={() => router.push("/auth/login")}
+                    />
+                  ))}
                 </section>
               ) : (
                 <section className="empty-state">
@@ -447,31 +320,20 @@ export default function WishlistPage() {
                 <Link href="/products">Explore More →</Link>
               </div>
               <div className="recommendation-grid">
-                {recommendedProducts.map((product: any) => {
-                  const imgUrl =
-                    extractCoverImage(product.images || product.image, product.name) ||
-                    getCategoryFallbackImage(product.name);
-                  return (
-                    <article key={product.id} className="recommendation-card">
-                      <Link href={`/product/${product.id}`}>
-                        <img src={imgUrl} alt={product.name} loading="lazy" />
-                      </Link>
-                      <div className="recommendation-info">
-                        <h3>
-                          <Link href={`/product/${product.id}`}>{product.name}</Link>
-                        </h3>
-                        <p>{formatCurrency(Number(product.price))}</p>
-                        <button
-                          type="button"
-                          disabled={savingRecommendation === product.id}
-                          onClick={() => handleAddRecommendation(product.id)}
-                        >
-                          {savingRecommendation === product.id ? "Saving..." : "♡ Add to Wishlist"}
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
+                {recommendedProducts.map((product: any) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onWishlistChange={(saved) => {
+                      if (saved) {
+                        showToast("Added to your wishlist");
+                        loadWishlistAndCatalog();
+                      }
+                    }}
+                    onAddToCartSuccess={() => showToast("Added to cart")}
+                    onUnauthorized={() => router.push("/auth/login")}
+                  />
+                ))}
               </div>
             </section>
           )}

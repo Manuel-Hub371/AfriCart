@@ -20,31 +20,7 @@ export function ProductGrid({ products = [], totalProducts = 0, showCount = true
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-6">
         {products.map((product) => (
-          <ProductCard
-            key={product.id}
-            id={product.id}
-            name={product.name}
-            brand={product.brand}
-            storeName={product.store?.name || "AfriCart Store"}
-            verified={true}
-            rating={product.rating || 0}
-            reviews={product.numReviews || 0}
-            // Effective (campaign-adjusted) price from API
-            price={product.price}
-            // Original base price for strikethrough
-            originalPrice={product.originalPrice ?? undefined}
-            // Campaign pricing fields — all from backend, never recomputed on frontend
-            isDiscounted={product.isDiscounted ?? false}
-            discountPercent={product.discountPercent ?? 0}
-            amountSaved={product.amountSaved ?? 0}
-            campaignBadge={product.campaignBadge}
-            campaignColor={product.campaignColor}
-            campaignName={product.campaignName}
-            image={product.images || product.image}
-            inStock={product.stock > 0}
-            imagesCount={Array.isArray(product.images) ? product.images.length : 1}
-            isBestSeller={product.isBestSeller ?? false}
-          />
+          <ProductCard key={product.id} product={product} />
         ))}
       </div>
     </div>

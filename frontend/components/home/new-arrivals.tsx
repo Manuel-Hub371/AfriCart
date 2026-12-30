@@ -67,27 +67,7 @@ export function NewArrivals({ categories = [], products = [] }: { categories?: a
         {products.length > 0 && (
           <div className="ac-arrivals-mobile-grid grid grid-cols-2 gap-x-3 gap-y-5" aria-label="Best arrival products">
             {products.slice(0, 5).map((product: any) => (
-              <ProductCard
-                key={product.id}
-                id={product.id}
-                name={product.name}
-                brand={product.brand}
-                storeName={product.store?.name || "AfriCart Seller"}
-                verified={true}
-                rating={product.rating || 0}
-                reviews={product.numReviews || 0}
-                price={product.price}
-                originalPrice={product.originalPrice}
-                isDiscounted={product.isDiscounted}
-                discountPercent={product.discountPercent}
-                campaignBadge={product.campaignBadge}
-                campaignColor={product.campaignColor}
-                campaignName={product.campaignName}
-                image={product.images}
-                inStock={product.stock > 0}
-                imagesCount={Array.isArray(product.images) ? product.images.length : 1}
-                isBestSeller={product.isBestSeller}
-              />
+              <ProductCard key={product.id} product={product} discoveryLabel="Best Arrival" />
             ))}
           </div>
         )}

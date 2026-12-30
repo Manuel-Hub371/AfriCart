@@ -1,0 +1,345 @@
+.ac-product-card-scope.product {
+  --green: #173d30;
+  color: #202923;
+  font: 15px/1.55 "DM Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 322px;
+  min-height: 322px;
+  max-height: 322px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #e7e8e3;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035);
+  overflow: hidden;
+}
+
+.ac-product-card-scope * {
+  box-sizing: border-box;
+}
+
+.ac-product-card-scope a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ac-product-card-scope button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.ac-product-card-scope .photo {
+  position: relative;
+  display: block;
+  height: 165px;
+  min-height: 165px;
+  max-height: 165px;
+  flex: 0 0 165px;
+  background: #f5f5f2;
+  overflow: hidden;
+}
+
+.ac-product-card-scope .photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 10px;
+  display: block;
+  transition: transform 0.35s;
+}
+
+.ac-product-card-scope.product:hover .photo img {
+  transform: scale(1.03);
+}
+
+.ac-product-card-scope .photo-badges {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 52px);
+  pointer-events: none;
+}
+
+.ac-product-card-scope .photo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--green);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.ac-product-card-scope .photo-badge svg {
+  flex: 0 0 auto;
+}
+
+.ac-product-card-scope .photo-badge.gold {
+  background: #d8b77e;
+  color: #342b1d;
+}
+
+.ac-product-card-scope .heart {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  border: 0;
+  background: #fffefaed;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 19px;
+  color: #58645a;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+
+.ac-product-card-scope .heart.selected {
+  color: #bd604f;
+}
+
+.ac-product-card-scope .product-info {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  padding: 9px 11px 10px;
+  overflow: hidden;
+}
+
+.ac-product-card-scope .store-name {
+  display: block;
+  font-size: 10px;
+  line-height: 1.2;
+  color: #899087;
+  margin-bottom: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac-product-card-scope.product h3 {
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: #27332a;
+  min-height: 2.5em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.ac-product-card-scope .rating {
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 1px;
+  color: #c58c46;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac-product-card-scope .rating span {
+  letter-spacing: 0;
+  color: #929990;
+}
+
+.ac-product-card-scope .price-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+  min-width: 0;
+}
+
+.ac-product-card-scope .price-group {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.ac-product-card-scope .price {
+  font-size: 14px;
+  line-height: 1.2;
+  font-weight: 850;
+  color: var(--green);
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.ac-product-card-scope .old-price {
+  font-size: 10px;
+  color: #9ca29b;
+  text-decoration: line-through;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac-product-card-scope .meta {
+  font-size: 9px;
+  line-height: 1.2;
+  color: #9aa098;
+  margin: 0 0 0 auto;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac-product-card-scope .quick-add {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border: 1px solid var(--green);
+  border-radius: 5px;
+  background: var(--green);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.ac-product-card-scope .quick-add svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+
+.ac-product-card-scope .quick-add:hover:not(:disabled) {
+  background: #244633;
+  border-color: #244633;
+}
+
+.ac-product-card-scope .quick-add:focus-visible:not(:disabled) {
+  background: #244633;
+  border-color: #244633;
+  outline: 2px solid var(--orange, #bd704b);
+  outline-offset: 2px;
+}
+
+.ac-product-card-scope .quick-add:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+.ac-product-card-scope .quick-add.is-added {
+  background: #6b977d;
+  border-color: #6b977d;
+}
+
+@media (max-width: 900px) {
+  .ac-product-card-scope .heart {
+    top: 8px;
+    right: 8px;
+  }
+
+  .ac-product-card-scope .product-info {
+    padding: 8px 9px 8px;
+  }
+
+  .ac-product-card-scope.product h3 {
+    font-size: 12px;
+    min-height: 2.5em;
+  }
+
+  .ac-product-card-scope .price {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ac-product-card-scope.product {
+    height: 255px;
+    min-height: 255px;
+    max-height: 255px;
+  }
+
+  .ac-product-card-scope .photo {
+    height: 125px;
+    min-height: 125px;
+    max-height: 125px;
+    flex-basis: 125px;
+  }
+
+  .ac-product-card-scope.product h3 {
+    margin-bottom: 3px;
+  }
+
+  .ac-product-card-scope .rating {
+    margin-bottom: 3px;
+  }
+
+  .ac-product-card-scope .price-row {
+    gap: 5px;
+    padding-top: 4px;
+  }
+
+  .ac-product-card-scope .photo-badges {
+    top: 8px;
+    left: 8px;
+    gap: 3px;
+    max-width: calc(100% - 48px);
+  }
+
+  .ac-product-card-scope .photo-badge {
+    height: 17px;
+    padding: 0 5px;
+    gap: 2px;
+    font-size: 7px;
+  }
+}
+
+@media (max-width: 380px) {
+  .ac-product-card-scope.product h3 {
+    font-size: 11px;
+    min-height: 2.4em;
+  }
+
+  .ac-product-card-scope .price-row {
+    gap: 4px;
+  }
+
+  .ac-product-card-scope .price {
+    font-size: 12px;
+  }
+
+  .ac-product-card-scope .old-price {
+    display: none;
+  }
+
+  .ac-product-card-scope .meta {
+    font-size: 8px;
+  }
+}

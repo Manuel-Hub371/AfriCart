@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
 import { apiFetch } from "@/lib/api/client";
 import { Bell } from "lucide-react";
+import { ProductCard } from "@/components/products/product-card";
 import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
 import "./profile-dashboard.css";
 
@@ -43,11 +44,6 @@ function statusLabel(status: string) {
   return { text: "Processing", cls: "processing" };
 }
 
-function ratingStars(rating: number) {
-  const full = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
-  return "?????".slice(0, full) + "?????".slice(0, 5 - full);
-}
-
 export default function DashboardPage() {
   const pathname = usePathname();
   const router = useRouter();
@@ -58,7 +54,6 @@ export default function DashboardPage() {
   const [wishlistItems, setWishlistItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [addingToCart, setAddingToCart] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -107,22 +102,6 @@ export default function DashboardPage() {
     } catch (err) {
       console.error("Logout failed:", err);
       setIsLoggingOut(false);
-    }
-  };
-
-  const handleAddToCart = async (productId: string) => {
-    setAddingToCart(productId);
-    try {
-      await apiFetch("/api/cart", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId, quantity: 1 }),
-      });
-      window.dispatchEvent(new CustomEvent("cart:updated"));
-    } catch {
-      // silently fail
-    } finally {
-      setAddingToCart(null);
     }
   };
 
@@ -321,30 +300,9 @@ export default function DashboardPage() {
             <div className="empty-note">No recommendations available right now.</div>
           ) : (
             <div className="product-grid">
-              {recommended.map((product) => {
-                const image = extractCoverImage(product.image, product.name) || getCategoryFallbackImage(product.name);
-                return (
-                  <article className="product-card" key={product.id}>
-                    <div className="product-image">
-                      <Link href={`/product/${product.id}`}>
-                        <img src={image} alt={product.name} loading="lazy" onError={(e) => { const t = e.currentTarget; const fb = getCategoryFallbackImage(product.name); if (t.src !== fb) t.src = fb; }} />
-                      </Link>
-                      <button className="favorite" type="button" aria-label="Save to wishlist" onClick={() => router.push(`/product/${product.id}`)}>?</button>
-                    </div>
-                    <div className="product-info">
-                      <div className="store-name">AfriCart Marketplace</div>
-                      <Link href={`/product/${product.id}`} className="product-name">{product.name}</Link>
-                      <div className="rating">{product.rating > 0 ? `${ratingStars(product.rating)} ${Number(product.rating).toFixed(1)}` : "No reviews yet"}</div>
-                      <div className="product-footer">
-                        <div className="price">{formatMoney(product.price)}</div>
-                        <button className="add-cart" type="button" disabled={product.stock <= 0 || addingToCart === product.id} onClick={() => handleAddToCart(product.id)}>
-                          {product.stock <= 0 ? "Out of Stock" : addingToCart === product.id ? "Adding..." : "Add to Cart"}
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+              {recommended.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
             </div>
           )}
         </section>

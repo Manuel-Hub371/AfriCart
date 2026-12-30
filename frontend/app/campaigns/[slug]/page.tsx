@@ -192,28 +192,7 @@ export default function CampaignDetailPage({ params }: { params: Promise<{ slug:
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6">
               {products.map((p) => (
-                <ProductCard
-                  key={p.id}
-                  id={p.id}
-                  name={p.name}
-                  brand={p.brand}
-                  storeName={p.storeName}
-                  verified={p.verified}
-                  rating={p.rating || 0}
-                  reviews={p.numReviews || 0}
-                  price={p.price}
-                  originalPrice={p.originalPrice}
-                  isDiscounted={p.isDiscounted}
-                  discountPercent={p.discountPercent}
-                  amountSaved={p.amountSaved}
-                  campaignBadge={p.campaignBadge}
-                  campaignColor={p.campaignColor}
-                  campaignName={p.campaignName}
-                  image={p.images}
-                  inStock={p.stock > 0}
-                  imagesCount={Array.isArray(p.images) ? p.images.length : 1}
-                  isBestSeller={p.isBestSeller}
-                />
+                <ProductCard key={p.id} product={p} />
               ))}
             </div>
           )}

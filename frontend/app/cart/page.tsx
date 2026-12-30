@@ -7,6 +7,7 @@ import { Footer } from "@/components/footer/footer";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api/client";
+import { ProductCard } from "@/components/products/product-card";
 import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
 
 const FREE_DELIVERY_THRESHOLD = 2500;
@@ -48,7 +49,6 @@ export default function CartPage() {
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponMessage, setCouponMessage] = useState<{ text: string; error?: boolean }>({ text: "" });
   const [recommendations, setRecommendations] = useState<any[]>([]);
-  const [addingRecommendation, setAddingRecommendation] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
 
   const showToast = (message: string) => setToastMessage(message);
@@ -278,32 +278,6 @@ export default function CartPage() {
       setCouponMessage({ text: `Coupon ${data.code} applied successfully.` });
     } catch {
       setCouponMessage({ text: "Could not validate coupon.", error: true });
-    }
-  };
-
-  const handleAddRecommendation = async (product: any) => {
-    if (addingRecommendation) return;
-    try {
-      setAddingRecommendation(product.id);
-      const res = await apiFetch("/api/cart", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id, quantity: 1 }),
-      });
-      if (res.status === 401) {
-        router.push("/auth/login");
-        return;
-      }
-      if (res.ok) {
-        applyCartResponse(await res.json());
-        showToast(`${product.name} added to cart`);
-      } else {
-        showToast("Could not add item to cart");
-      }
-    } catch {
-      showToast("Could not add item to cart");
-    } finally {
-      setAddingRecommendation(null);
     }
   };
 
@@ -585,32 +559,17 @@ export default function CartPage() {
               </div>
 
               <div className="product-grid">
-                {recommendations.map((product: any) => {
-                  const imgUrl =
-                    extractCoverImage(product.images || product.image, product.name) ||
-                    getCategoryFallbackImage(product.name);
-                  return (
-                    <article key={product.id} className="recommendation-card">
-                      <Link href={`/product/${product.id}`}>
-                        <img src={imgUrl} alt={product.name} loading="lazy" />
-                      </Link>
-                      <div className="recommendation-info">
-                        <h3>
-                          <Link href={`/product/${product.id}`}>{product.name}</Link>
-                        </h3>
-                        <p className="recommendation-price">{formatCurrency(Number(product.price))}</p>
-                        <button
-                          type="button"
-                          className="add-to-cart"
-                          disabled={addingRecommendation === product.id}
-                          onClick={() => handleAddRecommendation(product)}
-                        >
-                          + Add to Cart
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
+                {recommendations.map((product: any) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onAddToCartSuccess={() => {
+                      loadCart();
+                      showToast(`${product.name} added to cart`);
+                    }}
+                    onUnauthorized={() => router.push("/auth/login")}
+                  />
+                ))}
               </div>
             </section>
           )}
