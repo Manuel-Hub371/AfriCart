@@ -204,6 +204,11 @@ export class CatalogService {
     const rawRefundPolicy = (product as any).refundPolicy || pickStorePolicy((st as any)?.refundPolicies);
     const rawReturnPolicy = (product as any).returnPolicy || pickStorePolicy((st as any)?.returnPolicies);
     const rawWarrantyPolicy = (product as any).warrantyPolicy || pickStorePolicy((st as any)?.warrantyPolicies);
+    const hasCustomPolicyContent = (policy: any) =>
+      typeof policy?.content === "string" && policy.content.trim().length > 0;
+    const hasCustomRefundContent = hasCustomPolicyContent(rawRefundPolicy);
+    const hasCustomReturnContent = hasCustomPolicyContent(rawReturnPolicy);
+    const hasCustomWarrantyContent = hasCustomPolicyContent(rawWarrantyPolicy);
     const effectiveRefundPolicy = rawRefundPolicy
       ? withPolicyContent(rawRefundPolicy as Record<string, unknown>, "refund")
       : null;
@@ -213,6 +218,70 @@ export class CatalogService {
     const effectiveWarrantyPolicy = rawWarrantyPolicy
       ? withPolicyContent(rawWarrantyPolicy as Record<string, unknown>, "warranty")
       : null;
+
+    const resolveOtherPolicy = (
+      productPolicy: any,
+      storeCurrentPolicy: any,
+      storePolicyList: any,
+      kind: "store" | "privacy"
+    ) => {
+      const productDoc = productPolicy && !productPolicy.deletedAt ? productPolicy : null;
+      const currentDoc = storeCurrentPolicy && !storeCurrentPolicy.deletedAt ? storeCurrentPolicy : null;
+      const rawPolicy = productDoc || currentDoc || pickStorePolicy(storePolicyList);
+      if (!rawPolicy) return null;
+      const effectivePolicy = withPolicyContent(rawPolicy as Record<string, unknown>, kind);
+      return {
+        id: rawPolicy.id,
+        policyType: kind === "store" ? "STORE" : "PRIVACY",
+        name: effectivePolicy.name,
+        description: effectivePolicy.description || null,
+        content: effectivePolicy.content || null,
+        effectiveDate: effectivePolicy.effectiveDate || null,
+        source: productDoc ? "PRODUCT" : "STORE",
+      };
+    };
+
+    const legacyStoreTerms =
+      typeof (st as any)?.termsConditions === "string" ? (st as any).termsConditions.trim() : "";
+    const legacyPrivacyPolicy =
+      typeof (st as any)?.privacyPolicy === "string" ? (st as any).privacyPolicy.trim() : "";
+    const storePolicyDocument =
+      resolveOtherPolicy(
+        (product as any).storePolicy,
+        (st as any)?.currentStorePolicy,
+        (st as any)?.storePolicies,
+        "store"
+      ) ||
+      (legacyStoreTerms
+        ? {
+            id: `store-terms-${st.id}`,
+            policyType: "STORE",
+            name: "Store terms & conditions",
+            description: null,
+            content: `# Store terms & conditions\n\n${legacyStoreTerms}`,
+            effectiveDate: null,
+            source: "STORE",
+          }
+        : null);
+    const privacyPolicyDocument =
+      resolveOtherPolicy(
+        (product as any).privacyPolicy,
+        (st as any)?.currentPrivacyPolicy,
+        (st as any)?.privacyPolicies,
+        "privacy"
+      ) ||
+      (legacyPrivacyPolicy
+        ? {
+            id: `store-privacy-${st.id}`,
+            policyType: "PRIVACY",
+            name: "Privacy policy",
+            description: null,
+            content: `# Privacy policy\n\n${legacyPrivacyPolicy}`,
+            effectiveDate: null,
+            source: "STORE",
+          }
+        : null);
+    const otherPolicies = [storePolicyDocument, privacyPolicyDocument].filter(Boolean);
 
     const productReviews = Array.isArray(product.reviews) ? product.reviews : [];
     const reviewCount = productReviews.length;
@@ -295,6 +364,7 @@ export class CatalogService {
         id: effectiveRefundPolicy.id,
         name: effectiveRefundPolicy.name,
         content: effectiveRefundPolicy.content || null,
+        hasCustomContent: hasCustomRefundContent,
         description: effectiveRefundPolicy.description || null,
         eligibilityPeriod: effectiveRefundPolicy.eligibilityPeriod,
         refundType: effectiveRefundPolicy.refundType,
@@ -306,6 +376,7 @@ export class CatalogService {
         id: effectiveReturnPolicy.id,
         name: effectiveReturnPolicy.name,
         content: effectiveReturnPolicy.content || null,
+        hasCustomContent: hasCustomReturnContent,
         description: effectiveReturnPolicy.description || null,
         returnWindow: effectiveReturnPolicy.returnWindow,
         returnConditions: effectiveReturnPolicy.returnConditions || null,
@@ -317,12 +388,14 @@ export class CatalogService {
         id: effectiveWarrantyPolicy.id,
         name: effectiveWarrantyPolicy.name,
         content: effectiveWarrantyPolicy.content || null,
+        hasCustomContent: hasCustomWarrantyContent,
         warrantyType: effectiveWarrantyPolicy.warrantyType,
         warrantyDuration: effectiveWarrantyPolicy.warrantyDuration,
         coverage: effectiveWarrantyPolicy.coverage || null,
         exclusions: effectiveWarrantyPolicy.exclusions || null,
         claimProcess: effectiveWarrantyPolicy.claimProcess || null,
       } : null,
+      otherPolicies,
       variants: (product.variants || []).map((v: any) => ({
         id: v.id,
         sku: v.sku,

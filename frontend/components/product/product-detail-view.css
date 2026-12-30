@@ -1013,15 +1013,6 @@
     overflow-wrap: anywhere;
   }
 
-  .ac-pdp .policy-details li {
-    flex-wrap: wrap;
-    gap: 2px 12px;
-  }
-
-  .ac-pdp .policy-details li span:last-child {
-    overflow-wrap: anywhere;
-  }
-
   .ac-pdp .toast {
     right: 16px;
     bottom: calc(78px + env(safe-area-inset-bottom));
@@ -1124,63 +1115,3 @@
   white-space: normal;
 }
 
-.ac-pdp .policy-list {
-  display: grid;
-  gap: 12px;
-  margin-top: 10px;
-}
-
-.ac-pdp .policy-list + h3 {
-  margin-top: 26px;
-}
-
-.ac-pdp .policy-card {
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #fff;
-}
-
-.ac-pdp .policy-card > strong {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--ink);
-  font-size: 12px;
-}
-
-.ac-pdp .policy-details {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ac-pdp .policy-details li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  font-size: 10px;
-}
-
-.ac-pdp .policy-details li span:first-child {
-  color: var(--mut);
-}
-
-.ac-pdp .policy-details li span:last-child {
-  color: var(--ink);
-  font-weight: 600;
-  text-align: right;
-}
-
-.ac-pdp .policy-description {
-  max-width: 78ch;
-  margin: 10px 0 0;
-  color: #58645b;
-  font-size: 11px;
-  line-height: 1.7;
-}
-
-.ac-pdp .policy-markdown-card {
-  padding: 16px 18px;
-}

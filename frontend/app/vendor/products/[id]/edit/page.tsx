@@ -55,10 +55,14 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
   const [refundPolicies, setRefundPolicies] = useState<any[]>([]);
   const [returnPolicies, setReturnPolicies] = useState<any[]>([]);
   const [warrantyPolicies, setWarrantyPolicies] = useState<any[]>([]);
+  const [storePolicies, setStorePolicies] = useState<any[]>([]);
+  const [privacyPolicies, setPrivacyPolicies] = useState<any[]>([]);
 
   const [selectedRefundPolicyId, setSelectedRefundPolicyId] = useState<string | null>(null);
   const [selectedReturnPolicyId, setSelectedReturnPolicyId] = useState<string | null>(null);
   const [selectedWarrantyPolicyId, setSelectedWarrantyPolicyId] = useState<string | null>(null);
+  const [selectedStorePolicyId, setSelectedStorePolicyId] = useState<string | null>(null);
+  const [selectedPrivacyPolicyId, setSelectedPrivacyPolicyId] = useState<string | null>(null);
 
   const [availableCampaigns, setAvailableCampaigns] = useState<CampaignOption[]>([]);
   const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
@@ -100,6 +104,8 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
             setRefundPolicies(pData.policies.refund || []);
             setReturnPolicies(pData.policies.return || []);
             setWarrantyPolicies(pData.policies.warranty || []);
+            setStorePolicies(pData.policies.generalStore || []);
+            setPrivacyPolicies(pData.policies.privacy || []);
           }
         }
         if (storeRes.ok) {
@@ -172,6 +178,8 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
           if (p.refundPolicyId) setSelectedRefundPolicyId(p.refundPolicyId);
           if (p.returnPolicyId) setSelectedReturnPolicyId(p.returnPolicyId);
           if (p.warrantyPolicyId) setSelectedWarrantyPolicyId(p.warrantyPolicyId);
+          if (p.storePolicyId) setSelectedStorePolicyId(p.storePolicyId);
+          if (p.privacyPolicyId) setSelectedPrivacyPolicyId(p.privacyPolicyId);
 
           if (p.isFeatured !== undefined) {
             setIsFeatured(Boolean(p.isFeatured));
@@ -245,6 +253,8 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
           refundPolicyId: selectedRefundPolicyId,
           returnPolicyId: selectedReturnPolicyId,
           warrantyPolicyId: selectedWarrantyPolicyId,
+          storePolicyId: selectedStorePolicyId,
+          privacyPolicyId: selectedPrivacyPolicyId,
           campaignIds: selectedCampaignIds,
           specifications,
           seoTitle: seoTitle.trim(),
@@ -488,12 +498,18 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
                   refundPolicies={refundPolicies}
                   returnPolicies={returnPolicies}
                   warrantyPolicies={warrantyPolicies}
+                  storePolicies={storePolicies}
+                  privacyPolicies={privacyPolicies}
                   refundPolicyId={selectedRefundPolicyId}
                   returnPolicyId={selectedReturnPolicyId}
                   warrantyPolicyId={selectedWarrantyPolicyId}
+                  storePolicyId={selectedStorePolicyId}
+                  privacyPolicyId={selectedPrivacyPolicyId}
                   onChangeRefundPolicyId={setSelectedRefundPolicyId}
                   onChangeReturnPolicyId={setSelectedReturnPolicyId}
                   onChangeWarrantyPolicyId={setSelectedWarrantyPolicyId}
+                  onChangeStorePolicyId={setSelectedStorePolicyId}
+                  onChangePrivacyPolicyId={setSelectedPrivacyPolicyId}
                 />
               </div>
 

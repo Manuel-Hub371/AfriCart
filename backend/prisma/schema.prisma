@@ -404,6 +404,10 @@ model Product {
   returnPolicy     ReturnPolicy?   @relation(fields: [returnPolicyId], references: [id], onDelete: SetNull)
   warrantyPolicyId String?
   warrantyPolicy   WarrantyPolicy? @relation(fields: [warrantyPolicyId], references: [id], onDelete: SetNull)
+  storePolicyId    String?
+  storePolicy      StorePolicy?    @relation(fields: [storePolicyId], references: [id], onDelete: SetNull)
+  privacyPolicyId  String?
+  privacyPolicy    PrivacyPolicy?  @relation(fields: [privacyPolicyId], references: [id], onDelete: SetNull)
   seoTitle         String?
   seoDescription   String?
   seoKeywords      String?
@@ -794,6 +798,7 @@ model StorePolicy {
   deletedAt                DateTime?
 
   assignedStores Store[] @relation("AssignedStorePolicy")
+  products       Product[]
 }
 
 model PrivacyPolicy {
@@ -819,6 +824,7 @@ model PrivacyPolicy {
   deletedAt          DateTime?
 
   assignedStores Store[] @relation("AssignedPrivacyPolicy")
+  products       Product[]
 }
 
 model StoreFollow {

@@ -55,6 +55,8 @@ function toVendorProductDTO(product: any): VendorProductDTO {
     refundPolicyId: product.refundPolicyId ?? null,
     returnPolicyId: product.returnPolicyId ?? null,
     warrantyPolicyId: product.warrantyPolicyId ?? null,
+    storePolicyId: product.storePolicyId ?? null,
+    privacyPolicyId: product.privacyPolicyId ?? null,
     campaignIds: Array.isArray(product.campaignProducts) ? product.campaignProducts.map((cp: any) => cp.campaignId) : [],
     seoTitle: product.seoTitle ?? null,
     seoDescription: product.seoDescription ?? null,

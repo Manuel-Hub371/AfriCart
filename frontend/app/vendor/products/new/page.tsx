@@ -50,10 +50,14 @@ export default function AddProductPage() {
   const [refundPolicies, setRefundPolicies] = useState<any[]>([]);
   const [returnPolicies, setReturnPolicies] = useState<any[]>([]);
   const [warrantyPolicies, setWarrantyPolicies] = useState<any[]>([]);
+  const [storePolicies, setStorePolicies] = useState<any[]>([]);
+  const [privacyPolicies, setPrivacyPolicies] = useState<any[]>([]);
 
   const [selectedRefundPolicyId, setSelectedRefundPolicyId] = useState<string | null>(null);
   const [selectedReturnPolicyId, setSelectedReturnPolicyId] = useState<string | null>(null);
   const [selectedWarrantyPolicyId, setSelectedWarrantyPolicyId] = useState<string | null>(null);
+  const [selectedStorePolicyId, setSelectedStorePolicyId] = useState<string | null>(null);
+  const [selectedPrivacyPolicyId, setSelectedPrivacyPolicyId] = useState<string | null>(null);
 
   const [availableCampaigns, setAvailableCampaigns] = useState<CampaignOption[]>([]);
   const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
@@ -92,6 +96,8 @@ export default function AddProductPage() {
             setRefundPolicies(pData.policies.refund || []);
             setReturnPolicies(pData.policies.return || []);
             setWarrantyPolicies(pData.policies.warranty || []);
+            setStorePolicies(pData.policies.generalStore || []);
+            setPrivacyPolicies(pData.policies.privacy || []);
           }
         }
         if (storeRes.ok) {
@@ -165,6 +171,8 @@ export default function AddProductPage() {
           refundPolicyId: selectedRefundPolicyId,
           returnPolicyId: selectedReturnPolicyId,
           warrantyPolicyId: selectedWarrantyPolicyId,
+          storePolicyId: selectedStorePolicyId,
+          privacyPolicyId: selectedPrivacyPolicyId,
           campaignIds: selectedCampaignIds,
           specifications,
           seoTitle: seoTitle.trim(),
@@ -356,12 +364,18 @@ export default function AddProductPage() {
                   refundPolicies={refundPolicies}
                   returnPolicies={returnPolicies}
                   warrantyPolicies={warrantyPolicies}
+                  storePolicies={storePolicies}
+                  privacyPolicies={privacyPolicies}
                   refundPolicyId={selectedRefundPolicyId}
                   returnPolicyId={selectedReturnPolicyId}
                   warrantyPolicyId={selectedWarrantyPolicyId}
+                  storePolicyId={selectedStorePolicyId}
+                  privacyPolicyId={selectedPrivacyPolicyId}
                   onChangeRefundPolicyId={setSelectedRefundPolicyId}
                   onChangeReturnPolicyId={setSelectedReturnPolicyId}
                   onChangeWarrantyPolicyId={setSelectedWarrantyPolicyId}
+                  onChangeStorePolicyId={setSelectedStorePolicyId}
+                  onChangePrivacyPolicyId={setSelectedPrivacyPolicyId}
                 />
               </div>
 

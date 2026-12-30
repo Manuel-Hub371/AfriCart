@@ -11,6 +11,7 @@ import type { VariantItem } from "@/components/product/product-variants";
 import { apiFetch } from "@/lib/api/client";
 import { ProductCard } from "@/components/products/product-card";
 import { MarkdownDocument } from "@/components/vendor/markdown-policy-editor";
+import { ProductPolicies } from "@/components/product/product-policies";
 import { extractCoverImage, normalizeImages } from "@/lib/image-utils";
 import "./product-detail-view.css";
 
@@ -192,6 +193,7 @@ export function ProductDetailView({ product }: { product: any }) {
   const returnPolicy = product?.returnPolicy && typeof product.returnPolicy === "object" ? product.returnPolicy : null;
   const refundPolicy = product?.refundPolicy && typeof product.refundPolicy === "object" ? product.refundPolicy : null;
   const warrantyPolicy = product?.warrantyPolicy && typeof product.warrantyPolicy === "object" ? product.warrantyPolicy : null;
+  const otherPolicies = Array.isArray(product?.otherPolicies) ? product.otherPolicies : [];
 
   useEffect(() => {
     setQuantity((q) => Math.min(Math.max(1, q), maxQuantity));
@@ -464,7 +466,6 @@ export function ProductDetailView({ product }: { product: any }) {
   ];
 
   const relatedCards = relatedItems;
-  const policyDocuments = [returnPolicy, refundPolicy, warrantyPolicy].filter(Boolean);
   const paymentMethods = Array.isArray(paymentOptions?.methods) ? paymentOptions.methods : [];
   const paymentSecurityMessage =
     typeof paymentOptions?.security?.message === "string" ? paymentOptions.security.message.trim() : "";
@@ -797,116 +798,17 @@ export function ProductDetailView({ product }: { product: any }) {
             </div>
 
             <div className="tab-panel" id="panel-delivery" role="tabpanel" aria-labelledby="tab-delivery" hidden={activeTab !== "delivery"}>
-              <h3>Delivery information</h3>
-              {shippingPolicies.length > 0 ? (
-                <div className="policy-list">
-                  {shippingPolicies.map((policy: any) => {
-                    const regions = formatList(policy.deliveryRegions);
-                    const countries = formatList(policy.supportedCountries);
-                    const cost = Number(policy.shippingCost);
-                    return (
-                      <div className="policy-card" key={policy.id}>
-                        <strong>{policy.name || formatOptionLabel(policy.shippingMethod) || "Shipping policy"}</strong>
-                        <ul className="policy-details">
-                          {policy.shippingMethod && (
-                            <li><span>Method</span><span>{formatOptionLabel(policy.shippingMethod)}</span></li>
-                          )}
-                          {policy.deliveryTime && (
-                            <li><span>Delivery time</span><span>{policy.deliveryTime}</span></li>
-                          )}
-                          {policy.shippingCost !== undefined && policy.shippingCost !== null && (
-                            <li>
-                              <span>Shipping cost</span>
-                              <span>{Number.isFinite(cost) && cost === 0 ? "Free" : formatPrice(policy.shippingCost)}</span>
-                            </li>
-                          )}
-                          {policy.freeShippingThreshold ? (
-                            <li><span>Free delivery from</span><span>{formatPrice(policy.freeShippingThreshold)}</span></li>
-                          ) : null}
-                          {policy.processingTime && (
-                            <li><span>Processing time</span><span>{policy.processingTime}</span></li>
-                          )}
-                          {regions && (
-                            <li><span>Delivery regions</span><span>{regions}</span></li>
-                          )}
-                          {countries && (
-                            <li><span>Countries served</span><span>{countries}</span></li>
-                          )}
-                          {policy.localPickup && (
-                            <li><span>Local pickup</span><span>Available</span></li>
-                          )}
-                          {policy.cashOnDelivery && (
-                            <li><span>Cash on delivery</span><span>Available</span></li>
-                          )}
-                          <li>
-                            <span>Order tracking</span>
-                            <span>{policy.trackingSupported ? "Supported" : "Not supported"}</span>
-                          </li>
-                        </ul>
-                        {policy.description && <p className="policy-description">{policy.description}</p>}
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="tab-empty-state">No delivery information has been provided by the seller.</p>
-              )}
-
-              <h3>Returns &amp; refunds</h3>
-              {policyDocuments.length > 0 ? (
-                <div className="policy-list">
-                  {policyDocuments.map((policy: any) => (
-                    <div className="policy-card policy-markdown-card" key={policy.id}>
-                      {policy.content ? (
-                        <MarkdownDocument content={policy.content} />
-                      ) : (
-                        <>
-                          <strong>{policy.name}</strong>
-                          <p>
-                            {policy.description ||
-                              policy.returnConditions ||
-                              policy.conditions ||
-                              policy.coverage ||
-                              "Policy details have not been provided."}
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="tab-empty-state">No return, refund, or warranty information has been provided by the seller.</p>
-              )}
-
-              <h3>Checkout &amp; payment</h3>
-              {paymentLoading ? (
-                <p className="tab-empty-state">Loading payment options…</p>
-              ) : paymentError ? (
-                <p className="tab-empty-state">{paymentError}</p>
-              ) : paymentMethods.length > 0 ? (
-                <div className="policy-list">
-                  {paymentMethods.map((method: any, index: number) => {
-                    const providers = Array.isArray(method?.providers)
-                      ? method.providers
-                          .map((provider: any) => String(provider?.shortLabel || provider?.label || provider?.value || "").trim())
-                          .filter(Boolean)
-                      : [];
-                    return (
-                      <div className="policy-card" key={method?.id || index}>
-                        <strong>{method?.label || "Payment method"}</strong>
-                        <ul className="policy-details">
-                          {providers.length > 0 && (
-                            <li><span>Supported providers</span><span>{providers.join(", ")}</span></li>
-                          )}
-                        </ul>
-                        {paymentSecurityMessage && <p className="policy-description">{paymentSecurityMessage}</p>}
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="tab-empty-state">No payment options are currently available.</p>
-              )}
+              <ProductPolicies
+                shippingPolicies={shippingPolicies}
+                returnPolicy={returnPolicy}
+                refundPolicy={refundPolicy}
+                warrantyPolicy={warrantyPolicy}
+                otherPolicies={otherPolicies}
+                paymentMethods={paymentMethods}
+                paymentSecurityMessage={paymentSecurityMessage}
+                paymentLoading={paymentLoading}
+                paymentError={paymentError}
+              />
             </div>
 
             <div className="tab-panel" id="panel-reviews" role="tabpanel" aria-labelledby="tab-reviews" hidden={activeTab !== "reviews"}>

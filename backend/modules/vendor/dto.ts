@@ -141,6 +141,8 @@ export interface VendorProductInput {
   refundPolicyId?: string | null;
   returnPolicyId?: string | null;
   warrantyPolicyId?: string | null;
+  storePolicyId?: string | null;
+  privacyPolicyId?: string | null;
   campaignIds?: string[];
   seoTitle?: string;
   seoDescription?: string;
@@ -175,6 +177,8 @@ export interface VendorProductDTO {
   refundPolicyId?: string | null;
   returnPolicyId?: string | null;
   warrantyPolicyId?: string | null;
+  storePolicyId?: string | null;
+  privacyPolicyId?: string | null;
   campaignIds?: string[];
   seoTitle?: string | null;
   seoDescription?: string | null;
@@ -299,6 +303,8 @@ export const VendorProductSchema = {
         refundPolicyId: data.refundPolicyId ? String(data.refundPolicyId) : null,
         returnPolicyId: data.returnPolicyId ? String(data.returnPolicyId) : null,
         warrantyPolicyId: data.warrantyPolicyId ? String(data.warrantyPolicyId) : null,
+        storePolicyId: data.storePolicyId ? String(data.storePolicyId) : null,
+        privacyPolicyId: data.privacyPolicyId ? String(data.privacyPolicyId) : null,
         campaignIds: Array.isArray(data.campaignIds) ? data.campaignIds : [],
         seoTitle: data.seoTitle !== undefined ? String(data.seoTitle ?? "").trim() : undefined,
         seoDescription: data.seoDescription !== undefined ? String(data.seoDescription ?? "").trim() : undefined,

@@ -216,6 +216,8 @@ export class CatalogRepository {
         refundPolicy: true,
         returnPolicy: true,
         warrantyPolicy: true,
+        storePolicy: true,
+        privacyPolicy: true,
         questions: {
           orderBy: { createdAt: "desc" },
         },
@@ -247,6 +249,16 @@ export class CatalogRepository {
               orderBy: { updatedAt: "desc" },
             },
             warrantyPolicies: {
+              where: { deletedAt: null },
+              orderBy: { updatedAt: "desc" },
+            },
+            currentStorePolicy: true,
+            currentPrivacyPolicy: true,
+            storePolicies: {
+              where: { deletedAt: null },
+              orderBy: { updatedAt: "desc" },
+            },
+            privacyPolicies: {
               where: { deletedAt: null },
               orderBy: { updatedAt: "desc" },
             },
