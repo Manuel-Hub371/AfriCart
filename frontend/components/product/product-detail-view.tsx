@@ -382,7 +382,7 @@ export function ProductDetailView({ product }: { product: any }) {
     return (
       <div className="ac-pdp">
         <Navbar />
-        <main className="container state-box">
+        <main className="ac-container state-box">
           <Package size={44} color="#315c45" />
           <h2>Product Not Found</h2>
           <p>The requested product does not exist or has been removed from the marketplace.</p>
@@ -397,7 +397,7 @@ export function ProductDetailView({ product }: { product: any }) {
     return (
       <div className="ac-pdp">
         <Navbar />
-        <main className="container state-box">
+        <main className="ac-container state-box">
           <Package size={44} color="#a65d42" />
           <h2>Listing Unavailable</h2>
           <p>This product listing has been hidden or archived by the merchant.</p>
@@ -475,7 +475,7 @@ export function ProductDetailView({ product }: { product: any }) {
       <Navbar />
 
       <main>
-        <div className="container">
+        <div className="ac-container">
           <nav className="breadcrumb" aria-label="Breadcrumb">
             {breadcrumbs.map((crumb, index) => (
               <span key={`${crumb.label}-${index}`} style={{ display: "inline-flex", gap: 9, alignItems: "center" }}>
@@ -542,7 +542,7 @@ export function ProductDetailView({ product }: { product: any }) {
               )}
             </div>
 
-            <div className="product-info">
+            <div className="pdp-product-info">
               {storeName && (
                 <div className="seller-line">
                   Sold by {storeHref ? <Link href={storeHref}>{storeName}</Link> : <span>{storeName}</span>}
@@ -570,10 +570,10 @@ export function ProductDetailView({ product }: { product: any }) {
                 )}
               </div>
 
-              <div className="price-row">
-                <span className="price">{formatPrice(activePrice)}</span>
-                {showOriginalPrice && <span className="old-price">{formatPrice(showOriginalPrice)}</span>}
-                {discountPercent > 0 && <span className="discount">{discountPercent}% OFF</span>}
+              <div className="pdp-price-row">
+                <span className="pdp-price">{formatPrice(activePrice)}</span>
+                {showOriginalPrice && <span className="pdp-old-price">{formatPrice(showOriginalPrice)}</span>}
+                {discountPercent > 0 && <span className="pdp-discount">{discountPercent}% OFF</span>}
               </div>
               <div className="tax-note">Price includes applicable product taxes. Delivery calculated at checkout.</div>
 
@@ -773,7 +773,7 @@ export function ProductDetailView({ product }: { product: any }) {
 
             <div className="tab-panel" id="panel-description" role="tabpanel" aria-labelledby="tab-description" hidden={activeTab !== "description"}>
               {longDescription ? (
-                <MarkdownDocument content={longDescription} />
+                <MarkdownDocument content={longDescription} className="product-description-markdown" />
               ) : (
                 <p className="tab-empty-state">No detailed description has been provided for this product.</p>
               )}
@@ -918,7 +918,7 @@ export function ProductDetailView({ product }: { product: any }) {
         </div>
 
         <section className="related-section" id="related" aria-labelledby="related-heading">
-          <div className="container">
+          <div className="ac-container">
             <div className="section-top">
               <div>
                 <span className="eyebrow">Keep exploring</span>
