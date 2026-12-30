@@ -8,7 +8,7 @@ export function FeaturedStores({ stores = [] }: { stores?: any[] }) {
 
   return (
     <section className="bg-africart-soft py-[78px] max-[760px]:py-[53px]" id="shops">
-      <div className="ac-container">
+      <div className="ac-container ac-home-store-section">
         <SectionHeader
           eyebrow="Good businesses deserve to be found"
           title="Featured stores"

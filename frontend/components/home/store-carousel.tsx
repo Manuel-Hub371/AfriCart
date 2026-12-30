@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { StoreCard } from "@/components/stores/store-card";
+import { ShopCard } from "@/components/stores/shop-card";
 
 interface StoreCarouselProps {
   stores?: any[];
@@ -42,7 +42,7 @@ export function StoreCarousel({ stores = [] }: StoreCarouselProps) {
   };
 
   return (
-    <div className="relative">
+    <div className="ac-shop-card-scope relative">
       {stores.length > 0 && (canScrollBack || canScrollForward) && (
         <div className="flex justify-end gap-2 mb-3 max-[760px]:hidden">
           <button
@@ -66,23 +66,11 @@ export function StoreCarousel({ stores = [] }: StoreCarouselProps) {
         </div>
       )}
 
-      <div ref={viewportRef} className="ac-store-carousel ac-home-store-carousel" aria-label="Stores">
+      <div ref={viewportRef} className="ac-home-store-carousel" aria-label="Stores">
         <div className="ac-store-carousel-track">
           {stores.map((store) => (
-            <div className="ac-store-carousel-card" key={store.id}>
-              <StoreCard
-                id={store.id}
-                name={store.name}
-                slug={store.slug}
-                description={store.description}
-                shortDescription={store.shortDescription || store.description}
-                banner={store.banner}
-                logo={store.logo}
-                rating={store.rating}
-                productCount={store.productCount}
-                category={store.category}
-                location={store.city || store.location || store.country}
-              />
+            <div className="ac-home-store-card" key={store.id}>
+              <ShopCard store={{ ...store, location: store.location || store.city || store.country }} />
             </div>
           ))}
         </div>

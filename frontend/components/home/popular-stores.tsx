@@ -29,7 +29,7 @@ export function PopularStores({ initialStores }: { initialStores?: any[] }) {
   }, [initialStores]);
 
   return (
-    <section className="ac-container py-[78px] max-[760px]:py-[53px]" id="nearby-stores">
+    <section className="ac-container ac-home-store-section py-[78px] max-[760px]:py-[53px]" id="nearby-stores">
       <SectionHeader
         eyebrow="Discover sellers around you"
         title="Stores near you"
@@ -37,12 +37,17 @@ export function PopularStores({ initialStores }: { initialStores?: any[] }) {
         right={<span className="ac-more max-[760px]:text-[8px]">⌖ &nbsp;Ghana</span>}
       />
       {isLoading ? (
-        <div className="ac-store-carousel overflow-hidden">
-          <div className="ac-store-carousel-track">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="ac-store-carousel-card h-[310px] rounded-[9px] bg-africart-line animate-pulse" />
-            ))}
-          </div>
+        <div className="ac-shop-card-scope ac-home-store-carousel overflow-hidden" aria-hidden="true">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="ac-home-store-card shop-card animate-pulse">
+              <div className="shop-cover" />
+              <div className="shop-card-body">
+                <div className="shop-card-title">&nbsp;</div>
+                <div className="shop-description">&nbsp;</div>
+                <div className="shop-information">&nbsp;</div>
+              </div>
+            </div>
+          ))}
         </div>
       ) : stores.length > 0 ? (
         <StoreCarousel stores={stores.slice(0, 5)} />

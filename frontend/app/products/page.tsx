@@ -3,13 +3,59 @@
 import { useState, useEffect, Suspense, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Mail, ArrowRight, Sparkles, Star, BadgePercent, ShoppingCart } from "lucide-react";
+import { Mail, ArrowRight, Sparkles, Star, BadgePercent, ShoppingCart, TrendingUp, Award, BadgePlus, Flame, Zap } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/footer/footer";
 import { MobileFilterSheet } from "@/components/products/mobile-filter-sheet";
 import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
 import { apiFetch } from "@/lib/api/client";
 import "./products.css";
+
+const CLASSIFICATION_BADGES = [
+  { key: "TRENDING", label: "Trending", icon: TrendingUp, gold: true },
+  { key: "FEATURED", label: "Featured", icon: Star },
+  { key: "BEST_ARRIVAL", label: "Best Arrival", icon: Award, gold: true },
+  { key: "NEW_ARRIVAL", label: "New Arrival", icon: BadgePlus },
+  { key: "BEST_SELLER", label: "Bestseller", icon: Award, gold: true },
+  { key: "LIMITED_STOCK", label: "Limited Stock", icon: Flame, gold: true },
+] as const;
+
+const DISCOVERY_BADGE_KEYS: Record<string, string> = {
+  Trending: "TRENDING",
+  Featured: "FEATURED",
+  "Best Arrival": "BEST_ARRIVAL",
+  "New Arrival": "NEW_ARRIVAL",
+};
+
+function getClassificationBadges(product: any, discoveryLabel?: string) {
+  const keys: string[] = [];
+  const add = (key?: string) => {
+    if (key && !keys.includes(key)) keys.push(key);
+  };
+
+  add(discoveryLabel ? DISCOVERY_BADGE_KEYS[discoveryLabel] : undefined);
+  if (product.campaignBadge) add("CAMPAIGN");
+  const backendBadges = Array.isArray(product.badges) ? product.badges : [];
+  for (const rule of CLASSIFICATION_BADGES) {
+    if (backendBadges.includes(rule.key)) add(rule.key);
+  }
+  if (product.isFeatured) add("FEATURED");
+  if (product.isBestSeller) add("BEST_SELLER");
+  if (!product.campaignBadge && product.isDiscounted && product.discountPercent > 0) add("DISCOUNT");
+
+  const badges = keys.slice(0, 2).flatMap((key) => {
+    if (key === "CAMPAIGN") {
+      return [{ key, text: String(product.campaignBadge), icon: Zap, gold: true }];
+    }
+    if (key === "DISCOUNT") {
+      return [{ key, text: `-${product.discountPercent}%`, icon: Zap, gold: true }];
+    }
+    const rule = CLASSIFICATION_BADGES.find((item) => item.key === key);
+    return rule ? [{ key, text: rule.label, icon: rule.icon, gold: rule.gold }] : [];
+  });
+
+  return badges;
+}
 
 function ProductTile({ product, discoveryLabel }: { product: any; discoveryLabel?: string }) {
   const name = product.name || "Product";
@@ -29,16 +75,7 @@ function ProductTile({ product, discoveryLabel }: { product: any; discoveryLabel
   const rating = Number(product.rating) || 0;
   const filledStars = Math.max(0, Math.min(5, Math.round(rating)));
 
-  let tag: { text: string; gold?: boolean } | null = null;
-  if (product.campaignBadge) {
-    tag = { text: product.campaignBadge, gold: true };
-  } else if (product.isBestSeller) {
-    tag = { text: "Bestseller", gold: true };
-  } else if (product.isFeatured) {
-    tag = { text: "Featured" };
-  } else if (product.isDiscounted && product.discountPercent > 0) {
-    tag = { text: `-${product.discountPercent}%`, gold: true };
-  }
+  const badges = getClassificationBadges(product, discoveryLabel);
 
   const handleWishlist = async () => {
     try {
@@ -87,7 +124,16 @@ function ProductTile({ product, discoveryLabel }: { product: any; discoveryLabel
             onError={() => setImgSrc(getCategoryFallbackImage(name, brand))}
           />
         ) : null}
-        {tag && <span className={tag.gold ? "tag gold" : "tag"}>{tag.text}</span>}
+        {badges.length > 0 && (
+          <div className="photo-badges">
+            {badges.map(({ key, text, icon: Icon, gold }) => (
+              <span key={key} className={gold ? "photo-badge gold" : "photo-badge"}>
+                <Icon size={10} strokeWidth={2.4} aria-hidden="true" />
+                {text}
+              </span>
+            ))}
+          </div>
+        )}
       </Link>
       <button
         type="button"
@@ -98,7 +144,6 @@ function ProductTile({ product, discoveryLabel }: { product: any; discoveryLabel
         {wishlisted ? "♥" : "♡"}
       </button>
       <div className="product-info">
-        {discoveryLabel && <span className="discovery-label">{discoveryLabel}</span>}
         <span className="store-name">{product.store?.name || "Verified Store"}</span>
         <h3>
           <Link href={`/product/${product.id}`}>{name}</Link>
