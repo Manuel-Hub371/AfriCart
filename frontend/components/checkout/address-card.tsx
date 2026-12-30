@@ -72,10 +72,12 @@ export default function AddressCard({
             <Phone className="h-4 w-4 flex-shrink-0" />
             <span>{address.phone}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Mail className="h-4 w-4 flex-shrink-0" />
-            <span>{address.email}</span>
-          </div>
+          {address.email && (
+            <div className="flex items-center gap-2">
+              <Mail className="h-4 w-4 flex-shrink-0" />
+              <span>{address.email}</span>
+            </div>
+          )}
         </div>
 
         <button
@@ -86,7 +88,7 @@ export default function AddressCard({
           className="mt-3 text-emerald-600 hover:text-emerald-700 text-sm font-medium flex items-center gap-1"
         >
           <Edit2 className="h-3 w-3" />
-          Edit Address
+          Use / Edit Address
         </button>
       </div>
     </div>

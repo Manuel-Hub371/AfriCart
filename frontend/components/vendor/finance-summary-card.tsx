@@ -21,7 +21,7 @@ export function FinanceSummaryCard({
   trend,
   icon: Icon,
   description,
-  prefix = "$",
+  prefix = "GH₵",
   suffix = "",
   highlight = false,
 }: FinanceSummaryCardProps) {

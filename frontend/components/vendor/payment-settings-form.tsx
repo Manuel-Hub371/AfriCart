@@ -1,16 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Save, Building2, Smartphone, Plus, Trash2, CreditCard, DollarSign } from "lucide-react";
+import { Save, Plus, Trash2 } from "lucide-react";
 
 export interface PaymentModule {
   id: string;
   type: "bank" | "momo" | "paypal" | "stripe" | "crypto";
   name: string;
-  providerName: string; // e.g., "GCB Bank" or "MTN MoMo" or "PayPal Business"
-  accountNumber: string; // e.g., Account No or Phone No or PayPal Email
+  providerName: string;
+  accountNumber: string;
   accountHolder: string;
   isPrimary: boolean;
 }
@@ -20,41 +20,42 @@ interface PaymentSettingsFormProps {
   initialData?: any;
 }
 
-export function PaymentSettingsForm({ onSave, initialData }: PaymentSettingsFormProps) {
-  const [taxId, setTaxId] = useState(initialData?.taxId || "TIN-GH-9847192");
-  const [paymentModules, setPaymentModules] = useState<PaymentModule[]>(
-    initialData?.paymentModules || [
-      {
-        id: "pm-1",
-        type: "bank",
-        name: "Corporate Bank Account",
-        providerName: "GCB Bank Ghana",
-        accountNumber: "1029384756102",
-        accountHolder: "Manuel Darko",
-        isPrimary: true,
-      },
-      {
-        id: "pm-2",
-        type: "momo",
-        name: "MTN Mobile Money Payout",
-        providerName: "MTN MoMo",
-        accountNumber: "0549820094",
-        accountHolder: "Manuel Darko",
-        isPrimary: false,
-      },
-    ]
-  );
+function normalizeModules(raw: any): PaymentModule[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((pm: any, index: number) => ({
+    id: typeof pm?.id === "string" && pm.id ? pm.id : `pm-${index}-${Date.now()}`,
+    type: ["bank", "momo", "paypal", "stripe", "crypto"].includes(pm?.type) ? pm.type : "bank",
+    name: typeof pm?.name === "string" ? pm.name : "",
+    providerName: typeof pm?.providerName === "string" ? pm.providerName : "",
+    accountNumber: typeof pm?.accountNumber === "string" ? pm.accountNumber : "",
+    accountHolder: typeof pm?.accountHolder === "string" ? pm.accountHolder : "",
+    isPrimary: Boolean(pm?.isPrimary),
+  }));
+}
 
+export function PaymentSettingsForm({ onSave, initialData }: PaymentSettingsFormProps) {
+  const [taxId, setTaxId] = useState(initialData?.taxId || "");
+  const [paymentModules, setPaymentModules] = useState<PaymentModule[]>(
+    normalizeModules(initialData?.paymentModules)
+  );
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialData) {
+      setTaxId(initialData.taxId || "");
+      setPaymentModules(normalizeModules(initialData.paymentModules));
+    }
+  }, [initialData]);
 
   const handleAddModule = () => {
     setPaymentModules((prev) => [
       ...prev,
       {
         id: `pm-${Date.now()}`,
-        type: "momo",
-        name: "New Payment Method",
-        providerName: "MTN MoMo",
+        type: "bank",
+        name: "",
+        providerName: "",
         accountNumber: "",
         accountHolder: "",
         isPrimary: prev.length === 0,
@@ -77,16 +78,36 @@ export function PaymentSettingsForm({ onSave, initialData }: PaymentSettingsForm
   };
 
   const handleRemoveModule = (id: string) => {
-    setPaymentModules((prev) => prev.filter((pm) => pm.id !== id));
+    setPaymentModules((prev) => {
+      const remaining = prev.filter((pm) => pm.id !== id);
+      if (remaining.length > 0 && !remaining.some((pm) => pm.isPrimary)) {
+        return remaining.map((pm, index) => ({ ...pm, isPrimary: index === 0 }));
+      }
+      return remaining;
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+    const incomplete = paymentModules.find(
+      (pm) => !pm.name.trim() || !pm.providerName.trim() || !pm.accountNumber.trim() || !pm.accountHolder.trim()
+    );
+    if (incomplete) {
+      setFormError("Each payment module requires a label, provider, account number, and account holder.");
+      return;
+    }
     setSaving(true);
     try {
       await onSave({
-        taxId,
-        paymentModules,
+        taxId: taxId.trim(),
+        paymentModules: paymentModules.map((pm) => ({
+          ...pm,
+          name: pm.name.trim(),
+          providerName: pm.providerName.trim(),
+          accountNumber: pm.accountNumber.trim(),
+          accountHolder: pm.accountHolder.trim(),
+        })),
       });
     } finally {
       setSaving(false);
@@ -114,6 +135,16 @@ export function PaymentSettingsForm({ onSave, initialData }: PaymentSettingsForm
             <Plus className="h-4 w-4 mr-2" /> Add Payment Module
           </Button>
         </div>
+
+        {formError && (
+          <div className="p-3 rounded-xl bg-red-50 text-red-700 border border-red-200 text-sm">{formError}</div>
+        )}
+
+        {paymentModules.length === 0 && (
+          <div className="p-8 rounded-2xl border border-dashed border-gray-300 text-center text-sm text-gray-500">
+            No payment modules configured yet. Add a bank account or mobile money number to receive payouts.
+          </div>
+        )}
 
         {paymentModules.map((pm, idx) => (
           <div key={pm.id} className="p-6 bg-gray-50/50 rounded-2xl border border-gray-200 space-y-4">
@@ -194,7 +225,7 @@ export function PaymentSettingsForm({ onSave, initialData }: PaymentSettingsForm
                   type="text"
                   value={pm.accountNumber}
                   onChange={(e) => handleUpdateModule(pm.id, "accountNumber", e.target.value)}
-                  placeholder="e.g. 1029384756102 or 0549820094"
+                  placeholder="Account number, phone number, or email"
                   className="bg-white rounded-xl text-sm"
                 />
               </div>
@@ -219,6 +250,7 @@ export function PaymentSettingsForm({ onSave, initialData }: PaymentSettingsForm
             type="text"
             value={taxId}
             onChange={(e) => setTaxId(e.target.value)}
+            placeholder="Enter your registered TIN / VAT ID"
             className="rounded-xl border-gray-200 text-sm"
           />
         </div>

@@ -12,7 +12,7 @@ export function BusinessInfoForm({ onSave, initialData }: BusinessInfoFormProps)
   const [address, setAddress] = useState(initialData?.address || "");
   const [city, setCity] = useState(initialData?.city || "");
   const [region, setRegion] = useState(initialData?.region || "");
-  const [country, setCountry] = useState(initialData?.country || "Ghana");
+  const [country, setCountry] = useState(initialData?.country || "");
   const [postalCode, setPostalCode] = useState(initialData?.postalCode || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -21,7 +21,7 @@ export function BusinessInfoForm({ onSave, initialData }: BusinessInfoFormProps)
       setAddress(initialData.address || "");
       setCity(initialData.city || "");
       setRegion(initialData.region || "");
-      setCountry(initialData.country || "Ghana");
+      setCountry(initialData.country || "");
       setPostalCode(initialData.postalCode || "");
     }
   }, [initialData]);

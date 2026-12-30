@@ -1,59 +1,60 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import VendorSidebar from "@/components/vendor/vendor-sidebar";
 import VendorTopbar from "@/components/vendor/vendor-topbar";
 import { Button } from "@/components/ui/button";
-import { DateRangePicker, DateRange } from "@/components/vendor/date-range-picker";
 import { FinanceSummaryCard } from "@/components/vendor/finance-summary-card";
 import { RevenueOverviewChart } from "@/components/vendor/revenue-overview-chart";
 import { EarningsBreakdown } from "@/components/vendor/earnings-breakdown";
 import { PayoutCard } from "@/components/vendor/payout-card";
 import { TransactionTable } from "@/components/vendor/transaction-table";
 import { TransactionDrawer } from "@/components/vendor/transaction-drawer";
-import { WithdrawalDialog } from "@/components/vendor/withdrawal-dialog";
-import { 
-  Download, 
-  FileText,
+import {
+  Download,
   DollarSign,
-  TrendingUp,
   CreditCard,
   Wallet,
   ArrowUpRight,
   Clock,
-  Loader2
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 
 export default function VendorFinancePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [dateRange, setDateRange] = useState<DateRange>("last-30-days");
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
   const [transactionDrawerOpen, setTransactionDrawerOpen] = useState(false);
-  const [withdrawalDialogOpen, setWithdrawalDialogOpen] = useState(false);
 
   const [financeData, setFinanceData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function loadFinance() {
-      try {
-        setIsLoading(true);
-        const res = await apiFetch("/api/vendor/finance");
-        if (res.ok) {
-          const data = await res.json();
-          setFinanceData(data);
-        }
-      } catch (err) {
-        console.error("Failed to fetch vendor finance stats:", err);
-      } finally {
-        setIsLoading(false);
+  const loadFinance = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch("/api/vendor/finance");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to load vendor finance data");
       }
+      setFinanceData(data);
+    } catch (err: any) {
+      setError(err.message || "Failed to load vendor finance data");
+    } finally {
+      setIsLoading(false);
     }
-    loadFinance();
   }, []);
 
+  useEffect(() => {
+    loadFinance();
+  }, [loadFinance]);
+
   const summary = financeData?.summary || {};
+  const changes = financeData?.changes || {};
+  const feeRate = typeof financeData?.feeRate === "number" ? financeData.feeRate : 0;
   const transactions = financeData?.transactions || [];
 
   const handleExportReport = () => {
@@ -63,7 +64,8 @@ export default function VendorFinancePage() {
       ["Transaction ID,Customer,Gross Amount,Fee,Net Amount,Status,Date"]
         .concat(
           transactions.map(
-            (t: any) => `"${t.id}","${t.customer}",${t.grossAmount},${t.fee},${t.netAmount},"${t.status}","${t.date}"`
+            (t: any) =>
+              `"${t.id}","${t.customer || ""}",${t.grossAmount},${t.fee},${t.netAmount},"${t.status}","${t.date}"`
           )
         )
         .join("\n");
@@ -84,12 +86,11 @@ export default function VendorFinancePage() {
     }
   };
 
+  const feePercentLabel = `${(feeRate * 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}%`;
+
   return (
     <div className="min-h-screen bg-gray-50 flex">
-      <VendorSidebar
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-      />
+      <VendorSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="flex-1 flex flex-col min-w-0">
         <VendorTopbar
@@ -102,21 +103,20 @@ export default function VendorFinancePage() {
 
         <main className="flex-1 overflow-auto">
           <div className="p-6 lg:p-8 max-w-[1600px] mx-auto">
-            {/* Page Header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8 gap-4">
               <div>
                 <h1 className="text-3xl font-extrabold text-gray-900 mb-1">
                   Financial Dashboard
                 </h1>
                 <p className="text-gray-600 text-sm">
-                  Track real store gross earnings, platform commissions, net payouts, and transaction history.
+                  Track real store gross earnings, platform commissions, and order transaction history.
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <DateRangePicker value={dateRange} onChange={setDateRange} />
                 <Button
                   variant="outline"
                   onClick={handleExportReport}
+                  disabled={transactions.length === 0}
                   className="h-10 px-4 border-gray-200 hover:bg-gray-50 rounded-xl"
                 >
                   <Download className="h-4 w-4 mr-2" />
@@ -130,69 +130,75 @@ export default function VendorFinancePage() {
                 <Loader2 className="h-10 w-10 text-emerald-600 animate-spin mx-auto mb-3" />
                 <p className="text-gray-500 font-medium text-sm">Loading financial data...</p>
               </div>
+            ) : error ? (
+              <div className="py-24 text-center bg-white rounded-2xl border border-red-200 shadow-sm">
+                <AlertCircle className="h-10 w-10 text-red-500 mx-auto mb-3" />
+                <p className="text-red-700 text-sm mb-4">{error}</p>
+                <Button onClick={loadFinance} variant="outline" className="rounded-xl">
+                  Try Again
+                </Button>
+              </div>
             ) : (
               <>
-                {/* Financial Summary Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
                   <FinanceSummaryCard
                     title="Gross Sales"
                     value={summary.grossRevenue || 0}
-                    change={12.5}
-                    trend="up"
+                    change={changes.grossRevenue ?? undefined}
+                    trend={typeof changes.grossRevenue === "number" && changes.grossRevenue < 0 ? "down" : "up"}
                     icon={DollarSign}
-                    description="Customer purchases before fees"
+                    description="Completed customer purchases before fees"
                   />
                   <FinanceSummaryCard
                     title="Platform Commission"
                     value={summary.platformFees || 0}
-                    change={10.0}
-                    trend="up"
+                    change={changes.platformFees ?? undefined}
+                    trend={typeof changes.platformFees === "number" && changes.platformFees < 0 ? "down" : "up"}
                     icon={CreditCard}
-                    description="Standard marketplace commission (10%)"
+                    description={`Marketplace commission (${feePercentLabel})`}
                   />
                   <FinanceSummaryCard
                     title="Net Earnings"
                     value={summary.netEarnings || 0}
-                    change={14.2}
-                    trend="up"
+                    change={changes.netEarnings ?? undefined}
+                    trend={typeof changes.netEarnings === "number" && changes.netEarnings < 0 ? "down" : "up"}
                     icon={Wallet}
                     description="Your net store earnings"
                     highlight={true}
                   />
                   <FinanceSummaryCard
-                    title="Pending Payouts"
+                    title="Pending Orders"
                     value={summary.pendingPayouts || 0}
                     icon={Clock}
-                    description="In-flight processing orders"
+                    description="Net earnings from orders not yet delivered"
                   />
                   <FinanceSummaryCard
-                    title="Completed Payouts"
+                    title="Completed Orders"
                     value={summary.completedPayouts || 0}
-                    change={15.0}
-                    trend="up"
+                    change={changes.completedPayouts ?? undefined}
+                    trend={typeof changes.completedPayouts === "number" && changes.completedPayouts < 0 ? "down" : "up"}
                     icon={ArrowUpRight}
-                    description="Completed delivered orders"
+                    description="Net earnings from delivered orders"
                   />
                 </div>
 
-                {/* Revenue Overview Chart */}
                 <div className="mb-8">
-                  <RevenueOverviewChart />
+                  <RevenueOverviewChart data={financeData?.revenueSeries} />
                 </div>
 
-                {/* Earnings Breakdown and Payout Card */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-                  <EarningsBreakdown />
+                  <EarningsBreakdown
+                    grossRevenue={summary.grossRevenue || 0}
+                    platformFees={summary.platformFees || 0}
+                    netEarnings={summary.netEarnings || 0}
+                    feeRate={feeRate}
+                  />
                   <PayoutCard
-                    availableBalance={summary.completedPayouts || 0}
-                    pendingAmount={summary.pendingPayouts || 0}
-                    nextPayoutDate="Automatic Bi-Weekly Payout"
-                    minimumPayout={50}
-                    onWithdraw={() => setWithdrawalDialogOpen(true)}
+                    completedPayouts={summary.completedPayouts || 0}
+                    pendingPayouts={summary.pendingPayouts || 0}
                   />
                 </div>
 
-                {/* Transaction History */}
                 <TransactionTable
                   transactions={transactions}
                   onViewDetails={handleViewTransaction}
@@ -203,21 +209,10 @@ export default function VendorFinancePage() {
         </main>
       </div>
 
-      {/* Transaction Details Drawer */}
       <TransactionDrawer
         transaction={selectedTransaction}
         isOpen={transactionDrawerOpen}
         onClose={() => setTransactionDrawerOpen(false)}
-      />
-
-      {/* Withdrawal Dialog */}
-      <WithdrawalDialog
-        isOpen={withdrawalDialogOpen}
-        onClose={() => setWithdrawalDialogOpen(false)}
-        availableBalance={summary.completedPayouts || 0}
-        minimumAmount={50}
-        paymentMethods={[]}
-        onSubmit={() => setWithdrawalDialogOpen(false)}
       />
     </div>
   );

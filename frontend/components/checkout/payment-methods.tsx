@@ -58,7 +58,7 @@ export default function PaymentMethods({
 
   const mobileMoneyMethod =
     paymentMethods.find((method: any) => method.id === "mobile_money") || paymentMethods[0] || null;
-  const methodLabel = mobileMoneyMethod?.label || "Mobile Money";
+  const methodLabel = mobileMoneyMethod?.label || "Payment method";
   const providers = Array.isArray(mobileMoneyMethod?.providers) ? mobileMoneyMethod.providers : [];
   const providerNames = providers
     .map((provider: any) => String(provider?.shortLabel || provider?.label || provider?.value || "").trim())
@@ -98,7 +98,8 @@ export default function PaymentMethods({
     const p = (provider || "").toLowerCase();
     if (p.includes("mtn")) return { name: "MTN MoMo", bg: "bg-amber-100 text-amber-900 border-amber-300" };
     if (p.includes("telecel") || p.includes("voda")) return { name: "Telecel Cash", bg: "bg-red-100 text-red-900 border-red-300" };
-    return { name: "AT Money", bg: "bg-blue-100 text-blue-900 border-blue-300" };
+    if (p.includes("at")) return { name: "AT Money", bg: "bg-blue-100 text-blue-900 border-blue-300" };
+    return { name: provider || "Mobile Money", bg: "bg-gray-100 text-gray-800 border-gray-300" };
   };
 
   return (
@@ -122,7 +123,7 @@ export default function PaymentMethods({
                 : providersError
                 ? providersError
                 : providerNames.length > 0
-                ? `Fast, instant authorization via ${providerNames.join(", ")}`
+                ? `Supported networks: ${providerNames.join(", ")}`
                 : "No payment providers are currently available."}
             </p>
           </div>
@@ -149,8 +150,8 @@ export default function PaymentMethods({
             {savedPaymentMethods.map((pm) => {
               const badge = getProviderBadge(pm.provider || pm.details?.provider);
               const isSelected = selectedPaymentMethod?.id === pm.id;
-              const phoneDisplay = pm.phone || pm.accountNumber || pm.details?.phone || "024 XXX XXXX";
-              const holderDisplay = pm.accountName || pm.details?.accountName || "Account Holder";
+              const phoneDisplay = pm.phone || pm.accountNumber || pm.details?.phone || "Number not provided";
+              const holderDisplay = pm.accountName || pm.details?.accountName || "Name not provided";
 
               return (
                 <div

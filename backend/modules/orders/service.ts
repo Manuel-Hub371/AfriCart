@@ -9,7 +9,7 @@ function toOrderItemDTO(item: any): OrderItemDTO {
     id: item.id,
     orderId: item.orderId,
     productId: item.productId,
-    productName: item.product?.name ?? "Unknown Product",
+    productName: item.product?.name ?? "Unavailable product",
     productImage: item.product?.images?.[0] ?? null,
     quantity: item.quantity,
     price: Number(item.price),
@@ -18,7 +18,8 @@ function toOrderItemDTO(item: any): OrderItemDTO {
     campaignId: item.campaignId ?? null,
     campaignName: item.campaignName ?? null,
     storeId: item.storeId,
-    storeName: item.store?.name ?? item.product?.store?.name ?? "Store",
+    storeName: item.store?.name ?? item.product?.store?.name ?? undefined,
+    sku: item.product?.sku ?? item.variant?.sku ?? null,
   };
 }
 
@@ -35,8 +36,11 @@ function toOrderDTO(order: any): OrderDTO {
     customerEmail: customerUser?.email,
     status: order.status,
     totalAmount: Number(order.totalAmount),
+    shippingAmount: Number(order.shippingAmount ?? 0),
+    shippingSelections: order.shippingSelections ?? null,
     shippingAddress: order.shippingAddress ?? null,
     paymentMethod: order.paymentMethod ?? null,
+    paymentMethodId: order.paymentMethodId ?? null,
     paymentStatus: order.paymentStatus,
     createdAt: order.createdAt instanceof Date ? order.createdAt.toISOString() : order.createdAt,
     updatedAt: order.updatedAt instanceof Date ? order.updatedAt.toISOString() : order.updatedAt,

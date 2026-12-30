@@ -192,62 +192,12 @@ export function normalizeImages(imageInput: any): string[] {
 }
 
 /**
- * Returns a category-aware Unsplash fallback image URL if an uploaded image is unavailable or fails to load.
+ * Neutral missing-image placeholder (no stock photography or wrong-product imagery).
+ * Kept for callers that need a guaranteed renderable src after an image fails.
  */
-export function getCategoryFallbackImage(productName?: string, categoryOrBrand?: string): string {
-  const text = `${productName || ""} ${categoryOrBrand || ""}`.toLowerCase();
-  if (
-    text.includes("phone") ||
-    text.includes("smart") ||
-    text.includes("mobile") ||
-    text.includes("tech") ||
-    text.includes("electronic") ||
-    text.includes("gadget") ||
-    text.includes("laptop") ||
-    text.includes("camera")
-  ) {
-    return "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop&q=80";
-  }
-  if (
-    text.includes("fashion") ||
-    text.includes("cloth") ||
-    text.includes("wear") ||
-    text.includes("apparel") ||
-    text.includes("shirt") ||
-    text.includes("shoe") ||
-    text.includes("dress")
-  ) {
-    return "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=600&auto=format&fit=crop&q=80";
-  }
-  if (
-    text.includes("home") ||
-    text.includes("living") ||
-    text.includes("chair") ||
-    text.includes("furniture") ||
-    text.includes("decor") ||
-    text.includes("lamp") ||
-    text.includes("bed")
-  ) {
-    return "https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?w=600&auto=format&fit=crop&q=80";
-  }
-  if (
-    text.includes("beauty") ||
-    text.includes("care") ||
-    text.includes("skin") ||
-    text.includes("hair") ||
-    text.includes("cosmetic") ||
-    text.includes("perfume")
-  ) {
-    return "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=600&auto=format&fit=crop&q=80";
-  }
-  if (
-    text.includes("food") ||
-    text.includes("grocery") ||
-    text.includes("drink") ||
-    text.includes("snack") ||
-    text.includes("beverage")
-  ) {
-    return "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&auto=format&fit=crop&q=80";
-  }
-  return "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80";
+export const MISSING_IMAGE_PLACEHOLDER =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'%3E%3Crect width='600' height='600' fill='%23eef0ec'/%3E%3Cpath d='M180 380l80-95 62 72 42-50 56 73H180z' fill='%23c6cdc4'/%3E%3Ccircle cx='230' cy='225' r='28' fill='%23c6cdc4'/%3E%3C/svg%3E";
+
+export function getCategoryFallbackImage(_productName?: string, _categoryOrBrand?: string): string {
+  return MISSING_IMAGE_PLACEHOLDER;
 }

@@ -50,6 +50,9 @@ export async function POST(req: NextRequest) {
     if (!message || !message.trim()) {
       return NextResponse.json({ error: "Message description is required" }, { status: 400 });
     }
+    if (!category || !String(category).trim()) {
+      return NextResponse.json({ error: "Support category is required" }, { status: 400 });
+    }
 
     const count = await db.supportTicket.count();
     const ticketNumber = `TKT-${10000 + count + 1}`;
@@ -59,7 +62,7 @@ export async function POST(req: NextRequest) {
         ticketNumber,
         userId,
         subject: subject.trim(),
-        category: category || "General",
+        category: String(category).trim(),
         priority: priority || "medium",
         status: "open",
         message: message.trim(),

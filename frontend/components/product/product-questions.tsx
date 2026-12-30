@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,9 +23,10 @@ interface ProductQuestionsProps {
   storeName?: string;
 }
 
-export function ProductQuestions({ productId, initialQuestions = [], storeName = "Merchant" }: ProductQuestionsProps) {
-  const [questions, setQuestions] = useState<Question[]>(initialQuestions);
-  const [isLoading, setIsLoading] = useState(false);
+export function ProductQuestions({ productId, initialQuestions, storeName }: ProductQuestionsProps) {
+  const [questions, setQuestions] = useState<Question[]>(initialQuestions ?? []);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
 
   const [newQuestionText, setNewQuestionText] = useState("");
@@ -33,25 +34,40 @@ export function ProductQuestions({ productId, initialQuestions = [], storeName =
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [votedMap, setVotedMap] = useState<Record<string, boolean>>({});
+  const [votingId, setVotingId] = useState<string | null>(null);
+
+  const loadQuestions = useCallback(async (isCancelled?: () => boolean) => {
+    if (!productId) return;
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      const res = await apiFetch(`/api/products/${productId}/questions`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to load questions");
+      }
+      if (isCancelled?.()) return;
+      setQuestions(Array.isArray(data.questions) ? data.questions : []);
+    } catch (err: any) {
+      if (isCancelled?.()) return;
+      setLoadError(err.message || "Failed to load questions");
+    } finally {
+      if (!isCancelled?.()) setIsLoading(false);
+    }
+  }, [productId]);
 
   useEffect(() => {
-    if (!productId) return;
-    async function loadQuestions() {
-      try {
-        setIsLoading(true);
-        const res = await apiFetch(`/api/products/${productId}/questions`);
-        if (res.ok) {
-          const data = await res.json();
-          setQuestions(data.questions || []);
-        }
-      } catch {
-        // ignore
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadQuestions();
-  }, [productId]);
+    let cancelled = false;
+    setQuestions(initialQuestions ?? []);
+    setShowForm(false);
+    setSubmitError(null);
+    setSubmitSuccess(null);
+    setVotedMap({});
+    loadQuestions(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
+  }, [productId, loadQuestions]);
 
   const handleSubmitQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,12 +101,30 @@ export function ProductQuestions({ productId, initialQuestions = [], storeName =
     }
   };
 
-  const handleHelpfulVote = (qId: string) => {
-    if (votedMap[qId]) return;
-    setVotedMap((prev) => ({ ...prev, [qId]: true }));
-    setQuestions((prev) =>
-      prev.map((q) => (q.id === qId ? { ...q, helpfulVotes: q.helpfulVotes + 1 } : q))
-    );
+  const handleHelpfulVote = async (qId: string) => {
+    if (votedMap[qId] || votingId) return;
+    setVotingId(qId);
+    try {
+      const res = await apiFetch(`/api/products/${productId}/questions/${qId}/helpful`, {
+        method: "POST",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to record helpful vote");
+      }
+      setVotedMap((prev) => ({ ...prev, [qId]: true }));
+      setQuestions((prev) =>
+        prev.map((q) =>
+          q.id === qId
+            ? { ...q, helpfulVotes: typeof data.helpfulVotes === "number" ? data.helpfulVotes : q.helpfulVotes }
+            : q
+        )
+      );
+    } catch (err: any) {
+      setLoadError(err.message || "Failed to record helpful vote");
+    } finally {
+      setVotingId(null);
+    }
   };
 
   return (
@@ -153,7 +187,16 @@ export function ProductQuestions({ productId, initialQuestions = [], storeName =
       )}
 
       {isLoading ? (
-        <div className="py-8 text-center text-gray-500 text-sm">Loading questions...</div>
+        <div className="py-8 text-center text-gray-500 text-sm flex items-center justify-center gap-2">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading questions...
+        </div>
+      ) : loadError ? (
+        <Card className="p-6 text-center rounded-2xl border border-red-200 bg-red-50/40">
+          <p className="text-sm text-red-700 mb-3">{loadError}</p>
+          <Button variant="outline" size="sm" onClick={() => loadQuestions()} className="rounded-xl">
+            Try Again
+          </Button>
+        </Card>
       ) : questions.length === 0 ? (
         <Card className="p-8 text-center text-gray-500 rounded-2xl border-dashed">
           No questions asked yet for this product. Be the first to ask!
@@ -189,7 +232,7 @@ export function ProductQuestions({ productId, initialQuestions = [], storeName =
                     <Store className="h-5 w-5 text-emerald-600 flex-shrink-0 mt-0.5" />
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-xs font-bold text-emerald-800 uppercase">{storeName} (Seller)</span>
+                        <span className="text-xs font-bold text-emerald-800 uppercase">{storeName ? `${storeName} (Seller)` : "Seller"}</span>
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                         <span className="text-[10px] text-gray-400">{formattedADate}</span>
                       </div>
@@ -198,7 +241,7 @@ export function ProductQuestions({ productId, initialQuestions = [], storeName =
                   </div>
                 ) : (
                   <div className="pl-4 border-l-2 border-amber-300 text-xs text-amber-700 italic bg-amber-50/50 p-2.5 rounded-r-xl">
-                    Awaiting response from {storeName}...
+                    Awaiting response from {storeName || "the seller"}...
                   </div>
                 )}
 
@@ -207,7 +250,7 @@ export function ProductQuestions({ productId, initialQuestions = [], storeName =
                   <span>Is this helpful?</span>
                   <button
                     onClick={() => handleHelpfulVote(q.id)}
-                    disabled={votedMap[q.id]}
+                    disabled={votedMap[q.id] || votingId === q.id}
                     className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border transition-colors ${
                       votedMap[q.id]
                         ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-bold"

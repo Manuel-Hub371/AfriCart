@@ -38,24 +38,25 @@ export async function POST(
   try {
     const { id } = await params;
     const body = await req.json();
-    const { question, customerName } = body;
+    const { question } = body;
 
     if (!question || !question.trim()) {
       return NextResponse.json({ error: "Question content is required" }, { status: 400 });
     }
 
     const userId = await getAuthenticatedUserId();
-    let name = customerName || "Customer";
-
-    if (userId) {
-      const user = await db.user.findUnique({
-        where: { id: userId },
-        select: { firstName: true, lastName: true },
-      });
-      if (user) {
-        name = `${user.firstName} ${user.lastName}`;
-      }
+    if (!userId) {
+      return NextResponse.json({ error: "Please sign in to ask a question" }, { status: 401 });
     }
+
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { firstName: true, lastName: true },
+    });
+    if (!user) {
+      return NextResponse.json({ error: "Please sign in to ask a question" }, { status: 401 });
+    }
+    const name = [user.firstName, user.lastName].filter(Boolean).join(" ") || "Anonymous";
 
     const newQuestion = await db.productQuestion.create({
       data: {

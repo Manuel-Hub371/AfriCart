@@ -11,7 +11,7 @@ interface OrderDetail {
   totalAmount: number; createdAt: string; shippingAddress?: any;
   orderItems: Array<{ id: string; productName: string; productImage?: string | null; quantity: number; price: number; storeName: string; }>;
 }
-function money(n: number) { return `GH?${Number(n || 0).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
+function money(n: number) { return `GH₵${Number(n || 0).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
 function statusClass(status: string) {
   const s = String(status || "").toUpperCase();
   if (s === "DELIVERED") return "delivered";
@@ -26,18 +26,25 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [retryKey, setRetryKey] = useState(0);
+
   useEffect(() => {
+    let active = true;
     (async () => {
+      setOrder(null);
       try {
         setLoading(true); setError(null);
         const res = await apiFetch(`/api/orders/${orderId}`);
-        if (!res.ok) { const err = await res.json(); throw new Error(err.error || "Failed to load order details"); }
+        if (!active) return;
+        if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || "Failed to load order details"); }
         const data = await res.json();
-        setOrder(data.order);
-      } catch (err: any) { setError(err.message); }
-      finally { setLoading(false); }
+        if (!active) return;
+        setOrder(data.order || null);
+      } catch (err: any) { if (active) setError(err.message || "Failed to load order details"); }
+      finally { if (active) setLoading(false); }
     })();
-  }, [orderId]);
+    return () => { active = false; };
+  }, [orderId, retryKey]);
 
   const title = order ? `Order #${order.id.slice(0, 8).toUpperCase()}` : "Order Details";
   const subtitle = order ? `Placed on ${new Date(order.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}` : undefined;
@@ -48,9 +55,14 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       {loading ? (
         <div className="empty-box">Loading order details...</div>
       ) : error || !order ? (
-        <div className="empty-box">{error || "Unable to locate order information."} <Link href="/profile/orders" className="text-link">Back to Orders</Link></div>
+        <div className="empty-box">{error || "Unable to locate order information."} <button type="button" className="text-link" style={{background:"none",border:0,cursor:"pointer"}} onClick={() => setRetryKey((k) => k + 1)}>Try again</button> <Link href="/profile/orders" className="text-link">Back to Orders</Link></div>
       ) : (() => {
-        const addr = typeof order.shippingAddress === "string" ? JSON.parse(order.shippingAddress) : order.shippingAddress || {};
+        let addr: any = {};
+        if (typeof order.shippingAddress === "string") {
+          try { addr = JSON.parse(order.shippingAddress) || {}; } catch { addr = {}; }
+        } else if (order.shippingAddress && typeof order.shippingAddress === "object") {
+          addr = order.shippingAddress;
+        }
         return (
           <div className="detail-grid">
             <div className="panel panel-pad">
@@ -70,7 +82,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                         <img src={img} alt={item.productName} style={{ width: 56, height: 56, borderRadius: 6, objectFit: "cover", background: "#f1f2ef", flexShrink: 0 }} onError={(e) => { const t = e.currentTarget; const fb = getCategoryFallbackImage(item.productName); if (t.src !== fb) t.src = fb; }} />
                         <div style={{ minWidth: 0 }}>
                           <strong style={{ fontSize: 12, display: "block" }}>{item.productName}</strong>
-                          <div className="muted">Store: {item.storeName} ? Qty: {item.quantity}</div>
+                          <div className="muted">{item.storeName ? `Store: ${item.storeName} · ` : ""}Qty: {item.quantity}</div>
                         </div>
                       </div>
                       <div style={{ textAlign: "right", flexShrink: 0 }}>
@@ -92,7 +104,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
               </div>
               <div className="panel panel-pad">
                 <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>Payment Information</h3>
-                <div className="muted">{order.paymentMethod || "Standard Payment"}</div>
+                <div className="muted">{order.paymentMethod || "Payment method not recorded"}</div>
               </div>
               <div className="panel panel-pad">
                 <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>Shipping Destination</h3>
@@ -104,7 +116,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                     <div>{addr.city}, {addr.region}</div>
                     <div>{addr.country}</div>
                   </div>
-                ) : <div className="muted">Standard delivery location</div>}
+                ) : <div className="muted">Shipping address unavailable</div>}
               </div>
             </div>
           </div>

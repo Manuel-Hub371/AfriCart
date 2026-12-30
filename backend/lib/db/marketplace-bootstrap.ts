@@ -25,6 +25,9 @@ export interface MarketplaceBootstrapResult {
 }
 
 export async function ensureDemoMarketplace(prisma: PrismaClient): Promise<MarketplaceBootstrapResult> {
+  if (process.env.NODE_ENV === "production") {
+    return { seeded: false, reason: "demo_disabled_in_production" };
+  }
   const email = (process.env.DEMO_VENDOR_EMAIL || "demo@africart.com").trim().toLowerCase();
   // No hardcoded password fallback: demo credentials must be supplied explicitly
   // via env, otherwise seeding is skipped. This prevents a known-credential

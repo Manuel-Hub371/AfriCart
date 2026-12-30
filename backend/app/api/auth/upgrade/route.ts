@@ -97,13 +97,18 @@ export async function POST(req: Request) {
       : String(storeName).trim();
 
     // Category Slugs Validation
-    const rawCategories: string[] = Array.isArray(storeCategories) && storeCategories.length > 0
+    const rawCategories: string[] = (Array.isArray(storeCategories) && storeCategories.length > 0
       ? storeCategories
       : Array.isArray(storeCategorySlugs) && storeCategorySlugs.length > 0
       ? storeCategorySlugs
-      : (typeof storeCategory === "string" && storeCategory.trim() ? storeCategory.split(",").map((s) => s.trim()) : ["electronics-gadget"]);
+      : (typeof storeCategory === "string" && storeCategory.trim() ? storeCategory.split(",").map((s) => s.trim()) : []))
+      .map((slug: any) => String(slug ?? "").trim())
+      .filter(Boolean);
 
     const categorySlugs = Array.from(new Set(rawCategories));
+    if (categorySlugs.length === 0) {
+      return NextResponse.json({ message: "At least one store category is required" }, { status: 400 });
+    }
     for (const slug of categorySlugs) {
       if (!isValidStoreCategorySlug(slug)) {
         return NextResponse.json({ message: `Invalid store category slug: ${slug}` }, { status: 400 });
@@ -165,7 +170,7 @@ export async function POST(req: Request) {
         data: {
           userId: user.id,
           businessName: normalizedBusinessName,
-          businessCategory: categorySlugs[0] || "electronics-gadget",
+          businessCategory: categorySlugs[0],
           businessType: cleanBusinessType,
           country,
           region,
@@ -215,7 +220,7 @@ export async function POST(req: Request) {
           description: normalizedFullDescription || null,
           shortDescription: normalizedShortDescription,
           fullDescription: normalizedFullDescription || null,
-          category: categoryRecords[0]?.name || "Electronics & Gadgets",
+          category: categoryRecords[0]?.name ?? null,
           businessType: cleanBusinessType,
           country,
           region,

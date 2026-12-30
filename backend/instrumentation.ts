@@ -33,9 +33,11 @@ export async function register() {
     // only runs there when SEED_DEMO_DATA is explicitly "true". In every other
     // environment it runs unless explicitly "false". This prevents a production
     // database from being silently seeded with a demo vendor on a cold start.
+    // Demo fixtures are strictly development/test-only and opt-in. Production
+    // never seeds demo vendors/stores/products, even if SEED_DEMO_DATA is set.
     const seedDemo = (process.env.SEED_DEMO_DATA || "").trim().toLowerCase();
     const isProduction = process.env.NODE_ENV === "production";
-    const demoAllowed = seedDemo === "true" || (!isProduction && seedDemo !== "false");
+    const demoAllowed = !isProduction && seedDemo === "true";
     if (demoAllowed) {
       try {
         const { ensureDemoMarketplaceIfEmpty } = await import("@/lib/db/marketplace-bootstrap");

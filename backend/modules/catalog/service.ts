@@ -431,19 +431,25 @@ export class CatalogService {
         createdAt: st.createdAt.toISOString(),
         joinedDate: (vp?.createdAt || st.createdAt).toLocaleDateString("en-US", { month: "short", year: "numeric" }),
       },
-      reviews: productReviews.map((r: any) => ({
-        id: r.id,
-        rating: r.rating,
-        comment: r.comment,
-        vendorReply: r.vendorReply || null,
-        vendorRepliedAt: r.vendorRepliedAt ? r.vendorRepliedAt.toISOString() : null,
-        helpfulVotes: r.helpfulVotes || 0,
-        images: Array.isArray(r.images) ? (r.images as string[]) : [],
-        isVerifiedPurchase: r.isVerifiedPurchase ?? true,
-        customerName: r.customerProfile?.user ? `${r.customerProfile.user.firstName} ${r.customerProfile.user.lastName}` : "Verified Buyer",
-        avatar: r.customerProfile?.user?.avatar || null,
-        createdAt: r.createdAt.toISOString(),
-      })),
+      reviews: productReviews.map((r: any) => {
+        const reviewerName = [r.customerProfile?.user?.firstName, r.customerProfile?.user?.lastName]
+          .filter(Boolean)
+          .join(" ")
+          .trim();
+        return {
+          id: r.id,
+          rating: r.rating,
+          comment: r.comment,
+          vendorReply: r.vendorReply || null,
+          vendorRepliedAt: r.vendorRepliedAt ? r.vendorRepliedAt.toISOString() : null,
+          helpfulVotes: r.helpfulVotes || 0,
+          images: Array.isArray(r.images) ? (r.images as string[]) : [],
+          isVerifiedPurchase: Boolean(r.isVerifiedPurchase),
+          customerName: reviewerName || "Anonymous",
+          avatar: r.customerProfile?.user?.avatar || null,
+          createdAt: r.createdAt.toISOString(),
+        };
+      }),
       createdAt: product.createdAt.toISOString(),
     };
   }
@@ -471,11 +477,11 @@ export class CatalogService {
     
     let result = stores.map((s: any) => {
       const vp = s.vendorProfile;
-      const city = s.city || vp?.city;
-      const region = s.region || vp?.region;
-      const country = s.country || vp?.country || "Ghana";
+      const city = s.city || vp?.city || null;
+      const region = s.region || vp?.region || null;
+      const country = s.country || vp?.country || null;
       const locationParts = [city, region, country].filter(Boolean);
-      const locationStr = locationParts.length > 0 ? locationParts.join(", ") : "Accra, Ghana";
+      const locationStr = locationParts.length > 0 ? locationParts.join(", ") : null;
 
       let totalRatingSum = 0;
       let totalRatingCount = 0;
@@ -511,13 +517,13 @@ export class CatalogService {
         fullDescription,
         logo: s.logo,
         banner: s.banner,
-        category: s.category || (categoriesList[0]?.name ?? "Electronics & Gadgets"),
+        category: s.category || categoriesList[0]?.name || null,
         categories: categoriesList,
         categorySlugs: categorySlugsList,
-        businessType: s.businessType || "Indivual",
-        city: city || null,
-        region: region || null,
-        country: country || "Ghana",
+        businessType: s.businessType || vp?.businessType || null,
+        city,
+        region,
+        country,
         location: locationStr,
         rating: averageRating,
         numReviews: totalRatingCount,
@@ -546,8 +552,12 @@ export class CatalogService {
     }
 
     const vp = store.vendorProfile;
-    const locationParts = [vp?.city, vp?.region, vp?.country].filter(Boolean);
-    const locationStr = locationParts.length > 0 ? locationParts.join(", ") : "Accra, Ghana";
+    const locationParts = [
+      store.city || vp?.city,
+      store.region || vp?.region,
+      store.country || vp?.country,
+    ].filter(Boolean);
+    const locationStr = locationParts.length > 0 ? locationParts.join(", ") : null;
 
     const allReviews: any[] = [];
     let totalRatingsSum = 0;
@@ -563,8 +573,12 @@ export class CatalogService {
             rating: r.rating,
             comment: r.comment,
             productName: p.name,
-            customerName: `${r.customerProfile.user.firstName} ${r.customerProfile.user.lastName}`,
-            avatar: r.customerProfile.user.avatar || null,
+            customerName:
+              [r.customerProfile?.user?.firstName, r.customerProfile?.user?.lastName]
+                .filter(Boolean)
+                .join(" ")
+                .trim() || "Anonymous",
+            avatar: r.customerProfile?.user?.avatar || null,
             createdAt: r.createdAt.toISOString(),
           });
         });
@@ -591,7 +605,7 @@ export class CatalogService {
       id: store.id,
       name: store.name,
       slug: store.slug,
-      description: shortDescription || "Welcome to our store! We offer quality products and excellent customer service across Africa.",
+      description: shortDescription,
       shortDescription,
       fullDescription,
       logo: store.logo,
@@ -626,9 +640,34 @@ export class CatalogService {
       activeRefundPolicy,
       activeReturnPolicy,
       activeWarrantyPolicy,
-      shippingPolicy: activeShippingPolicy ? `${activeShippingPolicy.name}: Processing time ${activeShippingPolicy.processingTime || "1-2 days"}. Delivery ${activeShippingPolicy.deliveryTime || ""}. ${activeShippingPolicy.description || ""}` : (store.shippingPolicy || null),
-      returnPolicy: activeReturnPolicy ? `${activeReturnPolicy.name}: Return window is ${activeReturnPolicy.returnWindow || "14 days"}. ${activeReturnPolicy.returnConditions || ""}` : (store.returnPolicy || null),
-      refundPolicy: activeRefundPolicy ? `${activeRefundPolicy.name}: Refund method is ${activeRefundPolicy.refundType || "FULL_REFUND"}. ${activeRefundPolicy.conditions || ""}` : (store.refundPolicy || null),
+      shippingPolicy: activeShippingPolicy
+        ? [
+            activeShippingPolicy.name,
+            activeShippingPolicy.processingTime ? `Processing time ${activeShippingPolicy.processingTime}.` : null,
+            activeShippingPolicy.deliveryTime ? `Delivery ${activeShippingPolicy.deliveryTime}.` : null,
+            activeShippingPolicy.description || null,
+          ]
+            .filter(Boolean)
+            .join(" ")
+        : (store.shippingPolicy || null),
+      returnPolicy: activeReturnPolicy
+        ? [
+            activeReturnPolicy.name,
+            activeReturnPolicy.returnWindow ? `Return window is ${activeReturnPolicy.returnWindow}.` : null,
+            activeReturnPolicy.returnConditions || null,
+          ]
+            .filter(Boolean)
+            .join(" ")
+        : (store.returnPolicy || null),
+      refundPolicy: activeRefundPolicy
+        ? [
+            activeRefundPolicy.name,
+            activeRefundPolicy.refundType ? `Refund method is ${activeRefundPolicy.refundType}.` : null,
+            activeRefundPolicy.conditions || null,
+          ]
+            .filter(Boolean)
+            .join(" ")
+        : (store.refundPolicy || null),
       privacyPolicy: assignedPrivacyPolicy ? `${assignedPrivacyPolicy.name}: ${assignedPrivacyPolicy.description || ""} ${assignedPrivacyPolicy.termsConditions || ""}` : (store.privacyPolicy || null),
       termsConditions: assignedStorePolicy ? `${assignedStorePolicy.name}: ${assignedStorePolicy.description || ""} ${assignedStorePolicy.termsConditions || ""}` : (store.termsConditions || null),
       rating: averageRating,

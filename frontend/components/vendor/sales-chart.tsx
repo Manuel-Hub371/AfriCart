@@ -16,9 +16,7 @@ interface SalesChartProps {
 }
 
 export function SalesChart({ data }: SalesChartProps) {
-  const chartData = data && data.length > 0 ? data : [
-    { category: "General", sales: 0, orders: 0 },
-  ];
+  const chartData = data && data.length > 0 ? data : [];
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6">
@@ -27,6 +25,13 @@ export function SalesChart({ data }: SalesChartProps) {
         <p className="text-xs text-gray-500 font-medium">Revenue distribution across store categories from live database records</p>
       </div>
       
+      {chartData.length === 0 ? (
+        <div className="h-80 flex items-center justify-center text-center p-6 bg-gray-50/50 rounded-xl border border-dashed border-gray-200">
+          <p className="text-sm text-gray-500">
+            No category sales yet. Sales by category will appear once your store has completed orders.
+          </p>
+        </div>
+      ) : (
       <div className="h-80">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData}>
@@ -41,7 +46,7 @@ export function SalesChart({ data }: SalesChartProps) {
               stroke="#6b7280"
               fontSize={12}
               tickLine={false}
-              tickFormatter={(value) => `$${value}`}
+              tickFormatter={(value) => `GH₵${value}`}
             />
             <Tooltip
               contentStyle={{
@@ -50,7 +55,7 @@ export function SalesChart({ data }: SalesChartProps) {
                 borderRadius: "12px",
               }}
               formatter={(value: any, name: any) => [
-                name === "sales" || name === "Sales" ? `$${Number(value || 0).toFixed(2)}` : value,
+                name === "sales" || name === "Sales" ? `GH₵${Number(value || 0).toFixed(2)}` : value,
                 name === "sales" || name === "Sales" ? "Sales" : "Orders"
               ]}
             />
@@ -59,6 +64,7 @@ export function SalesChart({ data }: SalesChartProps) {
           </BarChart>
         </ResponsiveContainer>
       </div>
+      )}
     </div>
   );
 }

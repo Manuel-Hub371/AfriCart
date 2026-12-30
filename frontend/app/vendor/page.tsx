@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Loader2,
   CheckCircle,
+  RefreshCw,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,22 +34,27 @@ export default function VendorDashboardPage() {
   const { user } = useAuth();
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadDashboard = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const res = await apiFetch("/api/vendor/dashboard");
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to load vendor dashboard");
+      }
+      const data = await res.json();
+      setDashboardData(data);
+    } catch (err: any) {
+      setError(err.message || "Failed to load vendor dashboard");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
-    async function loadDashboard() {
-      try {
-        setIsLoading(true);
-        const res = await apiFetch("/api/vendor/dashboard");
-        if (res.ok) {
-          const data = await res.json();
-          setDashboardData(data);
-        }
-      } catch (err) {
-        console.error("Failed to fetch vendor dashboard:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
     loadDashboard();
   }, []);
 
@@ -75,7 +81,7 @@ export default function VendorDashboardPage() {
           <div className="mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-3xl font-extrabold text-gray-900 mb-1">
-                Welcome back, {store.name || user?.firstName || "Vendor"} 👋
+                Welcome back, {store.name || [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "there"}
               </h1>
               <p className="text-gray-600 text-sm">
                 Here is a live summary of your store metrics and operations today.
@@ -94,6 +100,14 @@ export default function VendorDashboardPage() {
             <div className="py-24 text-center">
               <Loader2 className="h-10 w-10 text-emerald-600 animate-spin mx-auto mb-3" />
               <p className="text-gray-500 font-medium text-sm">Loading live store metrics...</p>
+            </div>
+          ) : error ? (
+            <div className="py-24 text-center bg-white rounded-2xl border border-gray-200">
+              <AlertCircle className="h-10 w-10 text-red-500 mx-auto mb-3" />
+              <p className="text-gray-900 font-bold text-sm mb-4">{error}</p>
+              <Button onClick={loadDashboard} variant="outline" className="rounded-xl">
+                <RefreshCw className="h-4 w-4 mr-2" /> Try Again
+              </Button>
             </div>
           ) : (
             <>
@@ -163,7 +177,7 @@ export default function VendorDashboardPage() {
                                 #{order.id}
                               </td>
                               <td className="py-3.5 px-4 text-sm text-gray-600">
-                                {order.customer}
+                                {order.customer || "—"}
                               </td>
                               <td className="py-3.5 px-4 text-sm text-gray-600 max-w-xs truncate">
                                 {order.product}
@@ -210,7 +224,11 @@ export default function VendorDashboardPage() {
                       </div>
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-gray-600">Average Store Rating</span>
-                        <span className="font-bold text-amber-500">★ {stats.avgRating || "5.0"}</span>
+                        <span className="font-bold text-amber-500">
+                          {typeof stats.avgRating === "number" && (stats.numReviews ?? 0) > 0
+                            ? `★ ${stats.avgRating.toFixed(1)}`
+                            : "No ratings yet"}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -234,7 +252,7 @@ export default function VendorDashboardPage() {
                               <p className="text-sm font-bold text-gray-900 truncate">
                                 {prod.name}
                               </p>
-                              <p className="text-xs text-gray-500">{prod.sku}</p>
+                              {prod.sku && <p className="text-xs text-gray-500">{prod.sku}</p>}
                             </div>
                             <span className="text-xs font-bold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full">
                               {prod.stock} left
@@ -245,7 +263,7 @@ export default function VendorDashboardPage() {
                     ) : (
                       <div className="py-6 text-center text-xs text-gray-500">
                         <CheckCircle className="h-8 w-8 text-emerald-500 mx-auto mb-2" />
-                        All products have healthy inventory levels!
+                        No low-stock products in your catalog.
                       </div>
                     )}
                     <Link href="/vendor/inventory">

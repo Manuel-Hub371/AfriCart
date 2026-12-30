@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { readFileSync, existsSync } from "fs";
 import path from "path";
-import { ensureDemoMarketplace, ensureDemoMarketplaceIfEmpty } from "../lib/db/marketplace-bootstrap";
+import { ensureDemoMarketplace } from "../lib/db/marketplace-bootstrap";
 
 const prisma = new PrismaClient();
 
@@ -84,25 +84,13 @@ async function seedStoreCategories() {
 async function seedDemoData() {
   const explicit = (process.env.SEED_DEMO_DATA || "").trim().toLowerCase();
 
-  if (explicit === "false") {
-    console.log("Demo data disabled (SEED_DEMO_DATA=false).");
+  if (process.env.NODE_ENV === "production" || explicit !== "true") {
+    console.log("Demo fixtures skipped (development/test opt-in only).");
     return;
   }
 
-  if (explicit === "true") {
-    await ensureDemoMarketplace(prisma);
-    console.log("Demo marketplace seeded (SEED_DEMO_DATA=true).");
-    return;
-  }
-
-  // Auto-bootstrap: only seed when the marketplace has no publicly visible store
-  // yet (fresh deployments). Additive and idempotent.
-  const result = await ensureDemoMarketplaceIfEmpty(prisma);
-  console.log(
-    result.seeded
-      ? "Auto-seeded demo marketplace (marketplace was empty)."
-      : `Demo data skipped (${result.reason || "marketplace already has stores"}).`
-  );
+  await ensureDemoMarketplace(prisma);
+  console.log("Demo marketplace seeded (SEED_DEMO_DATA=true).");
 }
 
 async function main() {

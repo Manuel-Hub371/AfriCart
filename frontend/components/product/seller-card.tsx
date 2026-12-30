@@ -28,13 +28,13 @@ interface SellerCardProps {
 export function SellerCard({
   storeId,
   storeName,
-  storeRating = 4.9,
-  products = 0,
-  followers = 0,
-  responseRate = 98,
-  verified = true,
+  storeRating,
+  products,
+  followers,
+  responseRate,
+  verified = false,
   logo,
-  location = "Accra, Ghana",
+  location,
 }: SellerCardProps) {
   const router = useRouter();
   const [isStartingChat, setIsStartingChat] = useState(false);
@@ -99,12 +99,23 @@ export function SellerCard({
             </div>
 
             <div className="flex items-center gap-1.5 text-[10px] sm:text-xs text-gray-500 flex-wrap font-medium">
-              <div className="flex items-center gap-0.5 text-amber-500 font-extrabold">
-                <Star className="h-3 w-3 fill-amber-400" />
-                <span>{storeRating}</span>
-              </div>
-              <span>•</span>
-              <span className="truncate">{location}</span>
+              {typeof storeRating === "number" && storeRating > 0 ? (
+                <div className="flex items-center gap-0.5 text-amber-500 font-extrabold">
+                  <Star className="h-3 w-3 fill-amber-400" />
+                  <span>{storeRating.toFixed(1)}</span>
+                </div>
+              ) : (
+                <span className="text-gray-400">No ratings yet</span>
+              )}
+              {location && (
+                <>
+                  <span>•</span>
+                  <span className="truncate flex items-center gap-0.5">
+                    <MapPin className="h-3 w-3" />
+                    {location}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -113,15 +124,21 @@ export function SellerCard({
         <div className="grid grid-cols-3 gap-1.5 text-center bg-gray-50 p-2 sm:p-4 rounded-xl sm:rounded-2xl border border-gray-100">
           <div>
             <p className="text-[9px] sm:text-xs text-gray-400 font-bold uppercase">Products</p>
-            <p className="font-black text-xs sm:text-base text-gray-900">{products}</p>
+            <p className="font-black text-xs sm:text-base text-gray-900">
+              {typeof products === "number" ? products : "—"}
+            </p>
           </div>
           <div className="border-x border-gray-200 px-1">
             <p className="text-[9px] sm:text-xs text-gray-400 font-bold uppercase">Followers</p>
-            <p className="font-black text-xs sm:text-base text-gray-900">{followers}</p>
+            <p className="font-black text-xs sm:text-base text-gray-900">
+              {typeof followers === "number" ? followers : "—"}
+            </p>
           </div>
           <div>
             <p className="text-[9px] sm:text-xs text-gray-400 font-bold uppercase">Response</p>
-            <p className="font-black text-xs sm:text-base text-emerald-700">{responseRate}%</p>
+            <p className="font-black text-xs sm:text-base text-emerald-700">
+              {typeof responseRate === "number" ? `${responseRate}%` : "—"}
+            </p>
           </div>
         </div>
       </div>

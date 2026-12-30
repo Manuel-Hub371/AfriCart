@@ -30,6 +30,15 @@ export interface UpdateStoreInput {
   supportPhone?: string;
   businessHours?: string;
   socialLinks?: Record<string, string>;
+  taxId?: string;
+  paymentModules?: Array<{
+    id?: string;
+    name?: string;
+    provider?: string;
+    accountName?: string;
+    accountNumber?: string;
+    isDefault?: boolean;
+  }>;
   seoTitle?: string;
   metaDescription?: string;
   metaKeywords?: string;
@@ -72,6 +81,8 @@ export interface VendorStoreDTO {
   supportPhone: string | null;
   businessHours: string | null;
   socialLinks: Record<string, string> | null;
+  taxId: string | null;
+  paymentModules: UpdateStoreInput["paymentModules"] | null;
   seoTitle: string | null;
   metaDescription: string | null;
   metaKeywords: string | null;
@@ -242,6 +253,22 @@ export const UpdateStoreSchema = {
         ...(data.supportPhone !== undefined && { supportPhone: String(data.supportPhone).trim() }),
         ...(data.businessHours !== undefined && { businessHours: String(data.businessHours).trim() }),
         ...(data.socialLinks !== undefined && { socialLinks: data.socialLinks }),
+        ...(data.taxId !== undefined && { taxId: String(data.taxId).trim() }),
+        ...(data.paymentModules !== undefined && {
+          paymentModules: Array.isArray(data.paymentModules)
+            ? data.paymentModules
+                .filter((m: any) => m && typeof m === "object")
+                .map((m: any) => ({
+                  id: m.id ? String(m.id) : undefined,
+                  name: String(m.name ?? "").trim(),
+                  provider: String(m.provider ?? "").trim(),
+                  accountName: String(m.accountName ?? "").trim(),
+                  accountNumber: String(m.accountNumber ?? "").trim(),
+                  isDefault: Boolean(m.isDefault),
+                }))
+                .filter((m: any) => m.name && m.accountNumber)
+            : [],
+        }),
         ...(data.seoTitle !== undefined && { seoTitle: String(data.seoTitle).trim() }),
         ...(data.metaDescription !== undefined && { metaDescription: String(data.metaDescription).trim() }),
         ...(data.metaKeywords !== undefined && { metaKeywords: String(data.metaKeywords).trim() }),
@@ -387,11 +414,17 @@ export const RegisterVendorPayloadSchema = {
     }
 
     // Category Slugs Validation
-    const rawCategories: string[] = Array.isArray(storeCategories) && storeCategories.length > 0
+    const rawCategories: string[] = (Array.isArray(storeCategories) && storeCategories.length > 0
       ? storeCategories
       : Array.isArray(storeCategorySlugs) && storeCategorySlugs.length > 0
       ? storeCategorySlugs
-      : (typeof storeCategory === "string" && storeCategory.trim() ? storeCategory.split(",").map((s) => s.trim()) : []);
+      : (typeof storeCategory === "string" && storeCategory.trim() ? storeCategory.split(",").map((s) => s.trim()) : []))
+      .map((slug: any) => String(slug ?? "").trim())
+      .filter(Boolean);
+
+    if (rawCategories.length === 0) {
+      return { success: false as const, error: "At least one store category is required" };
+    }
 
     // Business Type Validation (Strictly Indivual or Paternship)
     const validBusinessTypes = ["Indivual", "Paternship"];

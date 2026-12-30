@@ -1,9 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { useAuth } from "@/lib/auth/context";
 import { Clock, CheckCircle, AlertCircle, FileText, Home, Eye } from "lucide-react";
 
 export default function PendingApprovalPage() {
+  const { user, isLoading } = useAuth();
+  const storeLabel = user?.storeName || "Vendor application";
+  const isPending = !user?.storeStatus || user.storeStatus === "pending";
   return (
     <AuthLayout>
       <div className="max-w-2xl w-full">
@@ -29,13 +35,13 @@ export default function PendingApprovalPage() {
                 <FileText className="h-6 w-6 text-white" />
               </div>
               <div>
-                <p className="text-sm text-gray-600">Application ID</p>
-                <p className="text-lg font-bold text-gray-900">#VND-2024-00123</p>
+                <p className="text-sm text-gray-600">Store</p>
+                <p className="text-lg font-bold text-gray-900">{isLoading ? "Loading..." : storeLabel}</p>
               </div>
             </div>
             <div className="flex items-center gap-2 pt-3 border-t border-green-200">
-              <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
-              <p className="text-sm font-semibold text-gray-900">Status: Pending Review</p>
+              <div className={`w-2 h-2 rounded-full ${isPending ? "bg-yellow-500 animate-pulse" : "bg-green-500"}`}></div>
+              <p className="text-sm font-semibold text-gray-900">{isLoading ? "Loading application status..." : isPending ? "Status: Pending Review" : "Status: Approved"}</p>
             </div>
           </div>
 
@@ -69,7 +75,7 @@ export default function PendingApprovalPage() {
                 <div className="pb-6">
                   <h4 className="font-semibold text-gray-900">Document Verification</h4>
                   <p className="text-sm text-gray-600">Our team is reviewing your documents and business information</p>
-                  <p className="text-xs text-yellow-600 mt-1">In Progress (1-3 business days)</p>
+                  <p className="text-xs text-yellow-600 mt-1">In Progress</p>
                 </div>
               </div>
 
@@ -111,7 +117,7 @@ export default function PendingApprovalPage() {
               <div>
                 <p className="text-sm font-semibold text-gray-900 mb-1">What happens next?</p>
                 <ul className="text-sm text-gray-700 space-y-1">
-                  <li>• We&apos;ll review your application within 1-3 business days</li>
+                  <li>• Our team will review your submitted application</li>
                   <li>• You&apos;ll receive an email notification about your application status</li>
                   <li>• Once approved, you can start listing products immediately</li>
                   <li>• Our support team may contact you if additional information is needed</li>
@@ -131,12 +137,12 @@ export default function PendingApprovalPage() {
                 Go to Customer Dashboard
               </Button>
             </Link>
-            <Link href="/profile/vendor-application" className="flex-1">
+            <Link href="/profile/become-vendor" className="flex-1">
               <Button
                 className="w-full gradient-primary text-white h-12 rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105"
               >
                 <Eye className="h-5 w-5 mr-2" />
-                View Application Status
+                View Application Details
               </Button>
             </Link>
           </div>

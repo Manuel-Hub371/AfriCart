@@ -1,49 +1,23 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/footer/footer";
-import { ShopCard, ShopCover, ShopLogo, COVER_FALLBACKS } from "@/components/stores/shop-card";
+import { ShopCard, ShopCover, ShopLogo } from "@/components/stores/shop-card";
 import { OFFICIAL_STORE_CATEGORIES } from "@/lib/constants/store-categories";
 import { OFFICIAL_BUSINESS_TYPES } from "@/lib/constants/business-types";
 import { apiFetch } from "@/lib/api/client";
 import "./stores.css";
 
-const TEMPLATE_FEATURED_SHOPS = [
-  {
-    id: "studio-naya",
-    name: "Studio Naya",
-    description: "Contemporary fashion, wardrobe essentials and statement pieces.",
-    category: "Fashion & Apparel",
-    productCount: 42,
-    verified: true,
-    banner: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=85",
-  },
-  {
-    id: "haven-home",
-    name: "Haven & Home",
-    description: "Thoughtful home pieces, decor and details for considered living.",
-    category: "Home & Living",
-    productCount: 36,
-    verified: true,
-    banner: "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?auto=format&fit=crop&w=900&q=85",
-  },
-  {
-    id: "morrow-goods",
-    name: "Morrow Goods",
-    description: "Everyday accessories and useful objects selected with care.",
-    category: "Accessories",
-    productCount: 28,
-    verified: true,
-    banner: "https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?auto=format&fit=crop&w=900&q=85",
-  },
-];
-
 export default function StoresPage() {
   const [stores, setStores] = useState<any[]>([]);
   const [featuredStores, setFeaturedStores] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [featuredError, setFeaturedError] = useState<string | null>(null);
+  const requestIdRef = useRef(0);
+  const featuredRequestIdRef = useRef(0);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -54,24 +28,36 @@ export default function StoresPage() {
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
+    const requestId = ++featuredRequestIdRef.current;
     async function loadFeatured() {
       try {
         const res = await apiFetch("/api/stores?sortBy=rating");
-        if (res.ok) {
-          const data = await res.json();
-          const list = Array.isArray(data) ? data : [];
-          setFeaturedStores(list.slice(0, 3));
+        if (requestId !== featuredRequestIdRef.current) return;
+        if (!res.ok) {
+          setFeaturedStores([]);
+          setFeaturedError("Unable to load featured shops right now.");
+          return;
         }
+        const data = await res.json();
+        if (requestId !== featuredRequestIdRef.current) return;
+        const list = Array.isArray(data) ? data : [];
+        setFeaturedStores(list.slice(0, 3));
+        setFeaturedError(null);
       } catch (err) {
+        if (requestId !== featuredRequestIdRef.current) return;
         console.error("Failed to load featured stores:", err);
+        setFeaturedStores([]);
+        setFeaturedError("Unable to load featured shops right now.");
       }
     }
     loadFeatured();
   }, []);
 
   const loadStores = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     try {
       setIsLoading(true);
+      setError(null);
       const params = new URLSearchParams();
       if (searchQuery.trim()) params.set("query", searchQuery.trim());
       if (selectedCategory !== "all") params.set("category", selectedCategory);
@@ -80,24 +66,31 @@ export default function StoresPage() {
       if (sortBy !== "recommended") params.set("sortBy", sortBy);
 
       const res = await apiFetch(`/api/stores?${params.toString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        const list = Array.isArray(data) ? data : [];
-        setStores(sortBy === "recommended"
-          ? [...list].sort((a, b) =>
-              Number(b.verified) - Number(a.verified) ||
-              (Number(b.rating) || 0) - (Number(a.rating) || 0) ||
-              (b.productCount || 0) - (a.productCount || 0)
-            )
-          : list);
-      } else {
+      if (requestId !== requestIdRef.current) return;
+      if (!res.ok) {
         setStores([]);
+        setError("Unable to load shops. Please try again.");
+        return;
       }
+      const data = await res.json();
+      if (requestId !== requestIdRef.current) return;
+      const list = Array.isArray(data) ? data : [];
+      setStores(sortBy === "recommended"
+        ? [...list].sort((a, b) =>
+            Number(b.verified) - Number(a.verified) ||
+            (Number(b.rating) || 0) - (Number(a.rating) || 0) ||
+            (b.productCount || 0) - (a.productCount || 0)
+          )
+        : list);
     } catch (err) {
+      if (requestId !== requestIdRef.current) return;
       console.error("Failed to load stores:", err);
       setStores([]);
+      setError("Unable to load shops. Please try again.");
     } finally {
-      setIsLoading(false);
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false);
+      }
     }
   }, [searchQuery, selectedCategory, selectedLocation, selectedBusinessType, sortBy]);
 
@@ -129,12 +122,9 @@ export default function StoresPage() {
     () => stores.slice((currentPage - 1) * pageSize, currentPage * pageSize),
     [stores, currentPage]
   );
-  const displayFeatured =
-    featuredStores.length > 0
-      ? featuredStores.slice(0, 3)
-      : stores.length > 0
-      ? stores.slice(0, 3)
-      : TEMPLATE_FEATURED_SHOPS;
+  const displayFeatured = featuredStores.length > 0
+    ? featuredStores.slice(0, 3)
+    : stores.slice(0, 3);
 
   return (
     <div className="ac-stores-page min-h-screen flex flex-col">
@@ -168,30 +158,35 @@ export default function StoresPage() {
             <a href="#shops" className="section-link">Explore all shops →</a>
           </div>
 
-          <div className="featured-grid">
-            {displayFeatured.map((store) => (
-              <article className="featured-shop" key={store.id}>
-                <ShopCover store={store} badgeClass="featured-badge" badge="Featured seller" />
-                <div className="featured-content">
-                  <div className="shop-identity">
-                    <ShopLogo store={store} />
-                    <div>
-                      <h3>{store.name}</h3>
-                      {store.verified && <span className="verified">✓ Verified seller</span>}
+          {displayFeatured.length > 0 && (
+            <div className="featured-grid">
+              {displayFeatured.map((store) => (
+                <article className="featured-shop" key={store.id}>
+                  <ShopCover store={store} badgeClass="featured-badge" badge={store.verified ? "Verified seller" : undefined} />
+                  <div className="featured-content">
+                    <div className="shop-identity">
+                      <ShopLogo store={store} />
+                      <div>
+                        <h3>{store.name}</h3>
+                        {store.verified && <span className="verified">✓ Verified seller</span>}
+                      </div>
                     </div>
+                    <p>{store.shortDescription || store.description || "No description provided."}</p>
+                    <div className="shop-stats">
+                      <span>{store.category || "Uncategorized"}</span>
+                      <strong>{store.productCount ?? 0} products</strong>
+                    </div>
+                    <Link href={`/stores/${store.slug || store.id}`} className="visit-link">
+                      Explore store →
+                    </Link>
                   </div>
-                  <p>{store.shortDescription || store.description || "Independent seller on the AfriCart marketplace."}</p>
-                  <div className="shop-stats">
-                    <span>{store.category}</span>
-                    <strong>{store.productCount ?? 0} products</strong>
-                  </div>
-                  <Link href={`/stores/${store.id}`} className="visit-link">
-                    Explore store →
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
+                </article>
+              ))}
+            </div>
+          )}
+          {displayFeatured.length === 0 && featuredError && (
+            <p className="text-sm text-gray-500">{featuredError}</p>
+          )}
         </section>
 
         <section className="discovery-section" id="shops">
@@ -300,6 +295,14 @@ export default function StoresPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          ) : error ? (
+            <div className="empty-state" id="errorState">
+              <h3>Could not load shops</h3>
+              <p>{error}</p>
+              <button type="button" className="category-tab" onClick={() => loadStores()}>
+                Try again
+              </button>
             </div>
           ) : pagedStores.length > 0 ? (
             <div className="shop-grid" id="shopGrid">

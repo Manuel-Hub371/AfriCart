@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ProductCard } from "@/components/products/product-card";
 import { SectionHeader } from "@/components/home/section-header";
@@ -8,21 +8,29 @@ import { apiFetch } from "@/lib/api/client";
 
 export function SpecialDeals() {
   const [products, setProducts] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadDeals = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch("/api/deals?limit=4&sortBy=discount_desc");
+      if (!res.ok) throw new Error("Unable to load deals right now.");
+      const data = await res.json();
+      setProducts(Array.isArray(data?.products) ? data.products : []);
+    } catch (err: any) {
+      console.error("Failed to load deals:", err);
+      setProducts([]);
+      setError(err?.message || "Unable to load deals right now.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    async function loadDeals() {
-      try {
-        const res = await apiFetch("/api/deals?limit=4&sortBy=discount_desc");
-        if (res.ok) {
-          const data = await res.json();
-          setProducts(Array.isArray(data?.products) ? data.products : []);
-        }
-      } catch (err) {
-        console.error("Failed to load deals:", err);
-      }
-    }
     loadDeals();
-  }, []);
+  }, [loadDeals]);
 
   return (
     <>
@@ -51,21 +59,40 @@ export function SpecialDeals() {
         </div>
       </section>
 
-      {products.length > 0 && (
-        <section className="ac-container py-[78px] max-[760px]:py-[53px]" id="featured-deals">
-          <SectionHeader
-            eyebrow="Live offers"
-            title="Deals & offers"
-            subtitle="Discounted products from active vendor campaigns."
-            action={{ label: "See all deals →", href: "/deals" }}
-          />
+      <section className="ac-container py-[78px] max-[760px]:py-[53px]" id="featured-deals">
+        <SectionHeader
+          eyebrow="Live offers"
+          title="Deals & offers"
+          subtitle="Discounted products from active vendor campaigns."
+          action={{ label: "See all deals →", href: "/deals" }}
+        />
+        {isLoading ? (
+          <div className="grid grid-cols-4 gap-[18px] max-[1100px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-x-3 max-[760px]:gap-y-5">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="animate-pulse">
+                <div className="h-[250px] rounded-[8px] bg-africart-line" />
+                <div className="h-3 w-2/3 rounded bg-africart-line mt-3" />
+                <div className="h-3 w-1/3 rounded bg-africart-line mt-2" />
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div className="text-center py-8 text-[12px] text-africart-muted">
+            <p>{error}</p>
+            <button type="button" className="mt-2 underline" onClick={() => loadDeals()}>Try again</button>
+          </div>
+        ) : products.length > 0 ? (
           <div className="grid grid-cols-4 gap-[18px] max-[1100px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-x-3 max-[760px]:gap-y-5">
             {products.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
-        </section>
-      )}
+        ) : (
+          <div className="text-center py-8 text-[12px] text-africart-muted">
+            No active deals right now.
+          </div>
+        )}
+      </section>
     </>
   );
 }

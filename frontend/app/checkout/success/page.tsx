@@ -44,9 +44,9 @@ function OrderSuccessContent() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(10);
 
-  // Auto redirect is only armed once we know there is no missing order data.
+  // Auto redirect is only armed once a real order has loaded.
   useEffect(() => {
-    if (loading) return;
+    if (loading || loadError || !order) return;
     const timer = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
@@ -58,7 +58,7 @@ function OrderSuccessContent() {
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [loading, router]);
+  }, [loading, loadError, order, router]);
 
   const loadOrder = useCallback(async () => {
     if (!orderId) return;
@@ -91,7 +91,7 @@ function OrderSuccessContent() {
     }
     acc.push({
       storeId: item.storeId,
-      storeName: item.storeName?.trim() || "AfriCart Merchant",
+      storeName: item.storeName?.trim() || "Store name unavailable",
       status: item.status || order?.status || "Processing",
       products: item.quantity,
       estimatedDelivery: null,
@@ -104,37 +104,42 @@ function OrderSuccessContent() {
       <div className="max-w-2xl w-full">
         {/* Success Card */}
         <div className="bg-white rounded-lg shadow-lg p-8 text-center">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-emerald-100 rounded-full mb-6">
-            <CheckCircle className="h-12 w-12 text-emerald-600" />
-          </div>
+          {!orderId || loadError ? (
+            <>
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-red-100 rounded-full mb-6">
+                <Package className="h-12 w-12 text-red-600" />
+              </div>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                {!orderId ? "Order reference missing" : "Unable to verify order"}
+              </h1>
+              <p className="text-gray-600 mb-6" role="alert">
+                {!orderId
+                  ? "No order reference was provided. Check your orders to view recent purchases."
+                  : `${loadError}. You can still check your orders in My Orders.`}
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-emerald-100 rounded-full mb-6">
+                <CheckCircle className="h-12 w-12 text-emerald-600" />
+              </div>
 
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Order Successful!
-          </h1>
-          <p className="text-gray-600 mb-6">
-            Thank you for your purchase. Your order has been placed successfully.
-          </p>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                Order Successful!
+              </h1>
+              <p className="text-gray-600 mb-6">
+                Thank you for your purchase. Your order has been placed successfully.
+              </p>
 
-          {/* Order Number */}
-          {orderId && (
-            <div className="bg-gray-50 rounded-lg p-4 mb-8">
-              <p className="text-sm text-gray-600 mb-1">Order Number</p>
-              <p className="text-2xl font-bold text-emerald-600">#{orderId}</p>
-            </div>
-          )}
+              <div className="bg-gray-50 rounded-lg p-4 mb-8">
+                <p className="text-sm text-gray-600 mb-1">Order Number</p>
+                <p className="text-2xl font-bold text-emerald-600">#{orderId}</p>
+              </div>
 
-          {loading && (
-            <p className="text-sm text-gray-500 py-8">Loading order details...</p>
-          )}
-
-          {loadError && (
-            <p className="text-sm text-red-600 py-6" role="alert">
-              {loadError}. You can still view your order in{" "}
-              <Link href="/profile/orders" className="underline font-medium">
-                My Orders
-              </Link>
-              .
-            </p>
+              {loading && (
+                <p className="text-sm text-gray-500 py-8">Loading order details...</p>
+              )}
+            </>
           )}
 
           {/* Order Details — real data from the backend */}
@@ -182,27 +187,28 @@ function OrderSuccessContent() {
               <div className="flex justify-between text-sm text-gray-600">
                 <span>Order total</span>
                 <span className="font-bold text-gray-900">
-                  GH₵{order.totalAmount.toFixed(2)}
+                  GH₵{Number(order.totalAmount).toFixed(2)}
                 </span>
               </div>
             </div>
           )}
 
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-8">
-            <div className="flex items-start gap-3">
-              <MessageCircle className="h-5 w-5 text-blue-600 mt-0.5" />
-              <div className="text-left">
-                <p className="text-sm text-blue-800">
-                  A confirmation email with your order details has been sent to
-                  your email address. You can track your orders in the{" "}
-                  <Link href="/profile/orders" className="underline font-medium">
-                    My Orders
-                  </Link>{" "}
-                  section.
-                </p>
+          {order && !loadError && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-8">
+              <div className="flex items-start gap-3">
+                <MessageCircle className="h-5 w-5 text-blue-600 mt-0.5" />
+                <div className="text-left">
+                  <p className="text-sm text-blue-800">
+                    You can track your order status in the{" "}
+                    <Link href="/profile/orders" className="underline font-medium">
+                      My Orders
+                    </Link>{" "}
+                    section.
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-3">
@@ -221,7 +227,7 @@ function OrderSuccessContent() {
           </div>
 
           {/* Auto Redirect */}
-          {!loading && (
+          {!loading && !loadError && order && (
             <p className="text-sm text-gray-500 mt-6">
               Redirecting to homepage in {countdown} seconds...
             </p>
@@ -232,7 +238,7 @@ function OrderSuccessContent() {
         <div className="mt-6 text-center">
           <p className="text-sm text-gray-600">
             Need help? Contact our{" "}
-            <Link href="/support" className="text-emerald-600 hover:underline">
+            <Link href="/contact" className="text-emerald-600 hover:underline">
               customer support
             </Link>
           </p>

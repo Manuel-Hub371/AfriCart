@@ -29,6 +29,7 @@ import {
   Check
 } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
+import { MISSING_IMAGE_PLACEHOLDER } from "@/lib/image-utils";
 
 interface ProductWorkspaceProps {
   params: Promise<{ id: string }>;
@@ -61,6 +62,8 @@ export default function ProductWorkspacePage({ params }: ProductWorkspaceProps) 
   // Product Orders & Reviews state
   const [orders, setOrders] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
+  const [actionMessage, setActionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [relatedError, setRelatedError] = useState<string | null>(null);
 
   const fetchProduct = useCallback(async () => {
     setIsLoading(true);
@@ -94,33 +97,41 @@ export default function ProductWorkspacePage({ params }: ProductWorkspaceProps) 
 
   // Load orders & reviews containing this product
   useEffect(() => {
+    let cancelled = false;
     async function loadRelatedData() {
+      setRelatedError(null);
       try {
         const [ordersRes, reviewsRes] = await Promise.all([
           apiFetch("/api/vendor/orders"),
           apiFetch("/api/vendor/reviews"),
         ]);
-        if (ordersRes.ok) {
-          const oData = await ordersRes.json();
-          const filtered = (oData.orders || []).filter((o: any) =>
-            o.orderItems?.some((item: any) => item.productId === productId || item.product?.id === productId)
-          );
-          setOrders(filtered);
+        if (cancelled) return;
+        if (!ordersRes.ok || !reviewsRes.ok) {
+          setRelatedError("Unable to load orders or reviews for this product.");
+          return;
         }
-        if (reviewsRes.ok) {
-          const rData = await reviewsRes.json();
-          const filtered = (rData.reviews || []).filter((r: any) => r.productId === productId);
-          setReviews(filtered);
-        }
+        const oData = await ordersRes.json();
+        const rData = await reviewsRes.json();
+        if (cancelled) return;
+        const filteredOrders = (oData.orders || []).filter((o: any) =>
+          o.orderItems?.some((item: any) => item.productId === productId)
+        );
+        const filteredReviews = (rData.reviews || []).filter((r: any) => r.productId === productId);
+        setOrders(filteredOrders);
+        setReviews(filteredReviews);
       } catch {
-        // ignore error
+        if (!cancelled) setRelatedError("Unable to load orders or reviews for this product.");
       }
     }
     loadRelatedData();
+    return () => {
+      cancelled = true;
+    };
   }, [productId]);
 
   const handleUpdateProduct = async (patchData: any) => {
     setIsSaving(true);
+    setActionMessage(null);
     try {
       const res = await apiFetch(`/api/vendor/products/${productId}`, {
         method: "PATCH",
@@ -133,9 +144,15 @@ export default function ProductWorkspacePage({ params }: ProductWorkspaceProps) 
       }
       const updated = await res.json();
       setProduct(updated.product);
-      alert("Product updated successfully!");
+      if (updated.product) {
+        setStockInput(updated.product.stock ?? 0);
+        setPriceInput(updated.product.price ?? 0);
+        setIsFeatured(updated.product.isFeatured ?? false);
+        setStatusInput(updated.product.status ?? "ACTIVE");
+      }
+      setActionMessage({ type: "success", text: "Product updated successfully." });
     } catch (e: any) {
-      alert(e.message);
+      setActionMessage({ type: "error", text: e.message || "Failed to update product" });
     } finally {
       setIsSaving(false);
     }
@@ -143,13 +160,17 @@ export default function ProductWorkspacePage({ params }: ProductWorkspaceProps) 
 
   const handleDeleteProduct = async () => {
     if (!confirm("Are you sure you want to delete this product?")) return;
+    setActionMessage(null);
     try {
       const res = await apiFetch(`/api/vendor/products/${productId}`, { method: "DELETE" });
       if (res.ok) {
         router.push("/vendor/products");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setActionMessage({ type: "error", text: err.error ?? "Failed to delete product" });
       }
     } catch (e: any) {
-      alert(e.message);
+      setActionMessage({ type: "error", text: e.message || "Failed to delete product" });
     }
   };
 
@@ -177,7 +198,13 @@ export default function ProductWorkspacePage({ params }: ProductWorkspaceProps) 
     );
   }
 
-  const selectedImage = product.images?.[0] || "";
+  const selectedImage = product.images?.[0] || MISSING_IMAGE_PLACEHOLDER;
+  const productLineItems = orders.flatMap((o) => o.orderItems || []).filter((item: any) => item.productId === productId);
+  const unitsSold = productLineItems.reduce((sum: number, item: any) => sum + Number(item.quantity || 0), 0);
+  const productRevenue = productLineItems.reduce(
+    (sum: number, item: any) => sum + Number(item.price || 0) * Number(item.quantity || 0),
+    0
+  );
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
@@ -227,7 +254,7 @@ export default function ProductWorkspacePage({ params }: ProductWorkspaceProps) 
                     )}
                   </div>
                   <p className="text-xs text-gray-500 mt-1">
-                    SKU: <span className="font-mono text-gray-700 font-bold">{product.id.slice(0, 8).toUpperCase()}</span> • Category: <span className="font-semibold text-gray-800">{product.categoryName || "General"}</span>
+                    SKU: <span className="font-mono text-gray-700 font-bold">{product.sku || "—"}</span> • Category: <span className="font-semibold text-gray-800">{product.categoryName || "No category"}</span>
                   </p>
                 </div>
               </div>
@@ -257,10 +284,21 @@ export default function ProductWorkspacePage({ params }: ProductWorkspaceProps) 
             </div>
 
             {/* Product Overview Quick Header Card */}
+            {actionMessage && (
+              <div className={`mb-6 rounded-xl border px-4 py-3 text-sm ${actionMessage.type === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"}`}>
+                {actionMessage.text}
+              </div>
+            )}
+            {relatedError && (
+              <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                {relatedError}
+              </div>
+            )}
+
             <div className="bg-white rounded-3xl border border-gray-200 p-6 shadow-sm mb-8 grid grid-cols-1 md:grid-cols-4 gap-6">
               <div className="flex items-center gap-4">
                 <div className="w-20 h-20 rounded-2xl bg-gray-100 overflow-hidden border flex-shrink-0">
-                  <img src={selectedImage} alt={product.name} className="w-full h-full object-cover" />
+                  <img src={selectedImage} alt={product.name} className="w-full h-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).src = MISSING_IMAGE_PLACEHOLDER; }} />
                 </div>
                 <div>
                   <p className="text-xs text-gray-400 font-bold uppercase">Base Price</p>
@@ -281,16 +319,22 @@ export default function ProductWorkspacePage({ params }: ProductWorkspaceProps) 
               <div className="border-l pl-6 space-y-1">
                 <p className="text-xs text-gray-400 font-bold uppercase">Customer Rating</p>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-2xl font-extrabold text-amber-500">★ {(product.rating || 0).toFixed(1)}</h3>
-                  <span className="text-xs text-gray-400">({product.numReviews || reviews.length} reviews)</span>
+                  {product.numReviews > 0 ? (
+                    <>
+                      <h3 className="text-2xl font-extrabold text-amber-500">★ {Number(product.rating).toFixed(1)}</h3>
+                      <span className="text-xs text-gray-400">({product.numReviews} reviews)</span>
+                    </>
+                  ) : (
+                    <h3 className="text-lg font-bold text-gray-400">No ratings yet</h3>
+                  )}
                 </div>
-                <p className="text-xs text-gray-500">Verified buyer feedback</p>
+                <p className="text-xs text-gray-500">Customer feedback</p>
               </div>
 
               <div className="border-l pl-6 space-y-1">
                 <p className="text-xs text-gray-400 font-bold uppercase">Orders Fulfilled</p>
                 <h3 className="text-2xl font-extrabold text-emerald-600">{orders.length} orders</h3>
-                <p className="text-xs text-gray-500">Total order line items</p>
+                <p className="text-xs text-gray-500">Orders containing this product</p>
               </div>
             </div>
 
@@ -353,7 +397,7 @@ export default function ProductWorkspacePage({ params }: ProductWorkspaceProps) 
                     </div>
                     <div>
                       <p className="text-xs text-gray-400 font-bold uppercase mb-1">Store Ownership</p>
-                      <p className="text-sm font-bold text-emerald-600">{product.store?.name || "Your Vendor Store"}</p>
+                      <p className="text-sm font-bold text-emerald-600">{product.store?.name || "—"}</p>
                     </div>
                   </div>
                 </div>
@@ -512,12 +556,12 @@ export default function ProductWorkspacePage({ params }: ProductWorkspaceProps) 
                     <div className="p-6 bg-emerald-50/50 rounded-2xl border border-emerald-100">
                       <p className="text-xs font-bold text-emerald-800 uppercase">Product Generated Revenue</p>
                       <h3 className="text-3xl font-extrabold text-emerald-600 mt-1">
-                        ${(orders.length * product.price).toFixed(2)}
+                        GH₵{productRevenue.toFixed(2)}
                       </h3>
                     </div>
                     <div className="p-6 bg-blue-50/50 rounded-2xl border border-blue-100">
-                      <p className="text-xs font-bold text-blue-800 uppercase">Purchased Line Items</p>
-                      <h3 className="text-3xl font-extrabold text-blue-600 mt-1">{orders.length}</h3>
+                      <p className="text-xs font-bold text-blue-800 uppercase">Units Sold</p>
+                      <h3 className="text-3xl font-extrabold text-blue-600 mt-1">{unitsSold}</h3>
                     </div>
                     <div className="p-6 bg-purple-50/50 rounded-2xl border border-purple-100">
                       <p className="text-xs font-bold text-purple-800 uppercase">Storefront Views</p>
@@ -547,7 +591,7 @@ export default function ProductWorkspacePage({ params }: ProductWorkspaceProps) 
                           {orders.map((o) => (
                             <tr key={o.id} className="border-b last:border-0 hover:bg-gray-50">
                               <td className="py-3 px-4 font-mono font-bold text-sm text-gray-900">#{o.id.slice(0, 8).toUpperCase()}</td>
-                              <td className="py-3 px-4 text-sm text-gray-700">{o.customerName || "Customer"}</td>
+                              <td className="py-3 px-4 text-sm text-gray-700">{o.customerName || "Anonymous"}</td>
                               <td className="py-3 px-4 text-xs font-bold text-emerald-600">{o.status}</td>
                               <td className="py-3 px-4 text-sm text-gray-500">{new Date(o.createdAt).toLocaleDateString()}</td>
                               <td className="py-3 px-4 text-right font-bold text-gray-900">GH₵{Number(o.totalAmount).toFixed(2)}</td>
@@ -571,8 +615,8 @@ export default function ProductWorkspacePage({ params }: ProductWorkspaceProps) 
                       {reviews.map((r) => (
                         <div key={r.id} className="p-4 bg-gray-50 rounded-2xl border border-gray-200">
                           <div className="flex items-center justify-between mb-2">
-                            <span className="font-bold text-sm text-gray-900">{r.customerName || "Verified Buyer"}</span>
-                            <span className="text-amber-500 font-bold text-sm">★ {r.rating}.0</span>
+                            <span className="font-bold text-sm text-gray-900">{r.customerName || "Anonymous"}</span>
+                            <span className="text-amber-500 font-bold text-sm">★ {Number(r.rating).toFixed(1)}</span>
                           </div>
                           <p className="text-xs text-gray-600">{r.comment || "No written review."}</p>
                         </div>

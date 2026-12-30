@@ -17,6 +17,7 @@ import { ProductActionsMenu } from "./product-actions-menu";
 import { Star, ArrowUpDown, Eye, ShoppingCart, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Product } from "./product-card";
+import { MISSING_IMAGE_PLACEHOLDER } from "@/lib/image-utils";
 
 interface ProductTableProps {
   products: Product[];
@@ -118,9 +119,10 @@ export function ProductTable({
                     onClick={() => onAction("view", product.id)}
                   >
                     <Image
-                      src={product.image}
+                      src={product.image || MISSING_IMAGE_PLACEHOLDER}
                       alt={product.name}
                       fill
+                      unoptimized
                       className="object-cover"
                     />
                   </div>
@@ -158,12 +160,16 @@ export function ProductTable({
                   </button>
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-1">
-                    <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                    <span className="text-sm font-medium text-gray-900">
-                      {product.rating}
-                    </span>
-                  </div>
+                  {product.rating != null ? (
+                    <div className="flex items-center gap-1">
+                      <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                      <span className="text-sm font-medium text-gray-900">
+                        {Number(product.rating).toFixed(1)}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-sm text-gray-400">—</span>
+                  )}
                 </TableCell>
                 <TableCell>
                   <span className="text-sm text-gray-500">{product.lastUpdated}</span>

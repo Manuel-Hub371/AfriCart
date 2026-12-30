@@ -10,9 +10,6 @@ import { apiFetch } from "@/lib/api/client";
 import { ProductCard } from "@/components/products/product-card";
 import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
 
-const FREE_DELIVERY_THRESHOLD = 2500;
-const STANDARD_DELIVERY_FEE = 50;
-
 function formatCurrency(amount: number): string {
   const value = Number.isFinite(amount) ? amount : 0;
   return `GH₵${value.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -49,6 +46,10 @@ export default function CartPage() {
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponMessage, setCouponMessage] = useState<{ text: string; error?: boolean }>({ text: "" });
   const [recommendations, setRecommendations] = useState<any[]>([]);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(true);
+  const [recommendationsError, setRecommendationsError] = useState<string | null>(null);
+  const [recommendationsRetryKey, setRecommendationsRetryKey] = useState(0);
+  const [error, setError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
 
   const showToast = (message: string) => setToastMessage(message);
@@ -56,13 +57,17 @@ export default function CartPage() {
   async function loadCart() {
     try {
       setIsLoading(true);
+      setError(null);
       const res = await apiFetch("/api/cart");
-      if (res.ok) {
-        const data = await res.json();
-        setCartData(data);
+      if (!res.ok) {
+        throw new Error(res.status === 401 ? "Please sign in to view your cart." : "Unable to load your cart right now.");
       }
-    } catch (err) {
+      const data = await res.json();
+      setCartData(data);
+    } catch (err: any) {
       console.error("Failed to load cart:", err);
+      setCartData(null);
+      setError(err?.message || "Unable to load your cart right now.");
     } finally {
       setIsLoading(false);
     }
@@ -80,18 +85,30 @@ export default function CartPage() {
   }, [toastMessage]);
 
   useEffect(() => {
+    let cancelled = false;
     async function loadRecommendations() {
       try {
+        setRecommendationsLoading(true);
+        setRecommendationsError(null);
         const res = await apiFetch("/api/products?limit=8&sortBy=featured");
-        if (!res.ok) return;
+        if (!res.ok) throw new Error("Unable to load product recommendations.");
         const data = await res.json();
+        if (cancelled) return;
         setRecommendations((data.products || []).slice(0, 4));
-      } catch (err) {
+      } catch (err: any) {
+        if (cancelled) return;
         console.error("Failed to load recommendations:", err);
+        setRecommendations([]);
+        setRecommendationsError(err?.message || "Unable to load product recommendations.");
+      } finally {
+        if (!cancelled) setRecommendationsLoading(false);
       }
     }
     loadRecommendations();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [recommendationsRetryKey]);
 
   useEffect(() => {
     setSelectedIds((prev) => {
@@ -154,21 +171,18 @@ export default function CartPage() {
     };
   }, [couponCode, selectedSubtotal]);
 
-  const deliveryFee =
-    selectedSubtotal >= FREE_DELIVERY_THRESHOLD || selectedSubtotal === 0 ? 0 : STANDARD_DELIVERY_FEE;
-  const total = Math.max(0, selectedSubtotal - couponDiscount + deliveryFee);
-  const remaining = Math.max(0, FREE_DELIVERY_THRESHOLD - selectedSubtotal);
-  const progressPercent = Math.min(100, (selectedSubtotal / FREE_DELIVERY_THRESHOLD) * 100);
+  const total = Math.max(0, selectedSubtotal - couponDiscount);
   const allSelected = items.length > 0 && selectedItems.length === items.length;
 
   const sellerGroups = useMemo(() => {
-    const map = new Map<string, any[]>();
+    const map = new Map<string, { name: string; items: any[] }>();
     items.forEach((item: any) => {
-      const name = item.product?.storeName || item.storeName || "AfriCart Seller";
-      if (!map.has(name)) map.set(name, []);
-      map.get(name)!.push(item);
+      const storeId = item.product?.storeId || item.storeId || "__unknown_store__";
+      const name = item.product?.storeName || item.storeName || "Seller information unavailable";
+      if (!map.has(storeId)) map.set(storeId, { name, items: [] });
+      map.get(storeId)!.items.push(item);
     });
-    return Array.from(map.entries()).map(([name, groupItems]) => ({ name, items: groupItems }));
+    return Array.from(map.values());
   }, [items]);
 
   const applyCartResponse = (data: any) => {
@@ -239,6 +253,8 @@ export default function CartPage() {
       if (res.ok) {
         applyCartResponse(await res.json());
         showToast("Cart cleared");
+      } else {
+        showToast("Could not clear cart");
       }
     } catch {
       showToast("Could not clear cart");
@@ -296,22 +312,20 @@ export default function CartPage() {
               <div className="spinner" />
               <p>Loading cart...</p>
             </div>
+          ) : error ? (
+            <div className="state-box">
+              <h2>Unable to load your cart</h2>
+              <p>{error}</p>
+              <button type="button" className="checkout-btn" onClick={() => loadCart()}>
+                Try again
+              </button>
+            </div>
           ) : items.length === 0 ? (
             <div className="empty-cart">
               <div className="empty-icon">🛒</div>
               <h2>Your cart is empty</h2>
               <p>You haven&apos;t added any products to your cart yet.</p>
               <Link href="/products">Start Shopping</Link>
-              <div className="empty-categories">
-                <h3>Popular Categories</h3>
-                <div>
-                  {["Electronics", "Fashion", "Home & Living", "Beauty"].map((category) => (
-                    <Link key={category} href={`/products?category=${category.toLowerCase()}`}>
-                      {category}
-                    </Link>
-                  ))}
-                </div>
-              </div>
             </div>
           ) : (
             <>
@@ -386,7 +400,7 @@ export default function CartPage() {
                               </Link>
 
                               <div className="product-info">
-                                <p className="product-category">{product.categoryName || "AfriCart"}</p>
+                                <p className="product-category">{product.categoryName || "Uncategorized"}</p>
                                 <h3 className="product-title">
                                   <Link href={`/product/${product.id}`}>{product.name}</Link>
                                 </h3>
@@ -452,26 +466,6 @@ export default function CartPage() {
                     </div>
                   </div>
 
-                  <div className="delivery-progress">
-                    <p>
-                      {selectedSubtotal >= FREE_DELIVERY_THRESHOLD ? (
-                        <strong>You&apos;ve qualified for free delivery!</strong>
-                      ) : selectedSubtotal === 0 ? (
-                        "Select products to calculate your free delivery progress."
-                      ) : (
-                        <>
-                          Add <strong>{formatCurrency(remaining)}</strong> more to qualify for free delivery.
-                        </>
-                      )}
-                    </p>
-                    <div className="progress-track">
-                      <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
-                    </div>
-                    <div className="progress-caption">
-                      <span>GH₵0</span>
-                      <span>Free delivery at GH₵2,500</span>
-                    </div>
-                  </div>
                 </section>
 
                 <aside className="summary">
@@ -503,11 +497,6 @@ export default function CartPage() {
                     <strong>{formatCurrency(selectedSubtotal)}</strong>
                   </div>
 
-                  <div className="summary-row">
-                    <span>Delivery fee</span>
-                    <strong>{deliveryFee === 0 ? "Free" : formatCurrency(deliveryFee)}</strong>
-                  </div>
-
                   <div className="summary-row discount">
                     <span>Discount</span>
                     <strong>− {formatCurrency(couponDiscount)}</strong>
@@ -537,40 +526,43 @@ export default function CartPage() {
 
                   <p className="secure-note">♙ Secure checkout · Your information is protected</p>
 
-                  <div className="payment-methods">
-                    <p>Available payment methods</p>
-                    <div className="payment-icons">
-                      <span>Mobile Money</span>
-                      <span>Visa</span>
-                      <span>Mastercard</span>
-                      <span>Bank Transfer</span>
-                    </div>
-                  </div>
+                  <p className="secure-note">Payment options are loaded from your account at checkout.</p>
                 </aside>
               </div>
             </>
           )}
 
-          {recommendations.length > 0 && (
+          {(recommendationsLoading || recommendationsError || recommendations.length > 0) && (
             <section className="recommendations">
               <div className="section-heading">
                 <h2>You May Also Like</h2>
                 <Link href="/products">View all products →</Link>
               </div>
 
-              <div className="product-grid">
-                {recommendations.map((product: any) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    onAddToCartSuccess={() => {
-                      loadCart();
-                      showToast(`${product.name} added to cart`);
-                    }}
-                    onUnauthorized={() => router.push("/auth/login")}
-                  />
-                ))}
-              </div>
+              {recommendationsLoading ? (
+                <p className="state-box">Loading recommendations...</p>
+              ) : recommendationsError ? (
+                <div className="state-box">
+                  <p>{recommendationsError}</p>
+                  <button type="button" className="checkout-btn" onClick={() => setRecommendationsRetryKey((k) => k + 1)}>
+                    Try again
+                  </button>
+                </div>
+              ) : (
+                <div className="product-grid">
+                  {recommendations.map((product: any) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onAddToCartSuccess={() => {
+                        loadCart();
+                        showToast(`${product.name} added to cart`);
+                      }}
+                      onUnauthorized={() => router.push("/auth/login")}
+                    />
+                  ))}
+                </div>
+              )}
             </section>
           )}
         </div>

@@ -1,6 +1,13 @@
-import Link from "next/link";
+"use client";
 
-export function HeroSection() {
+import Link from "next/link";
+import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
+
+export function HeroSection({ products = [] }: { products?: any[] }) {
+  const mediaProducts = products.slice(0, 2);
+  const mainProduct = mediaProducts[0];
+  const sideProduct = mediaProducts[1];
+
   return (
     <section className="ac-container min-h-[525px] grid grid-cols-[.95fr_1.05fr] items-center gap-[42px] pt-12 pb-[55px] max-[1100px]:gap-[22px] max-[760px]:flex max-[760px]:flex-col max-[760px]:items-stretch max-[760px]:gap-[18px] max-[760px]:py-[34px]">
       <div className="pl-[15px] max-w-[600px] max-[760px]:p-0">
@@ -28,11 +35,6 @@ export function HeroSection() {
           </Link>
         </div>
         <div className="flex items-center gap-3 mt-[34px] text-[9px] max-[760px]:mt-[21px]">
-          <div className="flex">
-            <i className="w-7 h-7 -ml-1 first:ml-0 grid place-items-center border-2 border-africart-ivory rounded-full bg-[#d8c2a2] text-[8px] text-africart-green font-bold not-italic">A</i>
-            <i className="w-7 h-7 -ml-1 grid place-items-center border-2 border-africart-ivory rounded-full bg-[#a8b8a8] text-[8px] text-africart-green font-bold not-italic">G</i>
-            <i className="w-7 h-7 -ml-1 grid place-items-center border-2 border-africart-ivory rounded-full bg-[#d8a18b] text-[8px] text-africart-green font-bold not-italic">K</i>
-          </div>
           <span>
             <b className="block font-bold text-africart-ink">A marketplace built around discovery</b>
             <small className="block text-africart-muted">Bringing shoppers and independent sellers together.</small>
@@ -42,18 +44,30 @@ export function HeroSection() {
 
       <div className="h-[420px] relative max-[760px]:h-[280px] max-[760px]:w-full">
         <div className="absolute w-[70%] h-[94%] right-[7%] overflow-hidden rounded-[47%_47%_12px_12px] bg-[#d9ded5] max-[760px]:w-[72%] max-[760px]:h-[92%]">
-          <img
-            src="https://images.unsplash.com/photo-1531058020387-3be344556be6?auto=format&fit=crop&w=1200&q=85"
-            alt="Creative retail market display"
-            className="w-full h-full object-cover"
-          />
+          {mainProduct && (
+            <img
+              src={extractCoverImage(mainProduct.images, mainProduct.name, mainProduct.category) || getCategoryFallbackImage(mainProduct.name, mainProduct.category)}
+              alt={mainProduct.name || "Featured product"}
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                const fallback = getCategoryFallbackImage(mainProduct.name, mainProduct.category);
+                if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+              }}
+            />
+          )}
         </div>
         <div className="absolute w-[36%] h-[44%] left-0 bottom-0 border-[7px] border-africart-ivory overflow-hidden rounded-[48%_48%_9px_9px] bg-[#d9ded5] max-[760px]:h-[43%]">
-          <img
-            src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=650&q=85"
-            alt="Contemporary fashion styling"
-            className="w-full h-full object-cover"
-          />
+          {sideProduct && (
+            <img
+              src={extractCoverImage(sideProduct.images, sideProduct.name, sideProduct.category) || getCategoryFallbackImage(sideProduct.name, sideProduct.category)}
+              alt={sideProduct.name || "Featured product"}
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                const fallback = getCategoryFallbackImage(sideProduct.name, sideProduct.category);
+                if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+              }}
+            />
+          )}
         </div>
         <div className="absolute right-0 bottom-[42px] bg-white rounded-[8px] shadow-afri px-[15px] py-[12px] text-[10px] z-[2] max-[760px]:right-[-2px] max-[760px]:bottom-[17px] max-[760px]:px-[12px] max-[760px]:py-[10px] max-[760px]:text-[9px]">
           <b className="block font-bold">✳ &nbsp;Made to discover</b>

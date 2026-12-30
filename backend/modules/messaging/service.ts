@@ -23,7 +23,7 @@ export class MessagingService {
     }
 
     const u = conversation.customerProfile.user;
-    const customerName = [u.firstName, u.lastName].filter(Boolean).join(" ") || "Customer";
+    const customerName = [u.firstName, u.lastName].filter(Boolean).join(" ") || "Anonymous";
 
     return {
       id: conversation.id,
@@ -73,7 +73,7 @@ export class MessagingService {
 
     return conversations.map((c) => {
       const u = c.customerProfile.user;
-      const customerName = [u.firstName, u.lastName].filter(Boolean).join(" ") || "Customer";
+      const customerName = [u.firstName, u.lastName].filter(Boolean).join(" ") || "Anonymous";
       return {
         id: c.id,
         customerProfileId: c.customerProfileId,
@@ -148,7 +148,7 @@ export class MessagingService {
 
       const customerUser = conversation.customerProfile.user;
       const senderDisplayName = isCustomer
-        ? [customerUser.firstName, customerUser.lastName].filter(Boolean).join(" ") || "Customer"
+        ? [customerUser.firstName, customerUser.lastName].filter(Boolean).join(" ") || "Anonymous"
         : conversation.store.name;
 
       const previewText = input.text?.trim()

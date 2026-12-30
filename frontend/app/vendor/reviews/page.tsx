@@ -12,7 +12,7 @@ import { ReviewToolbar } from "@/components/vendor/review-toolbar";
 import { ReviewsList } from "@/components/vendor/reviews-list";
 import { ReviewPagination } from "@/components/vendor/review-pagination";
 import { ReviewEmptyState } from "@/components/vendor/review-empty-state";
-import { Download, MessageSquare, X, Send, Loader2 } from "lucide-react";
+import { Download, MessageSquare, X, Send, Loader2, AlertCircle, RefreshCw } from "lucide-react";
 import type { Review } from "@/components/vendor/review-card";
 import { apiFetch } from "@/lib/api/client";
 
@@ -27,10 +27,12 @@ export default function ReviewsPage() {
   
   const [reviews, setReviews] = useState<Review[]>([]);
   const [totalReviews, setTotalReviews] = useState(0);
-  const [avgRating, setAvgRating] = useState(5.0);
+  const [avgRating, setAvgRating] = useState<number | null>(null);
   const [fiveStarCount, setFiveStarCount] = useState(0);
   const [ratingBreakdown, setRatingBreakdown] = useState<Record<number, number>>({ 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 });
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Reply Modal State
   const [replyingReview, setReplyingReview] = useState<Review | null>(null);
@@ -40,52 +42,56 @@ export default function ReviewsPage() {
   const fetchVendorReviews = useCallback(async () => {
     try {
       setIsLoading(true);
+      setLoadError(null);
       const res = await apiFetch(`/api/vendor/reviews?page=${currentPage}&limit=${itemsPerPage}`);
-      if (res.ok) {
-        const data = await res.json();
-        const rawReviews = data.reviews || [];
-        const mappedReviews: Review[] = rawReviews.map((r: any) => ({
-          id: r.id,
-          productId: r.productId,
-          customerName: r.customerName || "Customer",
-          rating: r.rating,
-          productName: r.productName || "Product",
-          productImage: r.productImage || "",
-          reviewTitle: `${r.rating} Star Customer Feedback`,
-          reviewContent: r.comment || "No written comment provided.",
-          reviewDate: new Date(r.createdAt).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          }),
-          verifiedPurchase: true,
-          helpfulCount: 0,
-          vendorReply: r.vendorReply
-            ? {
-                content: r.vendorReply,
-                date: r.vendorRepliedAt
-                  ? new Date(r.vendorRepliedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
-                  : "Recently",
-              }
-            : undefined,
-          hasReply: !!r.vendorReply,
-          isReported: false,
-        }));
-
-        setReviews(mappedReviews);
-        setTotalReviews(data.total ?? mappedReviews.length);
-        setAvgRating(data.averageRating ?? 5.0);
-
-        if (data.ratingBreakdown) {
-          setRatingBreakdown(data.ratingBreakdown);
-          setFiveStarCount(data.ratingBreakdown[5] || 0);
-        } else {
-          const count5 = mappedReviews.filter((r) => r.rating === 5).length;
-          setFiveStarCount(count5);
-        }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to load store reviews");
       }
-    } catch (err) {
-      console.error("Failed to fetch vendor store reviews:", err);
+      const data = await res.json();
+      const rawReviews = data.reviews || [];
+      const mappedReviews: Review[] = rawReviews.map((r: any) => ({
+        id: r.id,
+        productId: r.productId,
+        customerName: r.customerName || "Anonymous",
+        rating: r.rating,
+        productName: r.productName || "Unavailable product",
+        productImage: r.productImage || "",
+        reviewTitle: "",
+        reviewContent: r.comment || "",
+        reviewDate: new Date(r.createdAt).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        }),
+        verifiedPurchase: Boolean(r.isVerifiedPurchase),
+        helpfulCount: r.helpfulVotes ?? 0,
+        photos: Array.isArray(r.images) ? r.images.filter(Boolean) : [],
+        vendorReply: r.vendorReply
+          ? {
+              content: r.vendorReply,
+              date: r.vendorRepliedAt
+                ? new Date(r.vendorRepliedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+                : "",
+            }
+          : undefined,
+        hasReply: !!r.vendorReply,
+        isReported: false,
+      }));
+
+      setReviews(mappedReviews);
+      setTotalReviews(data.total ?? mappedReviews.length);
+      setAvgRating(typeof data.averageRating === "number" ? data.averageRating : null);
+
+      if (data.ratingBreakdown) {
+        setRatingBreakdown(data.ratingBreakdown);
+        setFiveStarCount(data.ratingBreakdown[5] || 0);
+      } else {
+        const count5 = mappedReviews.filter((r) => r.rating === 5).length;
+        setFiveStarCount(count5);
+      }
+    } catch (err: any) {
+      setLoadError(err.message || "Failed to load store reviews");
     } finally {
       setIsLoading(false);
     }
@@ -135,6 +141,7 @@ export default function ReviewsPage() {
 
   const handleSubmitReply = async () => {
     if (!replyingReview || !replyText.trim()) return;
+    setActionError(null);
 
     try {
       setIsSubmittingReply(true);
@@ -153,7 +160,7 @@ export default function ReviewsPage() {
       setReplyingReview(null);
       setReplyText("");
     } catch (err: any) {
-      alert(err.message);
+      setActionError(err.message || "Failed to submit reply");
     } finally {
       setIsSubmittingReply(false);
     }
@@ -208,7 +215,7 @@ export default function ReviewsPage() {
             {/* Dynamic Statistics */}
             <ReviewStatistics
               totalReviews={totalReviews}
-              avgRating={avgRating}
+              avgRating={avgRating ?? undefined}
               fiveStarCount={fiveStarCount}
             />
 
@@ -223,13 +230,27 @@ export default function ReviewsPage() {
                 onExport={handleExport}
                 onRefresh={fetchVendorReviews}
                 onSort={setSortBy}
-                onViewAnalytics={() => {}}
+                onViewAnalytics={() => router.push("/vendor/analytics")}
               />
             </div>
+
+            {actionError && (
+              <div className="mb-4 p-4 rounded-xl bg-red-50 text-red-700 border border-red-200 text-sm flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 flex-shrink-0" /> {actionError}
+              </div>
+            )}
 
             {isLoading ? (
               <div className="py-24 flex items-center justify-center text-gray-500 text-sm font-medium">
                 <Loader2 className="h-6 w-6 animate-spin text-emerald-600 mr-2" /> Loading store customer reviews...
+              </div>
+            ) : loadError ? (
+              <div className="py-24 text-center bg-white rounded-2xl border border-gray-200">
+                <AlertCircle className="h-8 w-8 text-red-500 mx-auto mb-3" />
+                <p className="text-sm font-bold text-gray-900 mb-4">{loadError}</p>
+                <Button onClick={fetchVendorReviews} variant="outline" className="rounded-xl">
+                  <RefreshCw className="h-4 w-4 mr-2" /> Try Again
+                </Button>
               </div>
             ) : reviews.length === 0 ? (
               <ReviewEmptyState
@@ -243,7 +264,6 @@ export default function ReviewsPage() {
                   reviews={reviews}
                   onReply={handleOpenReplyModal}
                   onViewProduct={handleViewProduct}
-                  onReport={() => alert("Review report flagged for administrator inspection.")}
                   onViewDetails={(r) => handleViewProduct(r.productId || r.id)}
                 />
 

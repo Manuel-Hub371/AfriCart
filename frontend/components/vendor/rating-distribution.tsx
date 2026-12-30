@@ -32,20 +32,11 @@ interface RatingDistributionProps {
 }
 
 export function RatingDistribution({ ratingsData }: RatingDistributionProps) {
-  const defaultRatings = [
-    { stars: 5, percentage: 85, count: 17 },
-    { stars: 4, percentage: 10, count: 2 },
-    { stars: 3, percentage: 5, count: 1 },
-    { stars: 2, percentage: 0, count: 0 },
-    { stars: 1, percentage: 0, count: 0 },
-  ];
-
-  const ratings = ratingsData || defaultRatings;
-
+  const ratings = ratingsData ?? [];
   const totalReviews = ratings.reduce((sum, r) => sum + r.count, 0);
   const averageRating = totalReviews > 0
     ? (ratings.reduce((sum, r) => sum + (r.stars * r.count), 0) / totalReviews).toFixed(1)
-    : "5.0";
+    : null;
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-6 shadow-sm">
@@ -56,18 +47,26 @@ export function RatingDistribution({ ratingsData }: RatingDistributionProps) {
         </div>
         <div className="text-right">
           <div className="flex items-center gap-2 mb-1 justify-end">
-            <span className="text-4xl font-extrabold text-gray-900">{averageRating}</span>
+            <span className="text-4xl font-extrabold text-gray-900">{averageRating ?? "—"}</span>
             <Star className="h-7 w-7 text-amber-400 fill-amber-400" />
           </div>
-          <p className="text-sm text-gray-500 font-medium">{totalReviews} verified reviews</p>
+          <p className="text-sm text-gray-500 font-medium">
+            {totalReviews > 0 ? `${totalReviews} customer review${totalReviews === 1 ? "" : "s"}` : "No reviews yet"}
+          </p>
         </div>
       </div>
-      
-      <div className="space-y-3">
-        {ratings.map((rating) => (
-          <RatingBar key={rating.stars} {...rating} />
-        ))}
-      </div>
+
+      {totalReviews === 0 ? (
+        <p className="text-sm text-gray-500 py-4 text-center bg-gray-50 rounded-xl border border-dashed">
+          Rating breakdown will appear once customers review your products.
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {ratings.map((rating) => (
+            <RatingBar key={rating.stars} {...rating} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

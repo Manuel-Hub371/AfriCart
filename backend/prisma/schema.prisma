@@ -293,6 +293,10 @@ model Store {
   businessHours String?
   socialLinks   Json? // { facebook, instagram, twitter, linkedin, youtube }
 
+  // Business & Payment Settings
+  taxId          String?
+  paymentModules Json? // Array<{ id, name, provider, accountName, accountNumber, isDefault }>
+
   // SEO Settings
   seoTitle        String?
   metaDescription String?
@@ -529,7 +533,10 @@ model Order {
   couponCode        String?
   discountAmount    Float?          @default(0)
   shippingAddress   Json?
+  shippingAmount    Float           @default(0)
+  shippingSelections Json?
   paymentMethod     String?
+  paymentMethodId   String?
   paymentStatus     String          @default("PAID")
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt

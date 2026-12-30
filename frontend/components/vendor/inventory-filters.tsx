@@ -23,13 +23,13 @@ interface FilterOption {
 interface InventoryFiltersProps {
   onFilterChange: (filters: Record<string, string[]>) => void;
   onSort: (sortBy: string) => void;
+  categories?: { id: string; name: string; slug: string }[];
 }
 
-export function InventoryFilters({ onFilterChange, onSort }: InventoryFiltersProps) {
+export function InventoryFilters({ onFilterChange, onSort, categories = [] }: InventoryFiltersProps) {
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string[]>>({
     status: [],
     category: [],
-    warehouse: [],
   });
 
   const statusOptions: FilterOption[] = [
@@ -38,20 +38,10 @@ export function InventoryFilters({ onFilterChange, onSort }: InventoryFiltersPro
     { label: "Out of Stock", value: "out-of-stock" },
   ];
 
-  const categoryOptions: FilterOption[] = [
-    { label: "Electronics", value: "electronics" },
-    { label: "Fashion", value: "fashion" },
-    { label: "Home & Living", value: "home" },
-    { label: "Beauty", value: "beauty" },
-    { label: "Sports", value: "sports" },
-  ];
-
-  const warehouseOptions: FilterOption[] = [
-    { label: "Main Warehouse", value: "main" },
-    { label: "East Warehouse", value: "east" },
-    { label: "West Warehouse", value: "west" },
-    { label: "Drop Shipping", value: "dropship" },
-  ];
+  const categoryOptions: FilterOption[] = categories.map((c) => ({
+    label: c.name,
+    value: c.name.toLowerCase(),
+  }));
 
   const toggleFilter = (filterType: string, value: string) => {
     const current = selectedFilters[filterType] || [];
@@ -115,7 +105,9 @@ export function InventoryFilters({ onFilterChange, onSort }: InventoryFiltersPro
         <DropdownMenuContent align="start" className="w-56">
           <DropdownMenuLabel>Filter by Category</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {categoryOptions.map((option) => (
+          {categoryOptions.length === 0 ? (
+            <div className="px-2 py-1.5 text-xs text-gray-500">No categories assigned to your store.</div>
+          ) : categoryOptions.map((option) => (
             <DropdownMenuCheckboxItem
               key={option.value}
               checked={selectedFilters.category?.includes(option.value)}
@@ -139,10 +131,13 @@ export function InventoryFilters({ onFilterChange, onSort }: InventoryFiltersPro
           <DropdownMenuItem onClick={() => onSort("name-asc")}>
             Product Name (A-Z)
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onSort("stock-low")}>
+          <DropdownMenuItem onClick={() => onSort("name-desc")}>
+            Product Name (Z-A)
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => onSort("stock-asc")}>
             Stock Quantity (Low to High)
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onSort("stock-high")}>
+          <DropdownMenuItem onClick={() => onSort("stock-desc")}>
             Stock Quantity (High to Low)
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onSort("recently-updated")}>

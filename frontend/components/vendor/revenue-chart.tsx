@@ -16,16 +16,7 @@ interface RevenueChartProps {
 }
 
 export function RevenueChart({ data }: RevenueChartProps) {
-  // If real data provided use it, otherwise format clean default timeline
-  const chartData = data && data.length > 0 ? data : Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (6 - i));
-    return {
-      date: d.toLocaleDateString("en-US", { weekday: "short" }),
-      revenue: 0,
-      orders: 0,
-    };
-  });
+  const chartData = data && data.length > 0 ? data : [];
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6">
@@ -34,6 +25,13 @@ export function RevenueChart({ data }: RevenueChartProps) {
         <p className="text-xs text-gray-500 font-medium">Real-time daily revenue generated from completed orders</p>
       </div>
       
+      {chartData.length === 0 ? (
+        <div className="h-80 flex items-center justify-center text-center p-6 bg-gray-50/50 rounded-xl border border-dashed border-gray-200">
+          <p className="text-sm text-gray-500">
+            No revenue history yet. Daily revenue will appear once your store has completed orders.
+          </p>
+        </div>
+      ) : (
       <div className="h-80">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData}>
@@ -48,7 +46,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
               stroke="#6b7280"
               fontSize={12}
               tickLine={false}
-              tickFormatter={(value) => `$${value}`}
+              tickFormatter={(value) => `GH₵${value}`}
             />
             <Tooltip
               contentStyle={{
@@ -57,7 +55,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
                 borderRadius: "12px",
               }}
               formatter={(value: any, name: any) => [
-                name === "revenue" || name === "Revenue" ? `$${Number(value || 0).toFixed(2)}` : value,
+                name === "revenue" || name === "Revenue" ? `GH₵${Number(value || 0).toFixed(2)}` : value,
                 name === "revenue" || name === "Revenue" ? "Revenue" : "Orders"
               ]}
             />
@@ -81,6 +79,7 @@ export function RevenueChart({ data }: RevenueChartProps) {
           </LineChart>
         </ResponsiveContainer>
       </div>
+      )}
     </div>
   );
 }

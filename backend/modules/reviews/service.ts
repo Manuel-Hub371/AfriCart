@@ -26,7 +26,7 @@ export class ReviewService {
     });
 
     const user = review.customerProfile.user;
-    const customerName = [user.firstName, user.lastName].filter(Boolean).join(" ") || "Verified Buyer";
+    const customerName = [user.firstName, user.lastName].filter(Boolean).join(" ") || "Anonymous";
 
     return {
       id: review.id,
@@ -54,7 +54,7 @@ export class ReviewService {
       ratingBreakdown: data.ratingBreakdown,
       reviews: data.reviews.map((r) => {
         const u = r.customerProfile.user;
-        const customerName = [u.firstName, u.lastName].filter(Boolean).join(" ") || "Verified Buyer";
+        const customerName = [u.firstName, u.lastName].filter(Boolean).join(" ") || "Anonymous";
         return {
           id: r.id,
           productId: r.productId,
@@ -64,6 +64,9 @@ export class ReviewService {
           comment: r.comment,
           vendorReply: r.vendorReply || undefined,
           vendorRepliedAt: r.vendorRepliedAt || undefined,
+          helpfulVotes: r.helpfulVotes ?? 0,
+          images: Array.isArray(r.images) ? (r.images as string[]).filter(Boolean) : [],
+          isVerifiedPurchase: Boolean(r.isVerifiedPurchase),
           createdAt: r.createdAt,
           updatedAt: r.updatedAt,
         };
@@ -94,7 +97,7 @@ export class ReviewService {
       ratingBreakdown,
       reviews: reviews.map((r) => {
         const u = r.customerProfile.user;
-        const customerName = [u.firstName, u.lastName].filter(Boolean).join(" ") || "Customer";
+        const customerName = [u.firstName, u.lastName].filter(Boolean).join(" ") || "Anonymous";
         const images = r.product.images as string[] | null;
         return {
           id: r.id,
@@ -107,6 +110,9 @@ export class ReviewService {
           comment: r.comment,
           vendorReply: r.vendorReply || undefined,
           vendorRepliedAt: r.vendorRepliedAt || undefined,
+          helpfulVotes: r.helpfulVotes ?? 0,
+          images: Array.isArray(r.images) ? (r.images as string[]).filter(Boolean) : [],
+          isVerifiedPurchase: Boolean(r.isVerifiedPurchase),
           createdAt: r.createdAt,
           updatedAt: r.updatedAt,
         };
@@ -143,10 +149,14 @@ export class ReviewService {
         productName: r.product.name,
         productImage: Array.isArray(images) && images.length > 0 ? images[0] : undefined,
         customerProfileId: r.customerProfileId,
+        customerName: "Anonymous",
         rating: r.rating,
         comment: r.comment,
         vendorReply: r.vendorReply || undefined,
         vendorRepliedAt: r.vendorRepliedAt || undefined,
+        helpfulVotes: r.helpfulVotes ?? 0,
+        images: Array.isArray(r.images) ? (r.images as string[]).filter(Boolean) : [],
+        isVerifiedPurchase: Boolean(r.isVerifiedPurchase),
         createdAt: r.createdAt,
         updatedAt: r.updatedAt,
       };

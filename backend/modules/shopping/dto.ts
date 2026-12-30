@@ -29,7 +29,8 @@ export interface CartItemDTO {
     campaignName: string | null;
     image: string | null;
     stock: number;
-    storeName: string;
+    storeId: string;
+    storeName: string | null;
   };
 }
 
@@ -57,7 +58,7 @@ export interface WishlistItemDTO {
     stock: number;
     rating: number;
     numReviews: number;
-    storeName: string;
+    storeName: string | null;
   };
 }
 

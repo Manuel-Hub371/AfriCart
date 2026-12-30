@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import CheckoutSteps from "@/components/checkout/checkout-steps";
 import AddressForm from "@/components/checkout/address-form";
@@ -14,6 +14,7 @@ import PlaceOrderButton from "@/components/checkout/place-order-button";
 import { Shield, Lock, Loader2, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
+import { extractCoverImage } from "@/lib/image-utils";
 
 // The checkout page combines delivery + payment review; the Confirmation step
 // is only reached after an order is placed.
@@ -34,9 +35,12 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const fetchIdRef = useRef(0);
+  const policiesIdRef = useRef(0);
 
   // Fetch real addresses, cart items, and saved dashboard payment methods on mount
   const fetchData = useCallback(async () => {
+    const fetchId = ++fetchIdRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -46,30 +50,37 @@ export default function CheckoutPage() {
         apiFetch("/api/payments"),
       ]);
 
-      if (addrRes.ok) {
-        const addrData = await addrRes.json();
-        const addrs = (Array.isArray(addrData) ? addrData : addrData.addresses || []).filter((a: any) => a && a.id);
-        setAddresses(addrs);
-        const defaultAddr = addrs.find((a: any) => a.isDefault) || addrs[0] || null;
-        setSelectedAddress(defaultAddr);
+      if (fetchId !== fetchIdRef.current) return;
+      if (!addrRes.ok || !cartRes.ok || !payRes.ok) {
+        const authFailed = [addrRes, cartRes, payRes].some((res) => res.status === 401);
+        throw new Error(
+          authFailed
+            ? "Please sign in to continue to checkout."
+            : "Unable to load your checkout details. Please try again."
+        );
       }
 
-      if (cartRes.ok) {
-        const cartData = await cartRes.json();
-        setCartItems(cartData.items || []);
-      }
+      const [addrData, cartData, payData] = await Promise.all([
+        addrRes.json(),
+        cartRes.json(),
+        payRes.json(),
+      ]);
+      if (fetchId !== fetchIdRef.current) return;
 
-      if (payRes.ok) {
-        const payData = await payRes.json();
-        const pms = Array.isArray(payData) ? payData : payData.paymentMethods || [];
-        setSavedPaymentMethods(pms);
-        const defaultPm = pms.find((p: any) => p.isDefault) || pms[0] || null;
-        setSelectedPaymentMethod(defaultPm);
-      }
+      const addrs = (Array.isArray(addrData) ? addrData : addrData.addresses || []).filter((a: any) => a && a.id);
+      setAddresses(addrs);
+      setSelectedAddress(addrs.find((a: any) => a.isDefault) || addrs[0] || null);
+
+      setCartItems(Array.isArray(cartData.items) ? cartData.items : []);
+
+      const pms = Array.isArray(payData) ? payData : payData.paymentMethods || [];
+      setSavedPaymentMethods(pms.filter(Boolean));
+      setSelectedPaymentMethod(pms.find((p: any) => p.isDefault) || pms[0] || null);
     } catch (e: any) {
-      setError(e.message);
+      if (fetchId !== fetchIdRef.current) return;
+      setError(e?.message || "Unable to load checkout details. Please try again.");
     } finally {
-      setLoading(false);
+      if (fetchId === fetchIdRef.current) setLoading(false);
     }
   }, []);
 
@@ -82,10 +93,10 @@ export default function CheckoutPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        type: "MOBILE_MONEY",
+        type: "mobile_money",
         provider: data.provider,
         accountName: data.accountName,
-        phone: data.phone,
+        accountNumber: data.phone,
         isDefault: data.isDefault ?? true,
       }),
     });
@@ -104,86 +115,122 @@ export default function CheckoutPage() {
 
   // Selected shipping options per vendor state
   const [selectedShippingPerVendor, setSelectedShippingPerVendor] = useState<Record<string, string>>({});
-  const [storePoliciesMap, setStorePoliciesMap] = useState<Record<string, any[]>>({});
+  const [storePoliciesMap, setStorePoliciesMap] = useState<Record<string, any[] | null>>({});
+  const [storePoliciesError, setStorePoliciesError] = useState<Record<string, string>>({});
+  const [storePoliciesLoading, setStorePoliciesLoading] = useState<Record<string, boolean>>({});
 
-  useEffect(() => {
-    async function loadStorePolicies() {
-      const storeIds = new Set<string>();
-      cartItems.forEach((item: any) => {
-        const storeId = item.storeId || item.product?.storeId;
-        if (storeId) storeIds.add(storeId);
-      });
-
-      const map: Record<string, any[]> = {};
-      for (const sid of Array.from(storeIds)) {
-        try {
-          const res = await apiFetch(`/api/stores/${sid}/shipping-policies`);
-          if (res.ok) {
-            const data = await res.json();
-            map[sid] = data.policies || [];
-          }
-        } catch (err) {
-          console.error(`Failed to fetch policies for store ${sid}:`, err);
-        }
-      }
-      setStorePoliciesMap(map);
-    }
-
-    if (cartItems.length > 0) {
-      loadStorePolicies();
-    }
+  const cartStoreIds = useMemo(() => {
+    const ids = new Set<string>();
+    cartItems.forEach((item: any) => {
+      const storeId = item.storeId || item.product?.storeId;
+      if (storeId) ids.add(storeId);
+    });
+    return Array.from(ids).sort();
   }, [cartItems]);
 
-  // Group cart items by vendor/store
-  const vendorGroups = cartItems.reduce((acc: any[], item: any) => {
-    const storeId = item.storeId || item.product?.storeId || "default";
-    const storeName = item.storeName || item.product?.storeName || "AfriCart Merchant";
-
-    let existing = acc.find((g) => g.vendorId === storeId);
-    if (!existing) {
-      const dbPolicies = storePoliciesMap[storeId] || [];
-      const shippingOptions = dbPolicies.length > 0
-        ? dbPolicies.map((p: any) => ({
-            id: p.id,
-            name: p.name,
-            duration: p.deliveryTime,
-            price: Number(p.shippingCost),
-          }))
-        : [
-            {
-              id: "standard",
-              name: "Standard Delivery",
-              duration: "2 - 4 business days",
-              price: 5.00,
-            },
-          ];
-
-      const defaultShippingId = selectedShippingPerVendor[storeId] || shippingOptions[0].id;
-
-      existing = {
-        vendorId: storeId,
-        vendorName: storeName,
-        vendorLogo: "bg-gradient-to-br from-emerald-500 to-teal-600",
-        verified: true,
-        rating: 4.9,
-        products: [],
-        shippingOptions,
-        selectedShipping: defaultShippingId,
-      };
-      acc.push(existing);
+  useEffect(() => {
+    const policiesRequestId = ++policiesIdRef.current;
+    if (cartStoreIds.length === 0) {
+      setStorePoliciesMap({});
+      setStorePoliciesError({});
+      setStorePoliciesLoading({});
+      return;
     }
 
-    existing.products.push({
-      id: item.id,
-      name: item.productName || item.product?.name || "Product",
-      image: item.productImage || item.product?.image || "",
-      variant: "",
-      quantity: item.quantity,
-      price: item.price || item.product?.price || 0,
+    setStorePoliciesLoading(Object.fromEntries(cartStoreIds.map((sid) => [sid, true])));
+    setStorePoliciesError({});
+
+    (async () => {
+      const results = await Promise.all(
+        cartStoreIds.map(async (sid) => {
+          try {
+            const res = await apiFetch(`/api/stores/${sid}/shipping-policies`);
+            if (!res.ok) {
+              return { sid, policies: null as any[] | null, error: "Unable to load shipping methods for this store." };
+            }
+            const data = await res.json();
+            return { sid, policies: Array.isArray(data.policies) ? data.policies : [], error: "" };
+          } catch (err) {
+            console.error(`Failed to fetch policies for store ${sid}:`, err);
+            return { sid, policies: null as any[] | null, error: "Unable to load shipping methods for this store." };
+          }
+        })
+      );
+
+      if (policiesRequestId !== policiesIdRef.current) return;
+
+      const nextMap: Record<string, any[] | null> = {};
+      const nextErrors: Record<string, string> = {};
+      const nextLoading: Record<string, boolean> = {};
+      results.forEach(({ sid, policies, error: policyError }) => {
+        nextMap[sid] = policies;
+        if (policyError) nextErrors[sid] = policyError;
+        nextLoading[sid] = false;
+      });
+      setStorePoliciesMap(nextMap);
+      setStorePoliciesError(nextErrors);
+      setStorePoliciesLoading(nextLoading);
+    })();
+  }, [cartStoreIds]);
+
+  // Group cart items by vendor/store using real store identity
+  const vendorGroups = useMemo(() => {
+    const groups = new Map<string, any>();
+    cartItems.forEach((item: any) => {
+      const storeId = item.storeId || item.product?.storeId || item.product?.store?.id || "";
+      const storeName = item.storeName || item.product?.storeName || item.product?.store?.name || "Store name unavailable";
+      const groupKey = storeId || "__unknown_store__";
+
+      let existing = groups.get(groupKey);
+      if (!existing) {
+        existing = {
+          vendorId: storeId,
+          vendorName: storeName,
+          products: [],
+          subtotal: 0,
+        };
+        groups.set(groupKey, existing);
+      }
+
+      const price = Number(item.product?.price ?? item.price ?? 0);
+      const quantity = Number(item.quantity || 0);
+      existing.products.push({
+        id: item.id,
+        name: item.product?.name || item.productName || "Product name unavailable",
+        image: extractCoverImage(item.product?.image || item.productImage, item.product?.name),
+        variant: "",
+        quantity,
+        price,
+      });
+      existing.subtotal += price * quantity;
     });
 
-    return acc;
-  }, []);
+    return Array.from(groups.values()).map((group) => {
+      const policies = group.vendorId ? storePoliciesMap[group.vendorId] || [] : [];
+      const shippingOptions = (policies || []).map((p: any) => {
+        const threshold = Number(p.freeShippingThreshold) || 0;
+        const baseCost = Number(p.shippingCost);
+        const price = threshold > 0 && group.subtotal >= threshold ? 0 : (Number.isFinite(baseCost) ? baseCost : 0);
+        return {
+          id: p.id,
+          name: p.name || "Shipping method",
+          duration: p.deliveryTime || "Delivery time not specified",
+          price,
+        };
+      });
+      const selectedOption =
+        shippingOptions.find((opt: any) => opt.id === selectedShippingPerVendor[group.vendorId]) ||
+        shippingOptions[0] ||
+        null;
+      return {
+        ...group,
+        shippingOptions,
+        selectedShipping: selectedOption?.id || "",
+        policiesLoading: group.vendorId ? Boolean(storePoliciesLoading[group.vendorId]) : false,
+        policiesError: group.vendorId ? storePoliciesError[group.vendorId] || null : null,
+      };
+    });
+  }, [cartItems, storePoliciesMap, storePoliciesError, storePoliciesLoading, selectedShippingPerVendor]);
 
   const handleShippingChange = (vendorId: string, shippingId: string) => {
     setSelectedShippingPerVendor((prev) => ({
@@ -193,7 +240,7 @@ export default function CheckoutPage() {
   };
 
   const calculateSubtotal = () => {
-    return cartItems.reduce((sum, item) => sum + (item.price || item.product?.price || 0) * item.quantity, 0);
+    return cartItems.reduce((sum, item) => sum + Number(item.product?.price ?? item.price ?? 0) * Number(item.quantity || 0), 0);
   };
 
   const calculateShipping = () => {
@@ -208,8 +255,10 @@ export default function CheckoutPage() {
   };
 
   const calculateDiscount = () => appliedCoupon?.discount ?? 0;
-  const calculateTax = () => Math.round(calculateSubtotal() * 0.025);
-  const calculateTotal = () => Math.max(0, calculateSubtotal() + calculateShipping() - calculateDiscount() + calculateTax());
+  const calculateTotal = () => Math.max(0, calculateSubtotal() + calculateShipping() - calculateDiscount());
+  const shippingTotalsReady = !vendorGroups.some(
+    (g: any) => g.policiesLoading || g.policiesError || g.shippingOptions.length === 0
+  );
 
   const handlePlaceOrder = async () => {
     setFormError(null);
@@ -225,6 +274,32 @@ export default function CheckoutPage() {
     if (cartItems.length === 0) {
       setFormError("Your cart is empty");
       return;
+    }
+    if (!selectedPaymentMethod?.id || !selectedPaymentMethod?.provider) {
+      setFormError("Please select or add a payment method");
+      return;
+    }
+
+    const shippingSelections: Array<{ storeId: string; policyId: string }> = [];
+    for (const group of vendorGroups) {
+      if (group.policiesLoading) {
+        setFormError("Shipping methods are still loading. Please wait and try again.");
+        return;
+      }
+      if (!group.vendorId) {
+        setFormError("Store information is unavailable for one or more cart items. Please refresh your cart.");
+        return;
+      }
+      if (group.policiesError) {
+        setFormError(group.policiesError);
+        return;
+      }
+      const selectedId = group.shippingOptions.find((opt: any) => opt.id === group.selectedShipping)?.id;
+      if (!selectedId) {
+        setFormError(`No shipping method is available for ${group.vendorName}. Please update your cart.`);
+        return;
+      }
+      shippingSelections.push({ storeId: group.vendorId, policyId: selectedId });
     }
 
     setIsProcessing(true);
@@ -243,15 +318,16 @@ export default function CheckoutPage() {
             country: selectedAddress.country,
             postalCode: selectedAddress.postalCode,
           },
-          paymentMethod: selectedPaymentMethod?.provider || "MOBILE_MONEY",
-          paymentMethodId: selectedPaymentMethod?.id,
-          paymentPhone: selectedPaymentMethod?.phone || selectedPaymentMethod?.accountNumber,
+          paymentMethod: selectedPaymentMethod.provider,
+          paymentMethodId: selectedPaymentMethod.id,
+          paymentPhone: selectedPaymentMethod.accountNumber || selectedPaymentMethod.phone,
+          shippingSelections,
           couponCode: appliedCoupon?.code,
         }),
       });
 
       if (!res.ok) {
-        const err = await res.json();
+        const err = await res.json().catch(() => ({}));
         throw new Error(err.error ?? "Failed to place order");
       }
 
@@ -306,8 +382,25 @@ export default function CheckoutPage() {
         </div>
       )}
 
+      {!loading && error && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="max-w-lg mx-auto bg-white border border-red-200 rounded-lg p-6 text-center">
+            <AlertCircle className="h-8 w-8 text-red-600 mx-auto mb-3" />
+            <h2 className="text-lg font-semibold text-gray-900">Unable to load checkout</h2>
+            <p className="text-sm text-gray-600 mt-2">{error}</p>
+            <button
+              type="button"
+              onClick={() => fetchData()}
+              className="mt-4 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Main Content */}
-      {!loading && (
+      {!loading && !error && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {formError && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3 mb-6" role="alert">
@@ -336,49 +429,54 @@ export default function CheckoutPage() {
                 {showAddressForm ? (
                   <AddressForm
                     onSave={async (newAddr) => {
-                      try {
-                        const res = await apiFetch("/api/addresses", {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            firstName: newAddr.name?.split(" ")[0] || "Customer",
-                            lastName: newAddr.name?.split(" ").slice(1).join(" ") || "User",
-                            phone: newAddr.phone || "",
-                            streetAddress: newAddr.address || "",
-                            city: newAddr.city || "",
-                            region: newAddr.region || "",
-                            country: newAddr.country || "Ghana",
-                            postalCode: newAddr.postalCode || "",
-                            type: "shipping",
-                            isDefault: true,
-                          }),
-                        });
-                        if (res.ok) {
-                          const data = await res.json();
-                          let updatedList: any[] = [];
-                          if (Array.isArray(data)) {
-                            updatedList = data.filter(Boolean);
-                          } else if (data.addresses && Array.isArray(data.addresses)) {
-                            updatedList = data.addresses.filter(Boolean);
-                          } else if (data.address && data.address.id) {
-                            updatedList = [...addresses.filter(Boolean), data.address];
-                          } else if (data.id) {
-                            updatedList = [...addresses.filter(Boolean), data];
-                          } else {
-                            const reload = await apiFetch("/api/addresses");
-                            if (reload.ok) {
-                              const reData = await reload.json();
-                              updatedList = (Array.isArray(reData) ? reData : reData.addresses || []).filter(Boolean);
-                            }
-                          }
-
-                          setAddresses(updatedList);
-                          const lastAddr = updatedList.length > 0 ? updatedList[updatedList.length - 1] : null;
-                          setSelectedAddress(lastAddr);
-                        }
-                      } catch {
-                        // ignore error
+                      setFormError(null);
+                      const nameParts = String(newAddr.name || "").trim().split(/\s+/).filter(Boolean);
+                      if (nameParts.length < 2) {
+                        throw new Error("Please enter both first and last name.");
                       }
+                      if (!String(newAddr.phone || "").trim() || !String(newAddr.address || "").trim() || !String(newAddr.city || "").trim() || !String(newAddr.region || "").trim() || !String(newAddr.country || "").trim()) {
+                        throw new Error("Please complete all required address fields.");
+                      }
+                      const res = await apiFetch("/api/addresses", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          firstName: nameParts[0],
+                          lastName: nameParts.slice(1).join(" "),
+                          phone: String(newAddr.phone).trim(),
+                          streetAddress: String(newAddr.address).trim(),
+                          city: String(newAddr.city).trim(),
+                          region: String(newAddr.region).trim(),
+                          country: String(newAddr.country).trim(),
+                          postalCode: String(newAddr.postalCode || "").trim() || undefined,
+                          type: "shipping",
+                          isDefault: addresses.length === 0,
+                        }),
+                      });
+                      if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        throw new Error(err.message || err.error || "Failed to save address");
+                      }
+                      const data = await res.json();
+                      let updatedList: any[] = [];
+                      if (Array.isArray(data)) {
+                        updatedList = data.filter((a: any) => a && a.id);
+                      } else if (data.addresses && Array.isArray(data.addresses)) {
+                        updatedList = data.addresses.filter((a: any) => a && a.id);
+                      } else if (data.address && data.address.id) {
+                        updatedList = [...addresses.filter(Boolean), data.address];
+                      } else if (data.id) {
+                        updatedList = [...addresses.filter(Boolean), data];
+                      } else {
+                        const reload = await apiFetch("/api/addresses");
+                        if (reload.ok) {
+                          const reData = await reload.json();
+                          updatedList = (Array.isArray(reData) ? reData : reData.addresses || []).filter((a: any) => a && a.id);
+                        }
+                      }
+                      setAddresses(updatedList);
+                      const saved = updatedList.find((a: any) => a.isDefault) || updatedList[updatedList.length - 1] || null;
+                      setSelectedAddress(saved);
                       setShowAddressForm(false);
                     }}
                     onCancel={() => setShowAddressForm(false)}
@@ -393,10 +491,10 @@ export default function CheckoutPage() {
                           key={address.id}
                           address={{
                             id: address.id,
-                            name: `${address.firstName || ""} ${address.lastName || ""}`.trim() || "Customer",
+                            name: `${address.firstName || ""} ${address.lastName || ""}`.trim() || "Name not provided",
                             phone: address.phone || "",
                             email: "",
-                            country: address.country || "Ghana",
+                            country: address.country || "",
                             region: address.region || "",
                             city: address.city || "",
                             address: address.streetAddress || address.address || "",
@@ -496,12 +594,13 @@ export default function CheckoutPage() {
                   subtotal={calculateSubtotal()}
                   shipping={calculateShipping()}
                   discount={calculateDiscount()}
-                  tax={calculateTax()}
                   total={calculateTotal()}
+                  shippingPending={vendorGroups.some((g: any) => g.policiesLoading)}
+                  shippingUnavailable={vendorGroups.some((g: any) => Boolean(g.policiesError) || g.shippingOptions.length === 0)}
                 />
                 <PlaceOrderButton
                   isProcessing={isProcessing}
-                  isDisabled={!agreeToTerms || cartItems.length === 0}
+                  isDisabled={!agreeToTerms || cartItems.length === 0 || !shippingTotalsReady}
                   onPlaceOrder={handlePlaceOrder}
                 />
               </div>
@@ -514,9 +613,9 @@ export default function CheckoutPage() {
       <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t p-4 z-40">
         <PlaceOrderButton
           isProcessing={isProcessing}
-          isDisabled={!agreeToTerms || cartItems.length === 0}
+          isDisabled={!agreeToTerms || cartItems.length === 0 || !shippingTotalsReady}
           onPlaceOrder={handlePlaceOrder}
-          total={calculateTotal()}
+          total={shippingTotalsReady ? calculateTotal() : undefined}
         />
       </div>
     </div>

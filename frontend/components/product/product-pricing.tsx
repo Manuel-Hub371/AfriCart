@@ -162,7 +162,7 @@ export function ProductPricing({
           ) : (
             <span className="text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200 flex items-center gap-1 text-[10px] sm:text-xs">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-              In Stock &amp; Ready to Ship
+              In Stock
             </span>
           )
         ) : (

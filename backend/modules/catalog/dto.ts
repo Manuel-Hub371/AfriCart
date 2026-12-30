@@ -145,14 +145,14 @@ export interface StoreCatalogDTO {
   fullDescription: string | null;
   logo: string | null;
   banner: string | null;
-  category: string;
+  category: string | null;
   categories?: { id: string; name: string; slug: string }[];
   categorySlugs?: string[];
-  businessType: string;
+  businessType: string | null;
   city: string | null;
   region: string | null;
   country: string | null;
-  location: string;
+  location: string | null;
   rating: number;
   numReviews: number;
   productCount: number;

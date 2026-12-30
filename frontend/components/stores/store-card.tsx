@@ -5,6 +5,7 @@ import { Heart, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api/client";
+import { MISSING_IMAGE_PLACEHOLDER } from "@/lib/image-utils";
 
 interface StoreCardProps {
   id: string;
@@ -27,18 +28,6 @@ interface StoreCardProps {
   slug?: string;
 }
 
-const coverFallbacks = [
-  "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?auto=format&fit=crop&w=900&q=80",
-];
-
-function fallbackFor(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = (hash + name.charCodeAt(i)) % coverFallbacks.length;
-  return coverFallbacks[hash];
-}
-
 function truncateStoreDescription(value: string, limit = 53): string {
   if (value.length <= limit) return value;
   return `${value.slice(0, limit - 3).trimEnd()}...`;
@@ -51,7 +40,7 @@ export function StoreCard({
   shortDescription,
   banner,
   logo,
-  verified = true,
+  verified = false,
   rating = 0,
   products,
   productCount,
@@ -103,9 +92,14 @@ export function StoreCard({
     <article className="store-card overflow-hidden border border-africart-line rounded-[9px] bg-white transition-all duration-200 hover:-translate-y-[3px] hover:shadow-[0_14px_35px_#20292312]">
       <div className="relative h-[140px] bg-africart-soft overflow-hidden">
         <img
-          src={isBannerUrl ? banner! : fallbackFor(name)}
+          src={isBannerUrl ? banner! : MISSING_IMAGE_PLACEHOLDER}
           alt={`${name} storefront`}
           loading="lazy"
+          onError={(e) => {
+            if (e.currentTarget.src !== MISSING_IMAGE_PLACEHOLDER) {
+              e.currentTarget.src = MISSING_IMAGE_PLACEHOLDER;
+            }
+          }}
           className="w-full h-full object-cover"
         />
         <button
@@ -142,10 +136,10 @@ export function StoreCard({
 
         <p className="store-card-description ac-card-body text-africart-muted my-[7px] mb-[12px] line-clamp-2 min-h-[28px]">
           <span className="store-card-description-full">
-            {shortDescription || description || `Discover curated products from ${name} on AfriCart.`}
+            {shortDescription || description || "No description provided."}
           </span>
           <span className="store-card-description-mobile">
-            {truncateStoreDescription(shortDescription || description || `Discover curated products from ${name} on AfriCart.`)}
+            {truncateStoreDescription(shortDescription || description || "No description provided.")}
           </span>
         </p>
 

@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   Plus,
-  Upload,
   Download,
   RefreshCw,
   MoreHorizontal,
@@ -28,7 +27,6 @@ interface ProductToolbarProps {
   onSearch: (query: string) => void;
   onFilterChange: (filters: Record<string, string[]>) => void;
   onAddProduct: () => void;
-  onImportProducts: () => void;
   onExportProducts: () => void;
   onRefresh: () => void;
   onSort: (sortBy: string) => void;
@@ -41,7 +39,6 @@ export function ProductToolbar({
   onSearch,
   onFilterChange,
   onAddProduct,
-  onImportProducts,
   onExportProducts,
   onRefresh,
   onSort,

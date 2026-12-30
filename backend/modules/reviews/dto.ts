@@ -9,6 +9,11 @@ export interface ReviewDTO {
   productImage?: string;
   rating: number;
   comment?: string | null;
+  vendorReply?: string | null;
+  vendorRepliedAt?: Date | null;
+  helpfulVotes?: number;
+  images?: string[];
+  isVerifiedPurchase?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

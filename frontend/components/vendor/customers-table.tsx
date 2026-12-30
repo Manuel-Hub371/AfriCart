@@ -16,9 +16,9 @@ export interface Customer {
   id: string;
   name: string;
   email: string;
-  phone: string;
-  country: string;
-  city: string;
+  phone?: string | null;
+  country?: string | null;
+  city?: string | null;
   totalOrders: number;
   lifetimeSpend: number;
   averageOrderValue: number;
@@ -115,13 +115,13 @@ export function CustomersTable({
               <TableCell>
                 <div className="flex items-center gap-2 text-gray-700">
                   <Phone className="h-4 w-4 text-gray-400" />
-                  <span className="text-sm">{customer.phone}</span>
+                  <span className="text-sm">{customer.phone || "—"}</span>
                 </div>
               </TableCell>
               <TableCell>
                 <div className="text-gray-700">
-                  <div className="text-sm font-medium">{customer.city}</div>
-                  <div className="text-xs text-gray-500">{customer.country}</div>
+                  <div className="text-sm font-medium">{customer.city || "—"}</div>
+                  {customer.country && <div className="text-xs text-gray-500">{customer.country}</div>}
                 </div>
               </TableCell>
               <TableCell>
@@ -131,12 +131,12 @@ export function CustomersTable({
               </TableCell>
               <TableCell>
                 <span className="font-semibold text-gray-900">
-                  ${customer.lifetimeSpend.toFixed(2)}
+                  GH₵{customer.lifetimeSpend.toFixed(2)}
                 </span>
               </TableCell>
               <TableCell>
                 <span className="text-gray-700">
-                  ${customer.averageOrderValue.toFixed(2)}
+                  GH₵{customer.averageOrderValue.toFixed(2)}
                 </span>
               </TableCell>
               <TableCell className="text-gray-700 text-sm">

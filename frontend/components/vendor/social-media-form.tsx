@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Save, Share2, Globe } from "lucide-react";
@@ -11,14 +11,25 @@ interface SocialMediaFormProps {
 }
 
 export function SocialMediaForm({ onSave, initialData }: SocialMediaFormProps) {
-  const [facebook, setFacebook] = useState(initialData?.facebook || "https://facebook.com/africartstore");
-  const [instagram, setInstagram] = useState(initialData?.instagram || "https://instagram.com/africartstore");
-  const [twitter, setTwitter] = useState(initialData?.twitter || "https://x.com/africartstore");
-  const [tiktok, setTiktok] = useState(initialData?.tiktok || "https://tiktok.com/@africartstore");
-  const [linkedin, setLinkedin] = useState(initialData?.linkedin || "https://linkedin.com/company/africart");
-  const [website, setWebsite] = useState(initialData?.website || "https://africart.com");
+  const [facebook, setFacebook] = useState(initialData?.facebook || "");
+  const [instagram, setInstagram] = useState(initialData?.instagram || "");
+  const [twitter, setTwitter] = useState(initialData?.twitter || "");
+  const [tiktok, setTiktok] = useState(initialData?.tiktok || "");
+  const [linkedin, setLinkedin] = useState(initialData?.linkedin || "");
+  const [website, setWebsite] = useState(initialData?.website || "");
 
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (initialData) {
+      setFacebook(initialData.facebook || "");
+      setInstagram(initialData.instagram || "");
+      setTwitter(initialData.twitter || initialData.x || "");
+      setTiktok(initialData.tiktok || "");
+      setLinkedin(initialData.linkedin || "");
+      setWebsite(initialData.website || "");
+    }
+  }, [initialData]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

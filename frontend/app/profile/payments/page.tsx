@@ -12,16 +12,22 @@ export default function PaymentsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const initialFormState = { provider: "MTN Mobile Money", accountName: "", accountNumber: "", isDefault: false };
+  const initialFormState = { provider: "", accountName: "", accountNumber: "", isDefault: false };
   const [formData, setFormData] = useState(initialFormState);
 
   async function loadPaymentMethods() {
     try {
       setIsLoading(true);
+      setLoadError(null);
+      setMethods([]);
       const res = await apiFetch("/api/payments");
-      if (res.ok) setMethods(await res.json());
-    } catch (err) { console.error("Failed to load payment methods:", err); }
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.message || "Failed to load payment methods"); }
+      const data = await res.json();
+      setMethods(Array.isArray(data) ? data : []);
+    } catch (err: any) { setLoadError(err.message || "Failed to load payment methods"); }
     finally { setIsLoading(false); }
   }
   useEffect(() => { loadPaymentMethods(); }, []);
@@ -29,7 +35,7 @@ export default function PaymentsPage() {
   const handleOpenAddForm = () => { setEditingId(null); setFormData(initialFormState); setError(null); setShowForm(true); };
   const handleOpenEditForm = (method: any) => {
     setEditingId(method.id);
-    setFormData({ provider: method.provider || "MTN Mobile Money", accountName: method.accountName || "", accountNumber: method.accountNumber || "", isDefault: Boolean(method.isDefault) });
+    setFormData({ provider: method.provider || "", accountName: method.accountName || "", accountNumber: method.accountNumber || "", isDefault: Boolean(method.isDefault) });
     setError(null); setShowForm(true);
   };
   const handleSubmit = async (e: React.FormEvent) => {
@@ -37,9 +43,10 @@ export default function PaymentsPage() {
     try {
       const url = editingId ? `/api/payments/${editingId}` : "/api/payments";
       const method = editingId ? "PATCH" : "POST";
-      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(formData) });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.message || `Failed to ${editingId ? "update" : "add"} payment method`); }
-      setMethods(await res.json()); setShowForm(false); setEditingId(null); setFormData(initialFormState);
+      const res = await apiFetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(formData) });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.message || `Failed to ${editingId ? "update" : "add"} payment method`); }
+      const data = await res.json();
+      setMethods(Array.isArray(data) ? data : []); setShowForm(false); setEditingId(null); setFormData(initialFormState);
       setSuccessMessage(editingId ? "Mobile Money account updated!" : "New Mobile Money account added!");
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err: any) { setError(err.message || "An error occurred"); }
@@ -47,21 +54,28 @@ export default function PaymentsPage() {
   };
   const handleSetDefault = async (id: string) => {
     try {
+      setActionError(null);
       const res = await apiFetch(`/api/payments/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isDefault: true }) });
-      if (res.ok) { setMethods(await res.json()); setSuccessMessage("Set as default payment method!"); setTimeout(() => setSuccessMessage(null), 3000); }
-    } catch (err) { console.error("Failed to set default payment method:", err); }
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.message || "Failed to update payment method"); }
+      const data = await res.json();
+      setMethods(Array.isArray(data) ? data : []); setSuccessMessage("Set as default payment method!"); setTimeout(() => setSuccessMessage(null), 3000);
+    } catch (err: any) { setActionError(err.message || "Failed to update payment method"); }
   };
   const handleRemove = async (id: string) => {
     try {
+      setActionError(null);
       const res = await apiFetch(`/api/payments/${id}`, { method: "DELETE" });
-      if (res.ok) { setMethods(await res.json()); setSuccessMessage("Payment method removed!"); setTimeout(() => setSuccessMessage(null), 3000); }
-    } catch (err) { console.error("Failed to remove payment method:", err); }
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.message || "Failed to remove payment method"); }
+      const data = await res.json();
+      setMethods(Array.isArray(data) ? data : []); setSuccessMessage("Payment method removed!"); setTimeout(() => setSuccessMessage(null), 3000);
+    } catch (err: any) { setActionError(err.message || "Failed to remove payment method"); }
   };
 
   return (
     <CustomerAccountShell title="Mobile Money Payment Profiles" subtitle={`Manage your saved Mobile Money accounts for fast marketplace checkout (${methods.length}).`} breadcrumb="Payment Methods"
       headerAction={!showForm ? <button type="button" className="btn-primary" onClick={handleOpenAddForm}>+ Add Mobile Money</button> : undefined}>
       {successMessage && <div className="empty-note" style={{marginBottom:16, color:"#194b38", borderColor:"#b9d6c3", background:"#edf3ef"}}>{successMessage}</div>}
+      {actionError && <div className="empty-note" style={{marginBottom:16, color:"#c45c5c"}}>{actionError}</div>}
       {showForm && (
         <div className="panel panel-pad" style={{marginBottom:18}}>
           <div className="row-between" style={{borderBottom:"1px solid var(--border)", paddingBottom:12, marginBottom:16}}>
@@ -73,7 +87,8 @@ export default function PaymentsPage() {
             <div className="form-grid">
               <div className="field">
                 <label>Provider Network *</label>
-                <select value={formData.provider} onChange={(e) => setFormData({ ...formData, provider: e.target.value })}>
+                <select required value={formData.provider} onChange={(e) => setFormData({ ...formData, provider: e.target.value })}>
+                  <option value="" disabled>Select network</option>
                   <option value="MTN Mobile Money">MTN Mobile Money</option>
                   <option value="Telecel Cash">Telecel Cash (Vodafone)</option>
                   <option value="AT Money">AT Money (AirtelTigo)</option>
@@ -92,7 +107,9 @@ export default function PaymentsPage() {
           </form>
         </div>
       )}
-      {isLoading ? <div className="empty-box">Loading payment methods...</div> : methods.length === 0 ? (
+      {isLoading ? <div className="empty-box">Loading payment methods...</div> : loadError ? (
+        <div className="empty-box">{loadError} <button type="button" className="text-link" style={{background:"none",border:0,cursor:"pointer"}} onClick={loadPaymentMethods}>Try again</button></div>
+      ) : methods.length === 0 ? (
         <div className="empty-box">No saved Mobile Money accounts yet. <button type="button" className="text-link" style={{background:"none",border:0,cursor:"pointer"}} onClick={handleOpenAddForm}>Add your first account</button></div>
       ) : (
         <div className="stack">
@@ -101,10 +118,10 @@ export default function PaymentsPage() {
               <div style={{minWidth:0}}>
                 <div style={{display:"flex", alignItems:"center", gap:8, flexWrap:"wrap", marginBottom:6}}>
                   <strong style={{fontSize:12}}>{method.provider}</strong>
-                  <span className="muted">{method.accountName || "Account Holder"}</span>
+                  {method.accountName && <span className="muted">{method.accountName}</span>}
                   {method.isDefault && <span className="pill">Default</span>}
                 </div>
-                <div style={{fontSize:12, fontWeight:700, letterSpacing:".5px"}}>{method.accountNumber || `???? ${method.last4 || ""}`}</div>
+                <div style={{fontSize:12, fontWeight:700, letterSpacing:".5px"}}>{method.accountNumber || (method.last4 ? `•••• ${method.last4}` : "Number unavailable")}</div>
               </div>
               <div style={{display:"flex", alignItems:"center", gap:10, flexShrink:0}}>
                 {!method.isDefault && <button type="button" className="text-link" style={{background:"none",border:0,cursor:"pointer"}} onClick={() => handleSetDefault(method.id)}>Set Default</button>}

@@ -1,13 +1,12 @@
 import { Button } from "@/components/ui/button";
-import { Package, RefreshCw, Upload, Plus } from "lucide-react";
+import { Package, RefreshCw, Plus } from "lucide-react";
 
 interface InventoryEmptyStateProps {
   onRefresh: () => void;
   onAddProduct: () => void;
-  onImport: () => void;
 }
 
-export function InventoryEmptyState({ onRefresh, onAddProduct, onImport }: InventoryEmptyStateProps) {
+export function InventoryEmptyState({ onRefresh, onAddProduct }: InventoryEmptyStateProps) {
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-12">
       <div className="max-w-md mx-auto text-center">
@@ -18,7 +17,7 @@ export function InventoryEmptyState({ onRefresh, onAddProduct, onImport }: Inven
           No Inventory Records Found
         </h3>
         <p className="text-gray-600 mb-6">
-          Start managing your inventory by adding products or importing your existing catalog.
+          Start managing your inventory by adding products to your catalog.
         </p>
         <div className="flex items-center justify-center gap-3">
           <Button
@@ -28,14 +27,6 @@ export function InventoryEmptyState({ onRefresh, onAddProduct, onImport }: Inven
           >
             <RefreshCw className="h-4 w-4 mr-2" />
             Refresh
-          </Button>
-          <Button
-            variant="outline"
-            onClick={onImport}
-            className="border-gray-200 hover:bg-gray-50"
-          >
-            <Upload className="h-4 w-4 mr-2" />
-            Import
           </Button>
           <Button
             onClick={onAddProduct}

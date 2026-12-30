@@ -6,8 +6,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ProductStatusBadge } from "./product-status-badge";
 import { InventoryIndicator } from "./inventory-indicator";
 import { ProductActionsMenu } from "./product-actions-menu";
-import { Star, Eye, ShoppingCart, DollarSign, Package } from "lucide-react";
-import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
+import { Star } from "lucide-react";
+import { MISSING_IMAGE_PLACEHOLDER } from "@/lib/image-utils";
 
 export interface Product {
   id: string;
@@ -18,10 +18,9 @@ export interface Product {
   price: number;
   stock: number;
   status: "published" | "draft" | "scheduled" | "archived" | "out-of-stock" | "low-stock";
-  rating: number;
-  sales: number;
-  views: number;
-  revenue: number;
+  rating: number | null;
+  sales?: number;
+  createdAt?: string;
   image: string;
   lastUpdated: string;
   isFeatured?: boolean;
@@ -38,15 +37,11 @@ interface ProductCardProps {
 
 export function ProductCard({ product, isSelected, onSelect, onAction }: ProductCardProps) {
   const [isHovered, setIsHovered] = useState(false);
-  const getPrimaryImage = (): string => {
-    const extracted = extractCoverImage((product as any).images || product.image, product.name, product.category);
-    return extracted || getCategoryFallbackImage(product.name, product.category);
-  };
-  const [imgSrc, setImgSrc] = useState<string>(getPrimaryImage());
+  const [imgSrc, setImgSrc] = useState<string>(product.image || MISSING_IMAGE_PLACEHOLDER);
 
   useEffect(() => {
-    setImgSrc(getPrimaryImage());
-  }, [product]);
+    setImgSrc(product.image || MISSING_IMAGE_PLACEHOLDER);
+  }, [product.image]);
 
   return (
     <Card
@@ -90,12 +85,7 @@ export function ProductCard({ product, isSelected, onSelect, onAction }: Product
           src={imgSrc}
           alt={product.name}
           className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
-          onError={() => {
-            const fallback = getCategoryFallbackImage(product.name, product.category);
-            if (imgSrc !== fallback) {
-              setImgSrc(fallback);
-            }
-          }}
+          onError={() => setImgSrc(MISSING_IMAGE_PLACEHOLDER)}
         />
         {/* Status Badge Overlay */}
         <div className="absolute bottom-3 left-3 z-10 flex items-center gap-1.5 flex-wrap">
@@ -125,10 +115,14 @@ export function ProductCard({ product, isSelected, onSelect, onAction }: Product
           <p className="text-[16px] leading-[1.2] font-extrabold text-gray-900 max-[767px]:text-[14px]">
             GH₵{Number(product.price).toFixed(2)}
           </p>
-          <div className="flex items-center gap-1">
-            <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-            <span className="text-xs font-bold text-gray-700">{product.rating ? Number(product.rating).toFixed(1) : "New"}</span>
-          </div>
+          {product.rating != null ? (
+            <div className="flex items-center gap-1">
+              <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+              <span className="text-xs font-bold text-gray-700">{Number(product.rating).toFixed(1)}</span>
+            </div>
+          ) : (
+            <span className="text-xs font-medium text-gray-400">No ratings</span>
+          )}
         </div>
 
         {/* Last Updated */}

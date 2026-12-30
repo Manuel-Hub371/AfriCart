@@ -17,7 +17,7 @@ export function StoreProfileForm({ onSave, initialData }: StoreProfileFormProps)
   const [shortDescription, setShortDescription] = useState(initialData?.shortDescription || initialData?.description || "");
   const [fullDescription, setFullDescription] = useState(initialData?.fullDescription || initialData?.description || "");
   const [selectedCategorySlugs, setSelectedCategorySlugs] = useState<string[]>([]);
-  const [businessType, setBusinessType] = useState(initialData?.businessType || "Retailer");
+  const [businessType, setBusinessType] = useState(initialData?.businessType || "");
   const [storeStatus, setStoreStatus] = useState(initialData?.status === "INACTIVE" ? "inactive" : "active");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -26,7 +26,7 @@ export function StoreProfileForm({ onSave, initialData }: StoreProfileFormProps)
       setStoreName(initialData.name || "");
       setShortDescription(initialData.shortDescription || initialData.description || "");
       setFullDescription(initialData.fullDescription || initialData.description || "");
-      setBusinessType(initialData.businessType || "Retailer");
+      setBusinessType(initialData.businessType || "");
       setStoreStatus(initialData.status === "INACTIVE" ? "inactive" : "active");
 
       // Initialize selected category slugs
@@ -37,7 +37,7 @@ export function StoreProfileForm({ onSave, initialData }: StoreProfileFormProps)
       } else if (initialData.category) {
         setSelectedCategorySlugs([mapLegacyCategoryToOfficialSlug(initialData.category)]);
       } else {
-        setSelectedCategorySlugs(["electronics-gadget"]);
+        setSelectedCategorySlugs([]);
       }
     }
   }, [initialData]);
@@ -57,7 +57,7 @@ export function StoreProfileForm({ onSave, initialData }: StoreProfileFormProps)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedCategorySlugs.length === 0 || !shortDescription.trim() || !fullDescription.trim() || shortDescription.length > characterLimit) return;
+    if (selectedCategorySlugs.length === 0 || !businessType || !shortDescription.trim() || !fullDescription.trim() || shortDescription.length > characterLimit) return;
     setIsSubmitting(true);
     await onSave({
       name: storeName,
@@ -81,7 +81,7 @@ export function StoreProfileForm({ onSave, initialData }: StoreProfileFormProps)
         </div>
         <Button
           type="submit"
-          disabled={isSubmitting || selectedCategorySlugs.length === 0 || !shortDescription.trim() || !fullDescription.trim() || shortDescription.length > characterLimit}
+          disabled={isSubmitting || selectedCategorySlugs.length === 0 || !businessType || !shortDescription.trim() || !fullDescription.trim() || shortDescription.length > characterLimit}
           className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 h-11 rounded-xl"
         >
           {isSubmitting ? "Saving..." : "Save Store Profile"}
@@ -193,8 +193,10 @@ export function StoreProfileForm({ onSave, initialData }: StoreProfileFormProps)
         <select
           value={businessType}
           onChange={(e) => setBusinessType(e.target.value)}
+          required
           className="w-full h-12 px-4 rounded-lg border border-gray-200 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-medium"
         >
+          <option value="" disabled>Select your business type</option>
           {OFFICIAL_BUSINESS_TYPES.map((bt) => (
             <option key={bt.value} value={bt.value}>
               {bt.name}

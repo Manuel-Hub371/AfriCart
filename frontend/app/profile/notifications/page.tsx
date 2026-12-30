@@ -157,6 +157,8 @@ export default function NotificationsPage() {
   const [preferences, setPreferences] = useState<Record<string, boolean>>(DEFAULT_PREFERENCES);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
 
   const showToast = (message: string) => setToastMessage(message);
 
@@ -170,8 +172,11 @@ export default function NotificationsPage() {
     } catch {
       setPreferences(DEFAULT_PREFERENCES);
     }
-    loadNotifications();
   }, []);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [retryKey]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -191,13 +196,15 @@ export default function NotificationsPage() {
   async function loadNotifications() {
     try {
       setIsLoading(true);
+      setLoadError(null);
+      setNotifications([]);
       const res = await apiFetch("/api/notifications");
-      if (res.ok) {
-        const data = await res.json();
-        setNotifications(Array.isArray(data) ? data : data.notifications || []);
-      }
-    } catch (err) {
-      console.error("Failed to load notifications:", err);
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || "Failed to load notifications"); }
+      const data = await res.json();
+      setNotifications(Array.isArray(data) ? data : data.notifications || []);
+    } catch (err: any) {
+      setNotifications([]);
+      setLoadError(err.message || "Failed to load notifications");
     } finally {
       setIsLoading(false);
     }
@@ -474,6 +481,15 @@ export default function NotificationsPage() {
 
             {isLoading ? (
               <div className="state-box">Loading notifications...</div>
+            ) : loadError ? (
+              <div className="empty-state">
+                <div className="empty-state-icon"><Inbox size={25} /></div>
+                <h3>Could not load notifications</h3>
+                <p>{loadError}</p>
+                <button type="button" className="clear-filters" onClick={() => setRetryKey((k) => k + 1)}>
+                  Try again
+                </button>
+              </div>
             ) : grouped.length === 0 ? (
               <div className="empty-state">
                 <div className="empty-state-icon"><Inbox size={25} /></div>

@@ -38,6 +38,7 @@ export async function GET(req: NextRequest) {
     ] = await Promise.all([
       db.order.findMany({
         where: {
+          deletedAt: null,
           orderItems: {
             some: {
               storeId: store.id,
@@ -65,11 +66,12 @@ export async function GET(req: NextRequest) {
           deletedAt: null,
           stock: { lte: 10 },
         },
-        select: { id: true, name: true, slug: true, stock: true },
+        select: { id: true, name: true, slug: true, sku: true, stock: true },
         take: 5,
       }),
       db.order.findMany({
         where: {
+          deletedAt: null,
           orderItems: {
             some: {
               storeId: store.id,
@@ -105,8 +107,14 @@ export async function GET(req: NextRequest) {
     let monthlyRevenue = 0;
 
     allOrders.forEach((o) => {
-      const orderRevenue = o.orderItems.reduce((sum, item) => sum + (Number(item.price || 0) * item.quantity), 0);
-      const isPaid = o.status !== "CANCELLED";
+      const orderRevenue = o.status === "CANCELLED"
+        ? 0
+        : o.orderItems
+            .filter((item) => item.status !== "REFUNDED" && item.status !== "RETURNED")
+            .reduce((sum, item) => sum + (Number(item.price || 0) * item.quantity), 0);
+      const isPaid = o.status !== "CANCELLED" && o.orderItems.some(
+        (item) => item.status !== "REFUNDED" && item.status !== "RETURNED"
+      );
       if (isPaid) {
         totalRevenue += orderRevenue;
         if (new Date(o.createdAt) >= startOfToday) {
@@ -148,12 +156,14 @@ export async function GET(req: NextRequest) {
       },
       recentOrders: recentOrders.map((o) => {
         const u = o.customerProfile?.user;
-        const customerName = `${u?.firstName || "Customer"} ${u?.lastName || ""}`.trim() || u?.email || "Guest";
+        const customerName = u
+          ? [u.firstName, u.lastName].filter(Boolean).join(" ").trim() || u.email || null
+          : null;
         return {
           id: o.id.slice(0, 8).toUpperCase(),
           fullId: o.id,
           customer: customerName,
-          product: o.orderItems[0]?.product?.name || "Order Item",
+          product: o.orderItems[0]?.product?.name || "Unavailable item",
           amount: Number(o.totalAmount || 0),
           status: o.status,
           date: new Date(o.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
@@ -162,7 +172,7 @@ export async function GET(req: NextRequest) {
       lowStockProducts: lowStockProducts.map((p) => ({
         id: p.id,
         name: p.name,
-        sku: p.slug || p.id.slice(0, 6).toUpperCase(),
+        sku: p.sku || null,
         stock: p.stock,
       })),
     });

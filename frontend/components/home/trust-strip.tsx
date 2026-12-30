@@ -1,5 +1,5 @@
 const trustItems = [
-  { icon: "✓", title: "Discover trusted sellers", sub: "Explore independent shops" },
+  { icon: "✓", title: "Discover independent sellers", sub: "Explore shops across AfriCart" },
   { icon: "◇", title: "More products, one place", sub: "Shop across categories" },
   { icon: "◎", title: "Simple shopping", sub: "A convenient marketplace" },
   { icon: "↗", title: "Support local business", sub: "Discover emerging brands" },

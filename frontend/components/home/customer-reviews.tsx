@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { MessageSquare } from "lucide-react";
 import { SectionHeader } from "@/components/home/section-header";
 import { apiFetch } from "@/lib/api/client";
@@ -12,6 +12,7 @@ interface ReviewItem {
   customerName: string;
   productName?: string;
   productId?: string;
+  isVerifiedPurchase?: boolean;
 }
 
 function initials(name: string): string {
@@ -26,25 +27,29 @@ function initials(name: string): string {
 export function CustomerReviews({ initialReviews }: { initialReviews?: ReviewItem[] }) {
   const [reviews, setReviews] = useState<ReviewItem[]>(initialReviews || []);
   const [isLoading, setIsLoading] = useState(!initialReviews || initialReviews.length === 0);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadReviews = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch("/api/marketplace/reviews?limit=6");
+      if (!res.ok) throw new Error("Unable to load customer reviews right now.");
+      const data = await res.json();
+      setReviews(Array.isArray(data?.reviews) ? data.reviews : []);
+    } catch (err: any) {
+      console.error("Failed to load customer reviews:", err);
+      setReviews([]);
+      setError(err?.message || "Unable to load customer reviews right now.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (initialReviews && initialReviews.length > 0) return;
-    async function loadReviews() {
-      try {
-        setIsLoading(true);
-        const res = await apiFetch("/api/marketplace/reviews?limit=6");
-        if (res.ok) {
-          const data = await res.json();
-          setReviews(Array.isArray(data?.reviews) ? data.reviews : []);
-        }
-      } catch (err) {
-        console.error("Failed to load customer reviews:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
     loadReviews();
-  }, [initialReviews]);
+  }, [initialReviews, loadReviews]);
 
   return (
     <section className="bg-africart-soft py-[78px] max-[760px]:py-[53px]" id="reviews">
@@ -60,6 +65,11 @@ export function CustomerReviews({ initialReviews }: { initialReviews?: ReviewIte
             {[1, 2, 3].map((i) => (
               <div key={i} className="ac-review-card h-[195px] rounded-[9px] bg-white animate-pulse" />
             ))}
+          </div>
+        ) : error ? (
+          <div className="bg-white border border-africart-line rounded-[9px] p-8 text-center">
+            <p className="text-[11px] text-africart-muted">{error}</p>
+            <button type="button" className="mt-2 text-[11px] underline" onClick={() => loadReviews()}>Try again</button>
           </div>
         ) : reviews.length > 0 ? (
           <div className="ac-review-carousel grid grid-cols-3 gap-4 max-[760px]:flex">
@@ -81,7 +91,11 @@ export function CustomerReviews({ initialReviews }: { initialReviews?: ReviewIte
                   <span>
                     <b className="block font-heading font-bold text-[9px] text-africart-ink">{review.customerName}</b>
                     <small className="block text-[8px] text-africart-muted">
-                      {review.productName ? `Verified purchase · ${review.productName}` : "Verified AfriCart shopper"}
+                      {review.productName
+                        ? `${review.isVerifiedPurchase ? "Verified purchase · " : ""}${review.productName}`
+                        : review.isVerifiedPurchase
+                        ? "Verified purchase"
+                        : "Customer review"}
                     </small>
                   </span>
                 </div>

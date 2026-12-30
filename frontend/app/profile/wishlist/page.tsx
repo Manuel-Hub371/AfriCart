@@ -19,43 +19,62 @@ export default function WishlistPage() {
   const [sortBy, setSortBy] = useState("recent");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [toastMessage, setToastMessage] = useState("");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
 
   const showToast = (message: string) => setToastMessage(message);
 
-  async function loadWishlistAndCatalog() {
-    try {
+  async function loadWishlist(options?: { silent?: boolean }) {
+    if (!options?.silent) {
       setIsLoading(true);
-      const [wishlistRes, productsRes] = await Promise.all([
-        apiFetch("/api/wishlist"),
-        apiFetch("/api/products?limit=100&sortBy=rating"),
-      ]);
-
-      if (wishlistRes.ok) {
-        const data = await wishlistRes.json();
-        setItems(Array.isArray(data) ? data : data.items || []);
+      setLoadError(null);
+      setItems([]);
+    }
+    try {
+      const wishlistRes = await apiFetch("/api/wishlist");
+      if (!wishlistRes.ok) {
+        const d = await wishlistRes.json().catch(() => ({}));
+        throw new Error(d.error || "Failed to load your wishlist");
       }
-
-      if (productsRes.ok) {
-        const data = await productsRes.json();
-        const products: any[] = data.products || [];
-        const map: Record<string, any> = {};
-        products.forEach((product) => {
-          map[product.id] = product;
-        });
-        setProductMeta(map);
-        setRecommendations(products);
+      const data = await wishlistRes.json();
+      setItems(Array.isArray(data) ? data : data.items || []);
+      setLoadError(null);
+    } catch (err: any) {
+      if (!options?.silent) {
+        setItems([]);
+        setLoadError(err.message || "Failed to load your wishlist");
       }
-    } catch (err) {
-      console.error("Failed to load wishlist:", err);
     } finally {
-      setIsLoading(false);
+      if (!options?.silent) setIsLoading(false);
+    }
+  }
+
+  async function loadCatalog() {
+    setCatalogError(null);
+    try {
+      const productsRes = await apiFetch("/api/products?limit=100&sortBy=rating");
+      if (!productsRes.ok) throw new Error("Failed to load recommendations");
+      const data = await productsRes.json();
+      const products: any[] = data.products || [];
+      const map: Record<string, any> = {};
+      products.forEach((product) => {
+        map[product.id] = product;
+      });
+      setProductMeta(map);
+      setRecommendations(products);
+    } catch (err: any) {
+      setProductMeta({});
+      setRecommendations([]);
+      setCatalogError(err.message || "Failed to load recommendations");
     }
   }
 
   useEffect(() => {
     document.title = "My Wishlist | AfriCart";
-    loadWishlistAndCatalog();
-  }, []);
+    loadWishlist();
+    loadCatalog();
+  }, [retryKey]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -71,7 +90,7 @@ export default function WishlistPage() {
           ...item,
           product: {
             ...item.product,
-            categoryName: meta.categoryName || item.product?.categoryName || "Saved Product",
+            categoryName: meta.categoryName || item.product?.categoryName || "",
             originalPrice: meta.originalPrice ?? item.product?.originalPrice,
             discountPercent: meta.discountPercent ?? item.product?.discountPercent ?? 0,
             isDiscounted: meta.isDiscounted ?? item.product?.isDiscounted ?? false,
@@ -86,7 +105,7 @@ export default function WishlistPage() {
     const set = new Set<string>();
     enrichedItems.forEach((item: any) => {
       const cat = item.product?.categoryName;
-      if (cat && cat !== "Saved Product") set.add(cat);
+      if (cat) set.add(cat);
     });
     return Array.from(set).sort();
   }, [enrichedItems]);
@@ -156,7 +175,7 @@ export default function WishlistPage() {
 
   return (
     <CustomerAccountShell title="My Wishlist" subtitle="Keep track of the products you love and want to buy later." breadcrumb="My Wishlist"
-      headerAction={<div style={{display:"flex",gap:10,flexWrap:"wrap"}}><button type="button" className="btn-secondary" onClick={handleShareWishlist}>Share Wishlist</button><Link href="/products" className="btn-primary">Continue Shopping ?</Link></div>}>
+      headerAction={<div style={{display:"flex",gap:10,flexWrap:"wrap"}}><button type="button" className="btn-secondary" onClick={handleShareWishlist}>Share Wishlist</button><Link href="/products" className="btn-primary">Continue Shopping</Link></div>}>
         <div className="ac-wishlist-page"><div className="container">
           {isLoading ? (
             <div className="skeleton-grid">
@@ -164,6 +183,12 @@ export default function WishlistPage() {
                 <div key={i} className="skeleton-card" />
               ))}
             </div>
+          ) : loadError ? (
+            <section className="empty-state">
+              <h2>Could not load your wishlist</h2>
+              <p>{loadError}</p>
+              <button type="button" onClick={() => setRetryKey((k) => k + 1)} style={{ padding: "13px 22px", background: "var(--green)", color: "white", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: 700 }}>Try again</button>
+            </section>
           ) : items.length === 0 ? (
             <section className="empty-state">
               <div className="empty-icon">♡</div>
@@ -185,8 +210,8 @@ export default function WishlistPage() {
                     aria-label="Sort wishlist"
                   >
                     <option value="recent">Recently Added</option>
-                    <option value="price-low">Price: Low to High</option>
-                    <option value="price-high">Price: High to Low</option>
+                    <option value="price_low">Price: Low to High</option>
+                    <option value="price_high">Price: High to Low</option>
                     <option value="discount">Biggest Discount</option>
                     <option value="name">Name: A to Z</option>
                   </select>
@@ -313,6 +338,12 @@ export default function WishlistPage() {
             </div>
           </section>
 
+          {catalogError && (
+            <section className="empty-state">
+              <p>{catalogError}</p>
+              <button type="button" onClick={loadCatalog} style={{ padding: "13px 22px", background: "var(--green)", color: "white", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: 700 }}>Try again</button>
+            </section>
+          )}
           {recommendedProducts.length > 0 && (
             <section className="recommendations">
               <div className="section-heading">
@@ -327,7 +358,7 @@ export default function WishlistPage() {
                     onWishlistChange={(saved) => {
                       if (saved) {
                         showToast("Added to your wishlist");
-                        loadWishlistAndCatalog();
+                        loadWishlist({ silent: true });
                       }
                     }}
                     onAddToCartSuccess={() => showToast("Added to cart")}

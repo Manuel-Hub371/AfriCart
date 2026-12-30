@@ -1,32 +1,21 @@
+"use client";
+
 import Link from "next/link";
 import { SectionHeader } from "@/components/home/section-header";
 import { ProductCard } from "@/components/products/product-card";
-
-const arrivalTiles = [
-  {
-    image: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=900&q=80",
-    alt: "Camera",
-    label: "Technology & gadgets",
-    title: "New ways to create",
-    keywords: ["electronic", "tech", "gadget", "phone", "camera"],
-  },
-  {
-    image: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=900&q=80",
-    alt: "Modern home interior",
-    label: "Home & living",
-    title: "Refresh your space",
-    keywords: ["home", "living", "decor", "furniture"],
-  },
-  {
-    image: "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=900&q=80",
-    alt: "Fashion collection",
-    label: "Fashion",
-    title: "Find your next look",
-    keywords: ["fashion", "apparel", "clothing", "wear"],
-  },
-];
+import { getCategoryFallbackImage } from "@/lib/image-utils";
 
 export function NewArrivals({ categories = [], products = [] }: { categories?: any[]; products?: any[] }) {
+  const tiles = categories.slice(0, 3).map((category: any) => {
+    const slug = category.slug || String(category.name || "").toLowerCase().replace(/\s+/g, "-");
+    return {
+      id: category.id || slug,
+      name: category.name || "Category",
+      slug,
+      image: category.image || getCategoryFallbackImage(category.name, category.name),
+    };
+  });
+
   return (
     <section className="bg-africart-soft py-[78px] max-[760px]:py-[53px]" id="best-arrivals">
       <div className="ac-container">
@@ -36,34 +25,31 @@ export function NewArrivals({ categories = [], products = [] }: { categories?: a
           subtitle="Fresh discoveries selected from the latest additions."
           action={{ label: "View all new arrivals →", href: "/products?sort=newest" }}
         />
-        <div className="ac-arrivals-tiles grid grid-cols-3 gap-[18px] max-[760px]:grid-cols-1 max-[760px]:gap-3">
-          {arrivalTiles.map((tile) => {
-            const match = categories.find((c) => {
-              const text = `${c.slug || ""} ${c.name || ""}`.toLowerCase();
-              return tile.keywords.some((k) => text.includes(k));
-            });
-            const href = match
-              ? `/products?category=${encodeURIComponent(match.slug || match.name)}`
-              : "/products?sort=newest";
-            return (
+        {tiles.length > 0 && (
+          <div className="ac-arrivals-tiles grid grid-cols-3 gap-[18px] max-[760px]:grid-cols-1 max-[760px]:gap-3">
+            {tiles.map((tile) => (
               <Link
-                key={tile.title}
-                href={href}
+                key={tile.id}
+                href={`/products?category=${encodeURIComponent(tile.slug)}`}
                 className="group relative h-[280px] flex flex-col justify-end isolate overflow-hidden p-[22px] rounded-[8px] text-white max-[760px]:h-[215px]"
               >
                 <img
                   src={tile.image}
-                  alt={tile.alt}
+                  alt={tile.name}
                   loading="lazy"
+                  onError={(e) => {
+                    const fallback = getCategoryFallbackImage(tile.name, tile.name);
+                    if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+                  }}
                   className="absolute inset-0 -z-10 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                 />
                 <span className="absolute inset-0 -z-[5] bg-gradient-to-t from-[#111b15c9] via-transparent to-transparent" />
-                <span className="text-[8px] uppercase tracking-[0.13em]">{tile.label}</span>
-                <b className="font-heading font-bold text-[18px] mt-[5px]">{tile.title}</b>
+                <span className="text-[8px] uppercase tracking-[0.13em]">Explore category</span>
+                <b className="font-heading font-bold text-[18px] mt-[5px]">{tile.name}</b>
               </Link>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
         {products.length > 0 && (
           <div className="ac-arrivals-mobile-grid grid grid-cols-2 gap-x-3 gap-y-5" aria-label="Best arrival products">
             {products.slice(0, 5).map((product: any) => (

@@ -146,7 +146,77 @@ export class OrderRepository {
     const coupon = findCoupon(input.couponCode);
     let discountAmount = calculateCouponDiscount(coupon, totalAmount);
     discountAmount = Math.round(discountAmount * 100) / 100;
-    const payableTotal = Math.max(0, Math.round((totalAmount - discountAmount) * 100) / 100);
+
+    // 5a. Resolve selected shipping policies against the database; never invent a fee.
+    const storeSubtotals = new Map<string, number>();
+    for (const { item, pricing } of pricedItems) {
+      const storeId = item.product.storeId;
+      storeSubtotals.set(storeId, (storeSubtotals.get(storeId) || 0) + pricing.effectivePrice * item.quantity);
+    }
+
+    const selections = input.shippingSelections || [];
+    const shippingSelections: Array<{ storeId: string; policyId: string; name: string; shippingCost: number }> = [];
+    let shippingAmount = 0;
+
+    for (const [storeId, storeSubtotal] of storeSubtotals.entries()) {
+      const selection = selections.find((s) => s.storeId === storeId);
+      if (!selection) {
+        throw {
+          code: "SHIPPING_METHOD_REQUIRED",
+          message: "Please select an available shipping method for every store in your cart.",
+          status: 400,
+        };
+      }
+
+      const policy = await db.shippingPolicy.findFirst({
+        where: { id: selection.policyId, storeId, isActive: true, deletedAt: null },
+        select: { id: true, name: true, shippingCost: true, freeShippingThreshold: true },
+      });
+
+      if (!policy) {
+        throw {
+          code: "SHIPPING_METHOD_UNAVAILABLE",
+          message: "The selected shipping method is no longer available. Please refresh checkout and choose again.",
+          status: 400,
+        };
+      }
+
+      const freeShipping =
+        policy.freeShippingThreshold != null && storeSubtotal >= Number(policy.freeShippingThreshold);
+      const cost = freeShipping ? 0 : Number(policy.shippingCost || 0);
+      shippingAmount += cost;
+      shippingSelections.push({
+        storeId,
+        policyId: policy.id,
+        name: policy.name,
+        shippingCost: cost,
+      });
+    }
+    shippingAmount = Math.round(shippingAmount * 100) / 100;
+
+    // 5a-bis. Validate payment method ownership when a saved method is referenced.
+    let resolvedPaymentMethod = input.paymentMethod;
+    let paymentMethodId: string | null = null;
+    if (input.paymentMethodId) {
+      const savedMethod = await db.paymentMethod.findFirst({
+        where: { id: input.paymentMethodId, customerProfileId, deletedAt: null },
+        select: { id: true, provider: true },
+      });
+      if (!savedMethod) {
+        throw {
+          code: "PAYMENT_METHOD_NOT_FOUND",
+          message: "The selected payment method is no longer available.",
+          status: 400,
+        };
+      }
+      paymentMethodId = savedMethod.id;
+      resolvedPaymentMethod = savedMethod.provider || resolvedPaymentMethod;
+    }
+
+    const payableTotal = Math.max(
+      0,
+      Math.round((totalAmount - discountAmount + shippingAmount) * 100) / 100
+    );
 
     // 5. Run atomic transaction
     const order = await db.$transaction(async (tx) => {
@@ -156,8 +226,11 @@ export class OrderRepository {
           totalAmount: payableTotal,
           couponCode: coupon?.code ?? null,
           discountAmount,
+          shippingAmount,
+          shippingSelections: shippingSelections as any,
           shippingAddress: input.shippingAddress as any,
-          paymentMethod: input.paymentMethod,
+          paymentMethod: resolvedPaymentMethod,
+          paymentMethodId,
           // SIMULATED PAYMENT: no gateway is called yet (MoMo/card integration is a
           // documented Phase 11 blocker). Orders are marked PAID for development;
           // do NOT treat as real money flow in production.

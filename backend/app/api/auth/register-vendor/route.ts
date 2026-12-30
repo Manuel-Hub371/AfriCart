@@ -135,7 +135,7 @@ export async function POST(req: Request) {
           data: {
             userId: user.id,
             businessName: data.businessName || data.storeName,
-            businessCategory: data.categorySlugs[0] || "electronics-gadget",
+            businessCategory: data.categorySlugs[0],
             businessType: data.businessType,
             country: data.country,
             region: data.region,
@@ -185,7 +185,7 @@ export async function POST(req: Request) {
             description: data.storeDescription || null,
             shortDescription: data.shortDescription,
             fullDescription: data.fullDescription || data.storeDescription || null,
-            category: categoryRecords[0]?.name || "Electronics & Gadgets",
+            category: categoryRecords[0]?.name ?? null,
             businessType: data.businessType,
             country: data.country,
             region: data.region,

@@ -11,9 +11,16 @@ export interface ShippingAddressInput {
   postalCode?: string;
 }
 
+export interface ShippingSelectionInput {
+  storeId: string;
+  policyId: string;
+}
+
 export interface CreateOrderInput {
   shippingAddress: ShippingAddressInput;
   paymentMethod: string;
+  paymentMethodId?: string;
+  shippingSelections?: ShippingSelectionInput[];
   couponCode?: string;
 }
 
@@ -36,6 +43,7 @@ export interface OrderItemDTO {
   campaignName: string | null;
   storeId: string;
   storeName?: string;
+  sku?: string | null;
 }
 
 export interface OrderDTO {
@@ -45,8 +53,16 @@ export interface OrderDTO {
   customerEmail?: string;
   status: "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED" | "RETURNED";
   totalAmount: number;
+  shippingAmount: number;
+  shippingSelections: Array<{
+    storeId: string;
+    policyId: string;
+    name: string;
+    shippingCost: number;
+  }> | null;
   shippingAddress: ShippingAddressInput | null;
   paymentMethod: string | null;
+  paymentMethodId: string | null;
   paymentStatus: string;
   createdAt: string;
   updatedAt: string;
@@ -63,7 +79,7 @@ export const CreateOrderSchema = {
     if (!data || typeof data !== "object") {
       return { success: false as const, error: "Invalid payload" };
     }
-    const { shippingAddress, paymentMethod, couponCode } = data;
+    const { shippingAddress, paymentMethod, paymentMethodId, shippingSelections, couponCode } = data;
     if (!shippingAddress || typeof shippingAddress !== "object") {
       return { success: false as const, error: "Shipping address is required" };
     }
@@ -75,6 +91,12 @@ export const CreateOrderSchema = {
     }
 
     const coupon = typeof couponCode === "string" && couponCode.trim() ? couponCode.trim() : undefined;
+
+    const parsedSelections = Array.isArray(shippingSelections)
+      ? shippingSelections
+          .filter((s: any) => s && typeof s === "object" && s.storeId && s.policyId)
+          .map((s: any) => ({ storeId: String(s.storeId), policyId: String(s.policyId) }))
+      : [];
 
     return {
       success: true as const,
@@ -90,6 +112,8 @@ export const CreateOrderSchema = {
           postalCode: shippingAddress.postalCode ? String(shippingAddress.postalCode).trim() : undefined,
         },
         paymentMethod: paymentMethod.trim(),
+        ...(paymentMethodId ? { paymentMethodId: String(paymentMethodId) } : {}),
+        shippingSelections: parsedSelections,
         ...(coupon ? { couponCode: coupon } : {}),
       } as CreateOrderInput,
     };

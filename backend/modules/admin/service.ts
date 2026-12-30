@@ -167,16 +167,18 @@ export class AdminService {
         id: store.id,
         vendorProfileId: vp?.id || "",
         userId: user?.id || "",
-        vendorName: user ? `${user.firstName} ${user.lastName}` : "Unknown Vendor",
+        vendorName: user
+          ? [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || user.email
+          : "",
         vendorEmail: user?.email || "",
         vendorPhone: user?.phone || null,
         businessName: vp?.businessName || store.name,
         businessType: store.businessType || vp?.businessType || null,
-        businessCategory: store.category || vp?.businessCategory || "General",
+        businessCategory: store.category || vp?.businessCategory || "",
         categories: cats,
         storeName: store.name,
         storeSlug: store.slug,
-        country: store.country || vp?.country || "Ghana",
+        country: store.country || vp?.country || "",
         region: store.region || vp?.region || "",
         city: store.city || vp?.city || "",
         status: store.status,
@@ -767,9 +769,11 @@ export class AdminService {
       id: s.id,
       name: s.name,
       slug: s.slug,
-      owner: s.vendorProfile?.user ? `${s.vendorProfile.user.firstName} ${s.vendorProfile.user.lastName}` : "Unknown",
+      owner: s.vendorProfile?.user
+        ? `${s.vendorProfile.user.firstName} ${s.vendorProfile.user.lastName}`.trim()
+        : null,
       email: s.vendorProfile?.user?.email || s.email || null,
-      category: s.category || "General",
+      category: s.category || null,
       status: s.status,
       isPublic: s.isPublic,
       productCount: s._count.products,
@@ -805,8 +809,8 @@ export class AdminService {
         name: p.name,
         price: Number(p.price),
         stock: p.stock,
-        category: p.categoryName || "General",
-        storeName: p.store?.name || "AfriCart Store",
+        category: p.categoryName || null,
+        storeName: p.store?.name || null,
         status: p.status,
         image: Array.isArray(images) && images.length > 0 ? images[0] : null,
         createdAt: p.createdAt.toISOString(),
@@ -836,13 +840,16 @@ export class AdminService {
 
     const items = orders.map((o) => {
       const user = o.customerProfile?.user;
-      const storeName = o.orderItems?.[0]?.product?.store?.name || "AfriCart Merchant";
+      const storeName = o.orderItems?.[0]?.product?.store?.name || null;
+      const customerName = user
+        ? `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email
+        : null;
 
       return {
         id: o.id,
         orderId: o.id.slice(0, 8).toUpperCase(),
-        customerName: user ? `${user.firstName} ${user.lastName}` : "Customer",
-        customerEmail: user?.email || "Unknown",
+        customerName,
+        customerEmail: user?.email || null,
         storeName,
         totalAmount: Number(o.totalAmount),
         status: o.status,
@@ -867,7 +874,9 @@ export class AdminService {
     ]);
 
     const grossVolume = orders.reduce((sum, o) => sum + Number(o.totalAmount), 0);
-    const platformCommissionRate = 0.05; // 5% marketplace commission
+    const envFeeRate = Number(process.env.PLATFORM_FEE_RATE);
+    const platformCommissionRate =
+      Number.isFinite(envFeeRate) && envFeeRate >= 0 && envFeeRate <= 1 ? envFeeRate : 0.1;
     const platformRevenue = grossVolume * platformCommissionRate;
     const vendorPayoutsTotal = grossVolume - platformRevenue;
 

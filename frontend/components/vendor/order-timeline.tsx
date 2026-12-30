@@ -1,20 +1,26 @@
 import { CheckCircle2, Circle, Clock } from "lucide-react";
 import type { OrderStatus } from "./order-status-badge";
 
-interface TimelineEvent {
-  label: string;
-  date: string;
-  time: string;
-  completed: boolean;
-  current: boolean;
-}
-
 interface OrderTimelineProps {
   status: OrderStatus;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-export function OrderTimeline({ status }: OrderTimelineProps) {
-  // Map status to timeline progression
+function formatDateTime(value?: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+export function OrderTimeline({ status, createdAt, updatedAt }: OrderTimelineProps) {
   const statusOrder: OrderStatus[] = [
     "pending",
     "confirmed",
@@ -25,58 +31,40 @@ export function OrderTimeline({ status }: OrderTimelineProps) {
     "delivered",
   ];
 
-  const currentIndex = statusOrder.indexOf(status);
+  const terminal = status === "cancelled" || status === "returned" || status === "refunded";
+  const currentIndex = terminal ? -1 : statusOrder.indexOf(status);
 
-  const events: TimelineEvent[] = [
+  const events: Array<{ label: string; timestamp: string; completed: boolean; current: boolean }> = [
     {
       label: "Order Placed",
-      date: "Dec 15, 2024",
-      time: "10:30 AM",
-      completed: currentIndex >= 0,
-      current: currentIndex === 0,
+      timestamp: formatDateTime(createdAt),
+      completed: true,
+      current: status === "pending",
     },
-    {
-      label: "Payment Confirmed",
-      date: "Dec 15, 2024",
-      time: "10:31 AM",
-      completed: currentIndex >= 1,
-      current: currentIndex === 1,
-    },
-    {
-      label: "Vendor Accepted",
-      date: "Dec 15, 2024",
-      time: "11:15 AM",
-      completed: currentIndex >= 2,
-      current: currentIndex === 2,
-    },
-    {
-      label: "Packed",
-      date: currentIndex >= 3 ? "Dec 15, 2024" : "Pending",
-      time: currentIndex >= 3 ? "2:45 PM" : "",
-      completed: currentIndex >= 3,
-      current: currentIndex === 3,
-    },
-    {
-      label: "Ready to Ship",
-      date: currentIndex >= 4 ? "Dec 16, 2024" : "Pending",
-      time: currentIndex >= 4 ? "9:00 AM" : "",
-      completed: currentIndex >= 4,
-      current: currentIndex === 4,
-    },
-    {
-      label: "Courier Picked Up",
-      date: currentIndex >= 5 ? "Dec 16, 2024" : "Pending",
-      time: currentIndex >= 5 ? "11:30 AM" : "",
-      completed: currentIndex >= 5,
-      current: currentIndex === 5,
-    },
-    {
-      label: "Delivered",
-      date: currentIndex >= 6 ? "Dec 18, 2024" : "Expected: Dec 20, 2024",
-      time: currentIndex >= 6 ? "3:20 PM" : "",
-      completed: currentIndex >= 6,
-      current: currentIndex === 6,
-    },
+    ...statusOrder.slice(1).map((step, idx) => {
+      const index = idx + 1;
+      const completed = currentIndex >= index;
+      const current = status === step;
+      return {
+        label: step
+          .split("-")
+          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+          .join(" "),
+        timestamp: current ? formatDateTime(updatedAt || createdAt) : "",
+        completed,
+        current,
+      };
+    }),
+    ...(terminal
+      ? [
+          {
+            label: status.charAt(0).toUpperCase() + status.slice(1),
+            timestamp: formatDateTime(updatedAt || createdAt),
+            completed: true,
+            current: true,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -84,7 +72,6 @@ export function OrderTimeline({ status }: OrderTimelineProps) {
       <div className="space-y-4">
         {events.map((event, index) => (
           <div key={index} className="relative flex gap-4">
-            {/* Timeline Line */}
             {index < events.length - 1 && (
               <div
                 className={`absolute left-[15px] top-8 w-0.5 h-full ${
@@ -93,7 +80,6 @@ export function OrderTimeline({ status }: OrderTimelineProps) {
               />
             )}
 
-            {/* Icon */}
             <div className="relative z-10 flex-shrink-0">
               {event.completed ? (
                 <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center">
@@ -110,7 +96,6 @@ export function OrderTimeline({ status }: OrderTimelineProps) {
               )}
             </div>
 
-            {/* Content */}
             <div className="flex-1 pb-4">
               <div className="flex items-start justify-between">
                 <div>
@@ -121,9 +106,9 @@ export function OrderTimeline({ status }: OrderTimelineProps) {
                   >
                     {event.label}
                   </h4>
-                  <p className="text-sm text-gray-600 mt-0.5">
-                    {event.date} {event.time && `• ${event.time}`}
-                  </p>
+                  {event.timestamp && (
+                    <p className="text-sm text-gray-600 mt-0.5">{event.timestamp}</p>
+                  )}
                 </div>
                 {event.current && (
                   <span className="text-xs font-medium px-2 py-1 bg-blue-100 text-blue-700 rounded-full">

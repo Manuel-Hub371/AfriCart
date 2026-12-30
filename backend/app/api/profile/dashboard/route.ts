@@ -45,7 +45,17 @@ export async function GET() {
           orderItems: {
             include: {
               product: {
-                select: { id: true, name: true, images: true, store: { select: { name: true } } },
+                select: {
+                  id: true,
+                  name: true,
+                  images: true,
+                  store: {
+                    select: {
+                      name: true,
+                      vendorProfile: { select: { identityVerified: true, businessVerified: true } },
+                    },
+                  },
+                },
               },
             },
           },
@@ -77,10 +87,15 @@ export async function GET() {
     // Format recent orders
     const recentOrders = recentOrdersRaw.map((order) => {
       const items = order.orderItems || [];
-      const storeName = items[0]?.product?.store?.name ?? "AfriCart Store";
+      const store = items[0]?.product?.store;
+      const storeName = store?.name ?? null;
+      const storeVerified = Boolean(
+        store?.vendorProfile?.identityVerified || store?.vendorProfile?.businessVerified
+      );
 
-      let status: "Delivered" | "Shipped" | "Processing" | "Cancelled" = "Processing";
-      if (order.status === "DELIVERED") status = "Delivered";
+      let status: "Pending" | "Delivered" | "Shipped" | "Processing" | "Cancelled" = "Processing";
+      if (order.status === "PENDING") status = "Pending";
+      else if (order.status === "DELIVERED") status = "Delivered";
       else if (order.status === "SHIPPED") status = "Shipped";
       else if (order.status === "CANCELLED") status = "Cancelled";
 
@@ -92,11 +107,11 @@ export async function GET() {
           day: "numeric",
           year: "numeric",
         }),
-        vendor: { name: storeName, verified: true },
+        vendor: { name: storeName, verified: storeVerified },
         products: items.map((item) => {
           const images = item.product?.images as string[] | null;
           return {
-            name: item.product?.name ?? "Product",
+            name: item.product?.name ?? "Unavailable product",
             image: Array.isArray(images) && images.length > 0 ? images[0] : "",
             quantity: item.quantity,
           };

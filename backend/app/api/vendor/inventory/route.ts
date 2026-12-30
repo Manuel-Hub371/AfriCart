@@ -11,8 +11,8 @@ export async function GET() {
   }
 
   try {
-    const inventory = await vendorService.getVendorInventory(userId);
-    return NextResponse.json({ inventory, total: inventory.length });
+    const { products: inventory, storeCategories } = await vendorService.getVendorProducts(userId);
+    return NextResponse.json({ inventory, storeCategories, total: inventory.length });
   } catch (err: any) {
     const status = err?.status ?? 500;
     const message = err?.message ?? "Internal server error";

@@ -15,24 +15,34 @@ import { SeoSettingsForm } from "@/components/vendor/seo-settings-form";
 import { NotificationSettingsForm } from "@/components/vendor/notification-settings-form";
 import { SocialMediaForm } from "@/components/vendor/social-media-form";
 import { AdvancedSettingsForm } from "@/components/vendor/advanced-settings-form";
-import { Eye } from "lucide-react";
+import { Eye, Loader2, AlertCircle, RefreshCw } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 
 export default function VendorStorePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("profile");
   const [storeData, setStoreData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const fetchStore = useCallback(async () => {
     try {
+      setIsLoading(true);
+      setLoadError(null);
       const res = await apiFetch("/api/vendor/store");
-      if (res.ok) {
-        const data = await res.json();
-        setStoreData(data.store);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to load store settings");
       }
-    } catch {
-      // silently fail on load
+      const data = await res.json();
+      if (!data.store) throw new Error("Store profile not found");
+      setStoreData(data.store);
+    } catch (e: any) {
+      setLoadError(e.message || "Failed to load store settings");
+    } finally {
+      setIsLoading(false);
     }
   }, []);
 
@@ -42,6 +52,7 @@ export default function VendorStorePage() {
 
   const handleSave = async (data: any) => {
     setSaveStatus("saving");
+    setSaveError(null);
     try {
       const res = await apiFetch("/api/vendor/store", {
         method: "PATCH",
@@ -58,7 +69,7 @@ export default function VendorStorePage() {
       setTimeout(() => setSaveStatus("idle"), 2500);
     } catch (e: any) {
       setSaveStatus("error");
-      alert(e.message || "Failed to save settings");
+      setSaveError(e.message || "Failed to save settings");
     }
   };
 
@@ -126,6 +137,7 @@ export default function VendorStorePage() {
                 </div>
                 <Button
                   onClick={handleViewStore}
+                  disabled={!storeData?.slug}
                   variant="outline"
                   className="border-gray-200 rounded-xl"
                 >
@@ -167,9 +179,36 @@ export default function VendorStorePage() {
                 </div>
               </div>
 
+              {saveStatus === "saved" && (
+                <div className="mb-4 p-4 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm font-semibold">
+                  Store settings saved successfully.
+                </div>
+              )}
+              {saveStatus === "error" && saveError && (
+                <div className="mb-4 p-4 rounded-xl bg-red-50 text-red-700 border border-red-200 text-sm flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                  <span>{saveError}</span>
+                </div>
+              )}
+
               {/* Settings Form Container */}
               <div className="bg-white rounded-3xl border border-gray-200 p-6 lg:p-8 shadow-sm">
-                {renderSection()}
+                {isLoading ? (
+                  <div className="py-16 text-center">
+                    <Loader2 className="h-8 w-8 text-emerald-600 animate-spin mx-auto mb-3" />
+                    <p className="text-sm font-semibold text-gray-500">Loading store settings...</p>
+                  </div>
+                ) : loadError ? (
+                  <div className="py-16 text-center">
+                    <AlertCircle className="h-8 w-8 text-red-500 mx-auto mb-3" />
+                    <p className="text-sm font-bold text-gray-900">{loadError}</p>
+                    <Button onClick={fetchStore} variant="outline" className="mt-4 rounded-xl">
+                      <RefreshCw className="h-4 w-4 mr-2" /> Try Again
+                    </Button>
+                  </div>
+                ) : storeData ? (
+                  renderSection()
+                ) : null}
               </div>
             </div>
           </div>

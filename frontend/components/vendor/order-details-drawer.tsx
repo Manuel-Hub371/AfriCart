@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, Copy, Download, Printer, MessageCircle } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OrderStatusBadge } from "./order-status-badge";
 import { OrderTimeline } from "./order-timeline";
@@ -20,18 +20,34 @@ export function OrderDetailsDrawer({ order, onClose, onStatusChange }: OrderDeta
 
   if (!order) return null;
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    alert("Copied to clipboard!");
-  };
-
   const handleUpdateStatus = (status: string) => {
-    if (onStatusChange) {
+    if (onStatusChange && !updating) {
       setUpdating(true);
       onStatusChange(status);
       setUpdating(false);
     }
   };
+
+  const paymentBadgeClass =
+    order.paymentStatus === "paid"
+      ? "bg-emerald-100 text-emerald-700"
+      : order.paymentStatus === "failed"
+      ? "bg-red-100 text-red-700"
+      : order.paymentStatus === "refunded"
+      ? "bg-gray-100 text-gray-700"
+      : "bg-amber-100 text-amber-700";
+
+  const address = order.shippingAddress;
+  const addressLine = address
+    ? [
+        [address.firstName, address.lastName].filter(Boolean).join(" "),
+        address.streetAddress,
+        [address.city, address.region].filter(Boolean).join(", "),
+        address.country,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : "";
 
   return (
     <>
@@ -71,7 +87,7 @@ export function OrderDetailsDrawer({ order, onClose, onStatusChange }: OrderDeta
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold text-gray-600">Payment Status</span>
-                  <Badge className="bg-emerald-100 text-emerald-700 font-bold uppercase text-xs">
+                  <Badge className={`${paymentBadgeClass} font-bold uppercase text-xs`}>
                     {order.paymentStatus}
                   </Badge>
                 </div>
@@ -79,6 +95,12 @@ export function OrderDetailsDrawer({ order, onClose, onStatusChange }: OrderDeta
                   <span className="text-sm font-semibold text-gray-600">Order Date</span>
                   <span className="text-sm text-gray-900 font-bold">{order.orderDate}</span>
                 </div>
+                {order.paymentMethod && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-gray-600">Payment Method</span>
+                    <span className="text-sm text-gray-900 font-bold">{order.paymentMethod}</span>
+                  </div>
+                )}
               </div>
 
               {/* Status Update Quick Action Controls */}
@@ -124,7 +146,9 @@ export function OrderDetailsDrawer({ order, onClose, onStatusChange }: OrderDeta
                     </div>
                     <div>
                       <div className="font-bold text-gray-900">{order.customer.name}</div>
-                      <div className="text-xs text-gray-500">{order.customer.email}</div>
+                      {order.customer.email && (
+                        <div className="text-xs text-gray-500">{order.customer.email}</div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -151,11 +175,13 @@ export function OrderDetailsDrawer({ order, onClose, onStatusChange }: OrderDeta
                       </div>
                       <div className="flex-1 min-w-0">
                         <h4 className="font-bold text-gray-900 text-sm truncate">{product.name}</h4>
-                        <p className="text-xs font-mono text-gray-500 mt-0.5">SKU: {product.sku || "N/A"}</p>
+                        {product.sku && (
+                          <p className="text-xs font-mono text-gray-500 mt-0.5">SKU: {product.sku}</p>
+                        )}
                         <div className="flex items-center justify-between mt-2">
                           <span className="text-xs font-bold text-gray-600">Qty: {product.quantity}</span>
                           <span className="text-sm font-extrabold text-gray-900">
-                            ${((product.price || 0) * product.quantity).toFixed(2)}
+                            GH₵{((product.price || 0) * product.quantity).toFixed(2)}
                           </span>
                         </div>
                       </div>
@@ -167,7 +193,13 @@ export function OrderDetailsDrawer({ order, onClose, onStatusChange }: OrderDeta
                 <div className="mt-4 bg-gray-50 rounded-2xl p-4 space-y-2 border border-gray-200">
                   <div className="flex justify-between text-xs font-semibold text-gray-600">
                     <span>Line Items Total</span>
-                    <span className="text-gray-900 font-bold">GH₵{order.totalAmount.toFixed(2)}</span>
+                    <span className="text-gray-900 font-bold">
+                      GH₵{Math.max(order.totalAmount - order.shippingAmount, 0).toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-xs font-semibold text-gray-600">
+                    <span>Shipping</span>
+                    <span className="text-gray-900 font-bold">GH₵{order.shippingAmount.toFixed(2)}</span>
                   </div>
                   <div className="pt-2 border-t border-gray-200 flex justify-between">
                     <span className="font-extrabold text-gray-900">Order Total</span>
@@ -176,10 +208,24 @@ export function OrderDetailsDrawer({ order, onClose, onStatusChange }: OrderDeta
                 </div>
               </div>
 
+              {addressLine && (
+                <div>
+                  <h3 className="text-sm font-bold text-gray-900 mb-3">Shipping Address</h3>
+                  <div className="bg-gray-50 rounded-2xl p-4 border border-gray-200 text-sm text-gray-700">
+                    <p>{addressLine}</p>
+                    {address?.phone && <p className="text-xs text-gray-500 mt-1">{address.phone}</p>}
+                  </div>
+                </div>
+              )}
+
               {/* Order Timeline */}
               <div>
                 <h3 className="text-sm font-bold text-gray-900 mb-3">Fulfillment Timeline</h3>
-                <OrderTimeline status={order.orderStatus} />
+                <OrderTimeline
+                  status={order.orderStatus}
+                  createdAt={order.createdAt}
+                  updatedAt={order.updatedAt}
+                />
               </div>
             </div>
           </div>

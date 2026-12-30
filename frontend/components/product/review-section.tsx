@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +31,10 @@ interface ReviewSummary {
 
 export function ReviewSection({ productId }: { productId?: string }) {
   const [summary, setSummary] = useState<ReviewSummary | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(Boolean(productId));
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+  const requestIdRef = useRef(0);
   const [showForm, setShowForm] = useState(false);
 
   // Filters
@@ -46,23 +49,40 @@ export function ReviewSection({ productId }: { productId?: string }) {
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!productId) return;
+    if (!productId) {
+      setSummary(null);
+      setIsLoading(false);
+      return;
+    }
+    const requestId = ++requestIdRef.current;
+    setSummary(null);
+    setLoadError(null);
+    setIsLoading(true);
+    setVotedReviews({});
+
     async function loadReviews() {
       try {
-        setIsLoading(true);
         const res = await apiFetch(`/api/products/${productId}/reviews`);
-        if (res.ok) {
-          const data = await res.json();
-          setSummary(data);
+        if (requestId !== requestIdRef.current) return;
+        if (!res.ok) {
+          throw new Error("Unable to load reviews");
         }
+        const data = await res.json();
+        if (requestId !== requestIdRef.current) return;
+        setSummary(data);
       } catch (err) {
+        if (requestId !== requestIdRef.current) return;
         console.error("Failed to load reviews:", err);
+        setSummary(null);
+        setLoadError("Unable to load reviews right now.");
       } finally {
-        setIsLoading(false);
+        if (requestId === requestIdRef.current) {
+          setIsLoading(false);
+        }
       }
     }
     loadReviews();
-  }, [productId]);
+  }, [productId, retryKey]);
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,6 +115,8 @@ export function ReviewSection({ productId }: { productId?: string }) {
       const updatedRes = await apiFetch(`/api/products/${productId}/reviews`);
       if (updatedRes.ok) {
         setSummary(await updatedRes.json());
+      } else {
+        setLoadError("Review submitted, but reviews could not be refreshed.");
       }
     } catch (err: any) {
       setSubmitError(err.message || "Something went wrong");
@@ -103,16 +125,27 @@ export function ReviewSection({ productId }: { productId?: string }) {
     }
   };
 
-  const handleHelpfulVote = (reviewId: string) => {
-    if (votedReviews[reviewId]) return;
-    setVotedReviews((prev) => ({ ...prev, [reviewId]: true }));
-    if (summary) {
-      setSummary({
-        ...summary,
-        reviews: summary.reviews.map((r) =>
-          r.id === reviewId ? { ...r, helpfulVotes: (r.helpfulVotes || 0) + 1 } : r
-        ),
+  const handleHelpfulVote = async (reviewId: string) => {
+    if (!productId || votedReviews[reviewId]) return;
+    try {
+      const res = await apiFetch(`/api/products/${productId}/reviews/${reviewId}/helpful`, {
+        method: "POST",
       });
+      if (!res.ok) return;
+      const data = await res.json();
+      setVotedReviews((prev) => ({ ...prev, [reviewId]: true }));
+      setSummary((prev) =>
+        prev
+          ? {
+              ...prev,
+              reviews: prev.reviews.map((r) =>
+                r.id === reviewId ? { ...r, helpfulVotes: data.helpfulVotes ?? (r.helpfulVotes || 0) + 1 } : r
+              ),
+            }
+          : prev
+      );
+    } catch (err) {
+      console.error("Failed to mark review helpful:", err);
     }
   };
 
@@ -145,6 +178,21 @@ export function ReviewSection({ productId }: { productId?: string }) {
         : "bg-africart-soft text-africart-ink hover:bg-africart-line"
     }`;
 
+  if (isLoading) {
+    return (
+      <div className="py-10 text-center text-africart-muted text-sm font-medium">Loading reviews...</div>
+    );
+  }
+
+  if (loadError && !summary) {
+    return (
+      <div className="py-10 text-center space-y-3">
+        <p className="text-sm text-africart-muted">{loadError}</p>
+        <Button variant="outline" onClick={() => setRetryKey((k) => k + 1)}>Try again</Button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Overall Rating Breakdown */}
@@ -166,14 +214,14 @@ export function ReviewSection({ productId }: { productId?: string }) {
             ))}
           </div>
           <div className="text-xs sm:text-[13px] font-semibold text-africart-muted mb-4">
-            Based on {totalReviews} verified customer review{totalReviews === 1 ? "" : "s"}
+            Based on {totalReviews} customer review{totalReviews === 1 ? "" : "s"}
           </div>
           <Button
             onClick={() => setShowForm(!showForm)}
             className="gap-2 bg-africart-green hover:bg-africart-green-dark text-white rounded-lg font-bold px-5 text-[13px]"
           >
             <MessageSquarePlus className="h-4 w-4" />
-            {showForm ? "Cancel Review" : "Write a Verified Review"}
+            {showForm ? "Cancel Review" : "Write a Review"}
           </Button>
         </div>
 
@@ -303,24 +351,22 @@ export function ReviewSection({ productId }: { productId?: string }) {
 
       {/* Reviews List */}
       <div className="space-y-4">
-        {isLoading ? (
-          <div className="py-8 text-center text-africart-muted text-sm font-medium">Loading reviews...</div>
-        ) : filteredReviews.length === 0 ? (
+        {filteredReviews.length === 0 ? (
           <Card className="p-8 text-center text-africart-muted text-sm rounded-2xl border-dashed border-africart-line bg-africart-soft/40">
-            No reviews match the selected filter.
+            {reviews.length === 0 ? "No reviews yet." : "No reviews match the selected filter."}
           </Card>
         ) : (
           filteredReviews.map((review) => {
             const initials = review.customerName
               ? review.customerName.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
-              : "VB";
+              : "?";
             const formattedDate = review.createdAt
               ? new Date(review.createdAt).toLocaleDateString("en-US", {
                   year: "numeric",
                   month: "short",
                   day: "numeric",
                 })
-              : "Recently";
+              : "";
 
             return (
               <Card key={review.id} className="p-5 md:p-6 rounded-2xl border border-africart-line bg-white space-y-4">

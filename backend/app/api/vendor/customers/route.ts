@@ -70,15 +70,15 @@ export async function GET(req: NextRequest) {
       );
 
       const customerAddr = order.customerProfile?.addresses?.[0];
-      const city = customerAddr?.city || "N/A";
-      const country = customerAddr?.country || "N/A";
+      const city = customerAddr?.city || null;
+      const country = customerAddr?.country || null;
 
       if (!customerMap.has(u.id)) {
         customerMap.set(u.id, {
           id: u.id,
           name: `${u.firstName || ""} ${u.lastName || ""}`.trim() || u.email,
           email: u.email,
-          phone: u.phone || "N/A",
+          phone: u.phone || null,
           country,
           city,
           totalOrders: 1,

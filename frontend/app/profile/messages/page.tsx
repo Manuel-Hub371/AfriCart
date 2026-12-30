@@ -47,6 +47,10 @@ function MessagesContent() {
   const [attachments, setAttachments] = useState<File[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [messagesError, setMessagesError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+  const [sendError, setSendError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -65,18 +69,21 @@ function MessagesContent() {
       try {
         if (isInitial) setIsLoading(true);
         const res = await apiFetch("/api/messaging/conversations?role=customer");
-        if (res.ok) {
-          const data = await res.json();
-          setConversations((prev) => {
-            if (JSON.stringify(prev) !== JSON.stringify(data)) return data || [];
-            return prev;
-          });
-          if (data && data.length > 0 && !activeConversationId) {
-            setActiveConversationId(data[0].id);
-          }
+        if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || "Failed to load conversations"); }
+        const data = await res.json();
+        setLoadError(null);
+        setConversations((prev) => {
+          if (JSON.stringify(prev) !== JSON.stringify(data)) return data || [];
+          return prev;
+        });
+        if (data && data.length > 0 && !activeConversationId) {
+          setActiveConversationId(data[0].id);
         }
-      } catch (err) {
-        console.error("Failed to load conversations:", err);
+      } catch (err: any) {
+        if (isInitial) {
+          setConversations([]);
+          setLoadError(err.message || "Failed to load conversations");
+        }
       } finally {
         if (isInitial) setIsLoading(false);
       }
@@ -84,24 +91,29 @@ function MessagesContent() {
     loadConversations(true);
     const interval = setInterval(() => loadConversations(false), 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [retryKey]);
 
   // Fetch messages for active conversation with 3s live polling
   useEffect(() => {
+    setMessages([]);
+    setMessagesError(null);
     if (!activeConversationId) return;
 
     async function loadMessages(silent = false) {
       try {
         const res = await apiFetch(`/api/messaging/conversations/${activeConversationId}/messages`);
-        if (res.ok) {
-          const data = await res.json();
-          setMessages((prev) => {
-            if (JSON.stringify(prev) !== JSON.stringify(data)) return data || [];
-            return prev;
-          });
+        if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || "Failed to load messages"); }
+        const data = await res.json();
+        setMessagesError(null);
+        setMessages((prev) => {
+          if (JSON.stringify(prev) !== JSON.stringify(data)) return data || [];
+          return prev;
+        });
+      } catch (err: any) {
+        if (!silent) {
+          setMessages([]);
+          setMessagesError(err.message || "Failed to load messages");
         }
-      } catch (err) {
-        if (!silent) console.error("Failed to load messages:", err);
       }
     }
     loadMessages(false);
@@ -159,8 +171,10 @@ function MessagesContent() {
         }),
       });
 
-      if (res.ok) {
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || "Failed to send message"); }
+      {
         const sentMsg = await res.json();
+        setSendError(null);
         setMessages((prev) => [...prev, sentMsg]);
         setNewMessage("");
         setAttachments([]);
@@ -176,8 +190,8 @@ function MessagesContent() {
           )
         );
       }
-    } catch (err) {
-      console.error("Failed to send message:", err);
+    } catch (err: any) {
+      setSendError(err.message || "Failed to send message");
     } finally {
       setIsSending(false);
     }
@@ -200,6 +214,11 @@ function MessagesContent() {
                     <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2 text-emerald-600" />
                     Loading conversations...
                   </div>
+                ) : loadError ? (
+                  <div className="p-6 text-center text-gray-400 text-xs font-medium">
+                    <p className="mb-2">{loadError}</p>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setRetryKey((k) => k + 1)}>Try again</Button>
+                  </div>
                 ) : conversations.length === 0 ? (
                   <div className="p-6 text-center text-gray-400 text-xs font-medium">
                     <Store className="h-7 w-7 mx-auto mb-2 text-gray-300" />
@@ -217,7 +236,7 @@ function MessagesContent() {
                         }`}
                       >
                         <div className="w-9 h-9 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-800 font-extrabold text-xs flex-shrink-0">
-                          {conv.storeName?.[0] || "S"}
+                          {conv.storeName?.[0] || "?"}
                         </div>
                         <div className="flex-1 min-w-0">
                           <h4 className="font-bold text-gray-900 text-xs truncate">
@@ -253,14 +272,18 @@ function MessagesContent() {
                       {activeConversation.storeName?.[0] || "S"}
                     </div>
                     <div>
-                      <h3 className="font-extrabold text-gray-900 text-xs sm:text-base">{activeConversation.storeName}</h3>
-                      <p className="text-[10px] sm:text-xs text-emerald-600 font-bold">Store Vendor</p>
+                      <h3 className="font-extrabold text-gray-900 text-xs sm:text-base">{activeConversation.storeName || "Store name unavailable"}</h3>
                     </div>
                   </div>
 
                   {/* Messages Feed */}
                   <div className="flex-1 p-3 sm:p-4 overflow-y-auto space-y-3">
-                    {messages.length === 0 ? (
+                    {messagesError ? (
+                      <div className="text-center py-8 text-gray-500 text-xs font-medium">
+                        <p className="mb-2">{messagesError}</p>
+                        <Button type="button" variant="outline" size="sm" onClick={() => setRetryKey((k) => k + 1)}>Try again</Button>
+                      </div>
+                    ) : messages.length === 0 ? (
                       <div className="text-center py-8 text-gray-400 text-xs font-medium">
                         Start the conversation by sending a message below.
                       </div>
@@ -371,6 +394,7 @@ function MessagesContent() {
 
                   {/* Modern Floating Chat Box */}
                   <form onSubmit={handleSendMessage} className="p-3 bg-white border-t border-gray-200/80">
+                    {sendError && <p className="text-xs text-red-600 font-semibold mb-2">{sendError}</p>}
                     <div className="bg-gray-50/70 border border-gray-200/90 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20 rounded-2xl p-2 transition-all shadow-2xs">
                       <input
                         type="file"

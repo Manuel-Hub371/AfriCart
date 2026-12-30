@@ -61,8 +61,8 @@ export default function CustomerAccountShell({ title, subtitle, breadcrumb = "My
     router.push(q ? `/products?query=${encodeURIComponent(q)}` : "/products");
   };
 
-  const displayName = user?.firstName ? `${user.firstName}${user.lastName ? ` ${user.lastName}` : ""}` : "Customer";
-  const initials = `${user?.firstName?.[0] || "C"}${user?.lastName?.[0] || ""}`.toUpperCase();
+  const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "Account";
+  const initials = [user?.firstName?.[0], user?.lastName?.[0]].filter(Boolean).join("").toUpperCase() || "A";
   const isNonVendor = !!user && !user.roles?.includes("VENDOR") && !user.roles?.includes("ADMIN");
 
   const navMain = [
@@ -91,7 +91,7 @@ export default function CustomerAccountShell({ title, subtitle, breadcrumb = "My
           <div className="avatar">{user?.avatar ? <img src={user.avatar} alt={displayName} /> : initials}</div>
           <div style={{ minWidth: 0 }}>
             <div className="profile-name">{displayName}</div>
-            <div className="profile-email">{user?.email || "customer@africart.com"}</div>
+            <div className="profile-email">{user?.email || "Email unavailable"}</div>
           </div>
         </div>
         <div className="nav-heading">My Account</div>

@@ -14,7 +14,7 @@ export function ContactInfoForm({ onSave, initialData }: ContactInfoFormProps) {
   const [phone, setPhone] = useState(initialData?.phone || "");
   const [supportEmail, setSupportEmail] = useState(initialData?.supportEmail || "");
   const [supportPhone, setSupportPhone] = useState(initialData?.supportPhone || "");
-  const [businessHours, setBusinessHours] = useState(initialData?.businessHours || "Mon - Sat: 8:00 AM - 6:00 PM");
+  const [businessHours, setBusinessHours] = useState(initialData?.businessHours || "");
   const [website, setWebsite] = useState(initialData?.website || "");
 
   const [facebook, setFacebook] = useState(initialData?.socialLinks?.facebook || "");
@@ -33,7 +33,7 @@ export function ContactInfoForm({ onSave, initialData }: ContactInfoFormProps) {
       setPhone(initialData.phone || "");
       setSupportEmail(initialData.supportEmail || "");
       setSupportPhone(initialData.supportPhone || "");
-      setBusinessHours(initialData.businessHours || "Mon - Sat: 8:00 AM - 6:00 PM");
+      setBusinessHours(initialData.businessHours || "");
       setWebsite(initialData.website || "");
       setFacebook(initialData.socialLinks?.facebook || "");
       setInstagram(initialData.socialLinks?.instagram || "");

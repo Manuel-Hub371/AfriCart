@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { MISSING_IMAGE_PLACEHOLDER } from "@/lib/image-utils";
 import { Star, ThumbsUp, Flag, MessageSquare, BadgeCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,7 +33,7 @@ interface ReviewCardProps {
   review: Review;
   onReply: (reviewId: string) => void;
   onViewProduct: (reviewId: string) => void;
-  onReport: (reviewId: string) => void;
+  onReport?: (reviewId: string) => void;
   onViewDetails: (review: Review) => void;
 }
 
@@ -91,9 +92,10 @@ export function ReviewCard({
         <div className="flex items-center gap-2 ml-4">
           <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
             <Image
-              src={review.productImage}
+              src={review.productImage || MISSING_IMAGE_PLACEHOLDER}
               alt={review.productName}
               fill
+              unoptimized
               className="object-cover"
             />
           </div>
@@ -201,14 +203,16 @@ export function ReviewCard({
               Edit Reply
             </Button>
           )}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onReport(review.id)}
-            className="text-gray-600 hover:text-red-600 hover:bg-red-50"
-          >
-            <Flag className="h-4 w-4" />
-          </Button>
+          {onReport && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onReport(review.id)}
+              className="text-gray-600 hover:text-red-600 hover:bg-red-50"
+            >
+              <Flag className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       </div>
     </div>

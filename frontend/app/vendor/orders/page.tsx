@@ -9,24 +9,32 @@ import { OrdersTable, Order } from "@/components/vendor/orders-table";
 import { OrderPagination } from "@/components/vendor/order-pagination";
 import { BulkOrderActions } from "@/components/vendor/bulk-order-actions";
 import { OrderDetailsDrawer } from "@/components/vendor/order-details-drawer";
-import { Loader2 } from "lucide-react";
+import { Loader2, AlertCircle } from "lucide-react";
 import type { OrderStatus } from "@/components/vendor/order-status-badge";
 import { apiFetch } from "@/lib/api/client";
 
 // Map API OrderDTO -> Vendor Order UI shape
 function toVendorUIOrder(order: any): Order {
   const customerName = order.customerName || "Customer";
-  const customerEmail = order.customerEmail || "customer@example.com";
+  const customerEmail = order.customerEmail || null;
 
   let orderStatus: OrderStatus = "processing";
-  if (order.status === "SHIPPED") orderStatus = "shipped";
+  if (order.status === "PENDING") orderStatus = "pending";
+  else if (order.status === "SHIPPED") orderStatus = "shipped";
   else if (order.status === "DELIVERED") orderStatus = "delivered";
   else if (order.status === "CANCELLED") orderStatus = "cancelled";
-  else orderStatus = "processing";
+  else if (order.status === "REFUNDED") orderStatus = "refunded";
+  else if (order.status === "RETURNED") orderStatus = "returned";
+  else if (order.status === "PROCESSING") orderStatus = "processing";
 
   let shippingStatus: Order["shippingStatus"] = "not-shipped";
   if (orderStatus === "shipped") shippingStatus = "in-transit";
   else if (orderStatus === "delivered") shippingStatus = "delivered";
+
+  let paymentStatus: Order["paymentStatus"] = "pending";
+  if (order.paymentStatus === "PAID") paymentStatus = "paid";
+  else if (order.paymentStatus === "FAILED") paymentStatus = "failed";
+  else if (order.paymentStatus === "REFUNDED") paymentStatus = "refunded";
 
   return {
     id: order.id,
@@ -36,22 +44,26 @@ function toVendorUIOrder(order: any): Order {
       email: customerEmail,
     },
     products: (order.orderItems || []).map((item: any) => ({
-      name: item.productName || item.product?.name || "Product",
-      sku: (item.productId || "").slice(0, 8).toUpperCase(),
-      price: item.price,
+      name: item.productName || "Unavailable product",
+      sku: item.sku || null,
+      price: Number(item.price),
       quantity: item.quantity,
-      image: item.productImage || item.product?.images?.[0] || "",
+      image: item.productImage || "",
     })),
-    totalAmount: order.totalAmount,
+    totalAmount: Number(order.totalAmount),
     orderStatus,
     shippingStatus,
-    paymentStatus: order.paymentStatus === "PAID" ? "paid" : "pending",
+    paymentStatus,
     orderDate: new Date(order.createdAt).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
     }),
-    expectedDelivery: "3 - 5 business days",
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt || order.createdAt,
+    shippingAmount: Number(order.shippingAmount || 0),
+    shippingAddress: order.shippingAddress || null,
+    paymentMethod: order.paymentMethod || null,
   };
 }
 
@@ -69,6 +81,7 @@ export default function OrdersPage() {
   const [allOrders, setAllOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const fetchVendorOrders = useCallback(async () => {
     setLoading(true);
@@ -100,7 +113,7 @@ export default function OrdersPage() {
       const matchesSearch =
         order.orderNumber.toLowerCase().includes(q) ||
         order.customer.name.toLowerCase().includes(q) ||
-        order.customer.email.toLowerCase().includes(q);
+        (order.customer.email || "").toLowerCase().includes(q);
       if (!matchesSearch) return false;
     }
 
@@ -123,7 +136,10 @@ export default function OrdersPage() {
   const sortedOrders = [...filteredOrders].sort((a, b) => {
     if (sortBy === "amount-high") return b.totalAmount - a.totalAmount;
     if (sortBy === "amount-low") return a.totalAmount - b.totalAmount;
-    return 0; // default newest
+    if (sortBy === "orderNumber") return a.orderNumber.localeCompare(b.orderNumber);
+    if (sortBy === "date-asc") return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+    if (sortBy === "date-desc") return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
 
   const totalOrders = sortedOrders.length;
@@ -145,26 +161,58 @@ export default function OrdersPage() {
 
   const handleClearSelection = () => setSelectedIds([]);
 
-  const handleStatusChange = async (orderId: string, newStatus: string) => {
+  const updateOrderStatus = async (orderId: string, newStatus: string) => {
     let apiStatus = "PROCESSING";
     if (newStatus === "shipped") apiStatus = "SHIPPED";
     else if (newStatus === "delivered") apiStatus = "DELIVERED";
     else if (newStatus === "cancelled") apiStatus = "CANCELLED";
 
+    setActionError(null);
+    const res = await apiFetch(`/api/vendor/orders/${orderId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: apiStatus }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error ?? "Failed to update status");
+    }
+  };
+
+  const handleStatusChange = async (orderId: string, newStatus: string) => {
     try {
-      const res = await apiFetch(`/api/vendor/orders/${orderId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: apiStatus }),
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error ?? "Failed to update status");
-      }
+      await updateOrderStatus(orderId, newStatus);
       await fetchVendorOrders();
     } catch (e: any) {
-      alert(e.message);
+      setActionError(e.message || "Failed to update status");
     }
+  };
+
+  const handleBulkAction = async (action: string) => {
+    setActionError(null);
+    try {
+      if (action === "confirm" || action === "process") {
+        await Promise.all(selectedIds.map((id) => updateOrderStatus(id, "processing")));
+        await fetchVendorOrders();
+      } else if (action === "export") {
+        handleExportOrders();
+      } else if (action === "print-packing" || action === "print-labels") {
+        window.print();
+      } else if (action === "update-status") {
+        await fetchVendorOrders();
+      }
+      setSelectedIds([]);
+    } catch (e: any) {
+      setActionError(e.message || "Bulk action failed");
+    }
+  };
+
+  const handleTableSort = (column: string) => {
+    setSortBy((prev) => {
+      if (column === "amount") return prev === "amount-high" ? "amount-low" : "amount-high";
+      if (column === "date") return prev === "date-asc" ? "date-desc" : "date-asc";
+      return column;
+    });
   };
 
   const handleExportOrders = () => {
@@ -175,7 +223,7 @@ export default function OrdersPage() {
         .concat(
           allOrders.map(
             (o) =>
-              `"${o.orderNumber}","${o.customer.name}","${o.customer.email}",${o.totalAmount},"${o.orderStatus}","${o.paymentStatus}","${o.orderDate}"`
+              `"${o.orderNumber}","${o.customer.name}","${o.customer.email || ""}",${o.totalAmount},"${o.orderStatus}","${o.paymentStatus}","${o.orderDate}"`
           )
         )
         .join("\n");
@@ -239,6 +287,11 @@ export default function OrdersPage() {
             {/* Orders Display (No Summary Cards as per Part 1) */}
             {!loading && !error && (
               <div className="space-y-6">
+                {actionError && (
+                  <div className="p-4 rounded-xl bg-red-50 text-red-700 border border-red-200 text-sm flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 flex-shrink-0" /> {actionError}
+                  </div>
+                )}
                 {/* Toolbar */}
                 <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
                   <OrderToolbar
@@ -260,7 +313,7 @@ export default function OrdersPage() {
                     onSelectAll={handleSelectAll}
                     onSelect={handleSelect}
                     onViewOrder={(order) => setSelectedOrder(order)}
-                    onSort={(column) => console.log("Sort by:", column)}
+                    onSort={handleTableSort}
                   />
                 </div>
 
@@ -288,7 +341,7 @@ export default function OrdersPage() {
       <BulkOrderActions
         selectedCount={selectedIds.length}
         onClearSelection={handleClearSelection}
-        onAction={(action) => console.log("Bulk action:", action)}
+        onAction={handleBulkAction}
       />
 
       {/* Order Details Drawer */}

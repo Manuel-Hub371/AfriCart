@@ -50,14 +50,14 @@ export default function BecomeVendorPage() {
     storeDescription: "",
     shortDescription: "",
     fullDescription: "",
-    storeCategory: "electronics-gadget",
-    country: "Ghana",
-    region: "Greater Accra",
-    city: "Accra",
+    storeCategory: "",
+    country: "",
+    region: "",
+    city: "",
     streetAddress: "",
     postalCode: "",
     payoutMethod: "MOBILE_MONEY",
-    payoutProvider: "MTN",
+    payoutProvider: "",
     payoutAccountNumber: "",
     payoutAccountName: "",
   });
@@ -79,8 +79,8 @@ export default function BecomeVendorPage() {
         if (field === "idDocument") setIdDocumentUrl(url);
         if (field === "businessCertificate") setBusinessCertificateUrl(url);
       }
-    } catch (err) {
-      console.error(`Failed to upload ${field}:`, err);
+    } catch (err: any) {
+      setError(err?.message || `Failed to upload ${field}`);
     } finally {
       if (field === "storeLogo") setUploadingLogo(false);
       if (field === "idDocument") setUploadingId(false);
@@ -105,8 +105,14 @@ export default function BecomeVendorPage() {
       }
     }
     if (step === 2) {
-      if (!formData.streetAddress.trim() || !formData.city.trim() || !formData.region.trim()) {
-        setError("Please fill out your street address, city, and region.");
+      if (!formData.country.trim() || !formData.streetAddress.trim() || !formData.city.trim() || !formData.region.trim()) {
+        setError("Please fill out your country, street address, city, and region.");
+        return false;
+      }
+    }
+    if (step === 4) {
+      if (!formData.payoutProvider.trim() || !formData.payoutAccountName.trim() || !formData.payoutAccountNumber.trim()) {
+        setError("Please select a payout provider and enter the account holder name and account number.");
         return false;
       }
     }
@@ -425,10 +431,12 @@ export default function BecomeVendorPage() {
                     <div>
                       <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Network Provider / Bank *</label>
                       <select
+                        required
                         value={formData.payoutProvider}
                         onChange={(e) => setFormData({ ...formData, payoutProvider: e.target.value })}
                         className="w-full h-9 px-2.5 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold"
                       >
+                        <option value="" disabled>Select provider / bank</option>
                         <option value="MTN">MTN Mobile Money</option>
                         <option value="Telecel">Telecel Cash (Vodafone)</option>
                         <option value="AT">AT Money (AirtelTigo)</option>
@@ -463,7 +471,7 @@ export default function BecomeVendorPage() {
                   <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2 mt-4">
                     <h3 className="text-xs font-extrabold text-emerald-900">Summary Review</h3>
                     <p className="text-xs text-emerald-800 font-medium">
-                      Store <span className="font-bold">{formData.storeName}</span> located in {formData.city}, {formData.region}.
+                      Store <span className="font-bold">{formData.storeName || "—"}</span> located in {[formData.city, formData.region, formData.country].filter(Boolean).join(", ") || "—"}.
                     </p>
                   </div>
                 </div>

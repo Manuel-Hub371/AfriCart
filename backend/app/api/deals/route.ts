@@ -204,7 +204,7 @@ export async function GET(req: NextRequest) {
           slug: p.slug,
           brand: p.brand || null,
           description: p.description || null,
-          category: p.categoryName || "General",
+          category: p.categoryName || null,
 
           // Pricing — backend authoritative single source of truth
           originalPrice: pricing.originalPrice,

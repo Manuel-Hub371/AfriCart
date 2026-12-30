@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Download, Upload, RefreshCw, Plus, Settings } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import { InventorySearch } from "./inventory-search";
 import { InventoryFilters } from "./inventory-filters";
 
@@ -10,8 +10,6 @@ interface InventoryToolbarProps {
   onFilterChange: (filters: Record<string, string[]>) => void;
   onAddStock: () => void;
   onExport: () => void;
-  onImport: () => void;
-  onAdjustment: () => void;
   onRefresh: () => void;
   onSort: (sortBy: string) => void;
 }
@@ -21,8 +19,6 @@ export function InventoryToolbar({
   onFilterChange,
   onAddStock,
   onExport,
-  onImport,
-  onAdjustment,
   onRefresh,
   onSort,
 }: InventoryToolbarProps) {
@@ -39,28 +35,6 @@ export function InventoryToolbar({
         <div className="flex items-center gap-2 flex-wrap">
           {/* Filters */}
           <InventoryFilters onFilterChange={onFilterChange} onSort={onSort} />
-
-          {/* Stock Adjustment */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onAdjustment}
-            className="h-9 px-3 border-gray-200 hover:bg-gray-50"
-          >
-            <Settings className="h-4 w-4 mr-2" />
-            Adjust
-          </Button>
-
-          {/* Import */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onImport}
-            className="h-9 px-3 border-gray-200 hover:bg-gray-50"
-          >
-            <Upload className="h-4 w-4 mr-2" />
-            Import
-          </Button>
 
           {/* Export */}
           <Button

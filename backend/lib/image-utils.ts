@@ -191,63 +191,15 @@ export function normalizeImages(imageInput: any): string[] {
     .filter(Boolean);
 }
 
+export const MISSING_IMAGE_PLACEHOLDER =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><rect width="600" height="600" fill="#f3f4f6"/><rect x="210" y="200" width="180" height="140" rx="12" fill="none" stroke="#9ca3af" stroke-width="8"/><circle cx="255" cy="245" r="12" fill="#9ca3af"/><path d="M225 320l50-45 35 30 30-25 35 40" fill="none" stroke="#9ca3af" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  );
+
 /**
- * Returns a category-aware Unsplash fallback image URL if an uploaded image is unavailable or fails to load.
+ * Neutral placeholder for missing/unavailable images. Never substitutes stock or unrelated imagery.
  */
-export function getCategoryFallbackImage(productName?: string, categoryOrBrand?: string): string {
-  const text = `${productName || ""} ${categoryOrBrand || ""}`.toLowerCase();
-  if (
-    text.includes("phone") ||
-    text.includes("smart") ||
-    text.includes("mobile") ||
-    text.includes("tech") ||
-    text.includes("electronic") ||
-    text.includes("gadget") ||
-    text.includes("laptop") ||
-    text.includes("camera")
-  ) {
-    return "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop&q=80";
-  }
-  if (
-    text.includes("fashion") ||
-    text.includes("cloth") ||
-    text.includes("wear") ||
-    text.includes("apparel") ||
-    text.includes("shirt") ||
-    text.includes("shoe") ||
-    text.includes("dress")
-  ) {
-    return "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=600&auto=format&fit=crop&q=80";
-  }
-  if (
-    text.includes("home") ||
-    text.includes("living") ||
-    text.includes("chair") ||
-    text.includes("furniture") ||
-    text.includes("decor") ||
-    text.includes("lamp") ||
-    text.includes("bed")
-  ) {
-    return "https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?w=600&auto=format&fit=crop&q=80";
-  }
-  if (
-    text.includes("beauty") ||
-    text.includes("care") ||
-    text.includes("skin") ||
-    text.includes("hair") ||
-    text.includes("cosmetic") ||
-    text.includes("perfume")
-  ) {
-    return "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=600&auto=format&fit=crop&q=80";
-  }
-  if (
-    text.includes("food") ||
-    text.includes("grocery") ||
-    text.includes("drink") ||
-    text.includes("snack") ||
-    text.includes("beverage")
-  ) {
-    return "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&auto=format&fit=crop&q=80";
-  }
-  return "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80";
+export function getCategoryFallbackImage(_productName?: string, _categoryOrBrand?: string): string {
+  return MISSING_IMAGE_PLACEHOLDER;
 }

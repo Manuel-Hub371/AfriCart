@@ -3,12 +3,12 @@
 import { useState, useEffect, Suspense, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Mail, ArrowRight, Sparkles, Star, BadgePercent } from "lucide-react";
+import { Mail, ArrowRight, Sparkles, Star, BadgePercent, PackageX } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/footer/footer";
 import { MobileFilterSheet } from "@/components/products/mobile-filter-sheet";
 import { ProductCard } from "@/components/products/product-card";
-import { extractCoverImage, getCategoryFallbackImage } from "@/lib/image-utils";
+import { extractCoverImage, getCategoryFallbackImage, MISSING_IMAGE_PLACEHOLDER } from "@/lib/image-utils";
 import { apiFetch } from "@/lib/api/client";
 import "./products.css";
 
@@ -47,7 +47,11 @@ function ProductsContent() {
     bestSellers: [],
   });
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
+  const [discoveryError, setDiscoveryError] = useState<string | null>(null);
+  const [discoveryRetryKey, setDiscoveryRetryKey] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [subscribeStatus, setSubscribeStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -63,9 +67,11 @@ function ProductsContent() {
   }, [maxPrice]);
 
   useEffect(() => {
+    let cancelled = false;
     async function loadData() {
       try {
         setIsLoading(true);
+        setError(null);
         const params = new URLSearchParams();
         if (query) params.set("query", query);
         if (rawCategoryParam) params.set("category", rawCategoryParam);
@@ -82,37 +88,54 @@ function ProductsContent() {
           apiFetch("/api/categories"),
         ]);
 
-        if (prodRes.ok) {
-          setProductsData(await prodRes.json());
-        }
+        if (cancelled) return;
+        if (!prodRes.ok) throw new Error("Unable to load products right now.");
+        const prodData = await prodRes.json();
+        if (cancelled) return;
+        setProductsData(prodData);
         if (catRes.ok) {
-          setCategories(await catRes.json());
+          const catData = await catRes.json();
+          if (cancelled) return;
+          const list = Array.isArray(catData) ? catData : catData?.categories || [];
+          setCategories(Array.isArray(list) ? list : []);
+        } else {
+          setCategories([]);
         }
-      } catch (err) {
+      } catch (err: any) {
+        if (cancelled) return;
         console.error("Failed to load products marketplace data:", err);
+        setProductsData(null);
+        setError(err?.message || "Unable to load products right now.");
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     }
     loadData();
-  }, [query, rawCategoryParam, selectedRating, minPrice, maxPrice, sortBy, page, isFeaturedOnly]);
+    return () => {
+      cancelled = true;
+    };
+  }, [query, rawCategoryParam, selectedRating, minPrice, maxPrice, sortBy, page, isFeaturedOnly, retryKey]);
 
   useEffect(() => {
     let cancelled = false;
     async function loadDiscovery() {
       try {
         setDiscoveryLoading(true);
+        setDiscoveryError(null);
         const [trendingRes, newestRes, featuredRes, bestSellerRes] = await Promise.all([
           apiFetch("/api/products?sortBy=trending&limit=8"),
           apiFetch("/api/products?sortBy=newest&limit=8"),
           apiFetch("/api/products?isFeatured=true&limit=8&sortBy=newest"),
           apiFetch("/api/products?sortBy=best_sellers&limit=8"),
         ]);
+        if (!trendingRes.ok || !newestRes.ok || !featuredRes.ok || !bestSellerRes.ok) {
+          throw new Error("Unable to load discovery products right now.");
+        }
         const [trendingData, newestData, featuredData, bestSellerData] = await Promise.all([
-          trendingRes.ok ? trendingRes.json() : { products: [] },
-          newestRes.ok ? newestRes.json() : { products: [] },
-          featuredRes.ok ? featuredRes.json() : { products: [] },
-          bestSellerRes.ok ? bestSellerRes.json() : { products: [] },
+          trendingRes.json(),
+          newestRes.json(),
+          featuredRes.json(),
+          bestSellerRes.json(),
         ]);
         if (cancelled) return;
         setDiscovery({
@@ -121,9 +144,12 @@ function ProductsContent() {
           featured: featuredData.products || [],
           bestSellers: (bestSellerData.products || []).filter((p: any) => Number(p.soldCount || p.unitsSold || 0) > 0 || p.isBestSeller),
         });
-      } catch (err) {
+      } catch (err: any) {
         console.error("Failed to load product discovery sections:", err);
-        if (!cancelled) setDiscovery({ trending: [], newArrivals: [], featured: [], bestSellers: [] });
+        if (!cancelled) {
+          setDiscovery({ trending: [], newArrivals: [], featured: [], bestSellers: [] });
+          setDiscoveryError(err?.message || "Unable to load discovery products right now.");
+        }
       } finally {
         if (!cancelled) setDiscoveryLoading(false);
       }
@@ -132,20 +158,10 @@ function ProductsContent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [discoveryRetryKey]);
 
   const categoryNamesMap = useMemo(() => {
-    const map: Record<string, string> = {
-      "electronics-gadget": "Electronics & Gadgets",
-      "home-living": "Home & Living",
-      "fashion-appeal": "Fashion & Apparel",
-      "beauty-personal-care": "Beauty & Personal Care",
-      "food-gorrices": "Food & Groceries",
-      "pharmacy-health": "Pharmacy & Health",
-      "automotive-automobile": "Automotive & Automobile",
-      "sorts-fitness": "Sports & Fitness",
-      "books-stationery": "Books & Stationery",
-    };
+    const map: Record<string, string> = {};
     categories.forEach((cat) => {
       const slug = cat.slug || cat.id || cat.name.toLowerCase();
       map[slug] = cat.name;
@@ -282,7 +298,7 @@ function ProductsContent() {
 
   const allProducts: any[] = productsData?.products || [];
   const visibleProducts = inStockOnly
-    ? allProducts.filter((p: any) => (p.stock ?? 1) > 0)
+    ? allProducts.filter((p: any) => Number(p.stock) > 0)
     : allProducts;
   const resultCount = inStockOnly ? visibleProducts.length : productsData?.total ?? 0;
   const totalPages = productsData?.totalPages || 1;
@@ -339,6 +355,14 @@ function ProductsContent() {
         <div className="discovery-grid">
           {[1, 2, 3, 4].map((i) => <div key={i} className="discovery-skeleton" />)}
         </div>
+      ) : discoveryError ? (
+        <div className="discovery-empty">
+          {icon}
+          <span>{discoveryError}</span>
+          <button type="button" className="text-btn" onClick={() => setDiscoveryRetryKey((k) => k + 1)}>
+            Try again
+          </button>
+        </div>
       ) : items.length > 0 ? (
         <div className="discovery-grid">
           {items.slice(0, 4).map((product: any) => <ProductCard key={product.id} product={product} />)}
@@ -372,16 +396,30 @@ function ProductsContent() {
             <div className="hero-stats">
               <div><strong>{resultCount || 0}</strong><span>Products to explore</span></div>
               <div><strong>{categories.length || 0}</strong><span>Categories</span></div>
-              <div><strong>Trusted</strong><span>Independent vendors</span></div>
             </div>
           </div>
-          <div className="products-hero-media" aria-hidden="true">
-            <div className="hero-collage">
-              <img className="hero-main" src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=900&auto=format&fit=crop&q=80" alt="" />
-              <img className="hero-side hero-side-a" src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&auto=format&fit=crop&q=80" alt="" />
-              <img className="hero-side hero-side-b" src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=500&auto=format&fit=crop&q=80" alt="" />
+          {discoveredProducts.length > 0 && (
+            <div className="products-hero-media" aria-hidden="true">
+              <div className="hero-collage">
+                {discoveredProducts.slice(0, 3).map(({ product }, index) => {
+                  const fallback = getCategoryFallbackImage(product.name, product.category);
+                  const src = extractCoverImage(product.images, product.name, product.category) || fallback;
+                  return (
+                    <img
+                      key={product.id}
+                      className={index === 0 ? "hero-main" : `hero-side ${index === 1 ? "hero-side-a" : "hero-side-b"}`}
+                      src={src}
+                      alt=""
+                      loading="lazy"
+                      onError={(e) => {
+                        if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+                      }}
+                    />
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
         </section>
 
         <section className="discovery-section desktop-only-section" id="shop-categories">
@@ -393,27 +431,34 @@ function ProductsContent() {
             </div>
             <button type="button" className="section-link" onClick={scrollToCatalogue}>View all categories <ArrowRight size={14} /></button>
           </div>
-          <div className="category-cards">
-            {(categoryCards.length > 0 ? categoryCards : [
-              { id: "fashion", name: "Fashion & Apparel", slug: "fashion-appeal", image: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=600&auto=format&fit=crop&q=80", count: 0 },
-              { id: "electronics", name: "Electronics & Gadgets", slug: "electronics-gadget", image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop&q=80", count: 0 },
-              { id: "home", name: "Home & Living", slug: "home-living", image: "https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?w=600&auto=format&fit=crop&q=80", count: 0 },
-              { id: "beauty", name: "Beauty & Personal Care", slug: "beauty-personal-care", image: "https://images.unsplash.com/photo-1522338242992-e1a54906a8da?w=600&auto=format&fit=crop&q=80", count: 0 },
-            ]).map((cat: any) => (
-              <button
-                key={cat.id}
-                type="button"
-                className="category-card"
-                onClick={() => { handlePillCategorySelect(cat.slug); document.getElementById("catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
-              >
-                <img src={cat.image} alt={cat.name} loading="lazy" />
-                <span className="category-card-overlay">
-                  <strong>{cat.name}</strong>
-                  <small>{cat.count > 0 ? `${cat.count} products` : "Explore"}</small>
-                </span>
-              </button>
-            ))}
-          </div>
+          {categoryCards.length > 0 ? (
+            <div className="category-cards">
+              {categoryCards.map((cat: any) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className="category-card"
+                  onClick={() => { handlePillCategorySelect(cat.slug); document.getElementById("catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+                >
+                  <img
+                    src={cat.image}
+                    alt={cat.name}
+                    loading="lazy"
+                    onError={(e) => {
+                      const placeholder = getCategoryFallbackImage(cat.name, cat.name);
+                      if (e.currentTarget.src !== placeholder) e.currentTarget.src = placeholder;
+                    }}
+                  />
+                  <span className="category-card-overlay">
+                    <strong>{cat.name}</strong>
+                    <small>{cat.count > 0 ? `${cat.count} products` : "Explore"}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="discovery-empty"><span>Categories will appear here when available.</span></div>
+          )}
         </section>
 
         <section className="discovery-section discovery-featured-section desktop-only-section" id="discover-products">
@@ -430,6 +475,14 @@ function ProductsContent() {
           {discoveryLoading ? (
             <div className="discovery-grid">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => <div key={i} className="discovery-skeleton" />)}
+            </div>
+          ) : discoveryError ? (
+            <div className="discovery-empty">
+              <PackageX size={18} />
+              <span>{discoveryError}</span>
+              <button type="button" className="text-btn" onClick={() => setDiscoveryRetryKey((k) => k + 1)}>
+                Try again
+              </button>
             </div>
           ) : discoveredProducts.length > 0 ? (
             <div className="discovery-grid">
@@ -450,7 +503,21 @@ function ProductsContent() {
             <Link href="/deals" className="hero-btn primary">Explore Deals <BadgePercent size={15} /></Link>
           </div>
           <Link href="/deals" className="deals-promo-media" aria-label="Explore deals">
-            <img src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=1000&auto=format&fit=crop&q=80" alt="Shopping deals" loading="lazy" />
+            <img
+              src={
+                discovery.featured[0]
+                  ? extractCoverImage(discovery.featured[0].images, discovery.featured[0].name, discovery.featured[0].category) ||
+                    MISSING_IMAGE_PLACEHOLDER
+                  : MISSING_IMAGE_PLACEHOLDER
+              }
+              alt="Explore deals"
+              loading="lazy"
+              onError={(e) => {
+                if (e.currentTarget.src !== MISSING_IMAGE_PLACEHOLDER) {
+                  e.currentTarget.src = MISSING_IMAGE_PLACEHOLDER;
+                }
+              }}
+            />
           </Link>
         </section>
 
@@ -588,6 +655,14 @@ function ProductsContent() {
                     </div>
                   </div>
                 ))}
+              </div>
+            ) : error ? (
+              <div className="empty">
+                <strong>Unable to load products</strong>
+                <span>{error}</span>
+                <button type="button" className="apply" onClick={() => setRetryKey((k) => k + 1)}>
+                  Try again
+                </button>
               </div>
             ) : visibleProducts.length > 0 ? (
               <div className="product-grid" id="productGrid">

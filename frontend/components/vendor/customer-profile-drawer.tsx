@@ -1,12 +1,13 @@
 "use client";
 
-import { X, Mail, Phone, MapPin, Calendar, ShoppingBag, DollarSign, MessageCircle, FileText } from "lucide-react";
+import { X, Mail, Phone, MapPin, Calendar, ShoppingBag, DollarSign } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CustomerStatusBadge } from "./customer-status-badge";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
+import { MISSING_IMAGE_PLACEHOLDER } from "@/lib/image-utils";
 import type { Customer } from "./customers-table";
-import { useState } from "react";
 
 interface CustomerProfileDrawerProps {
   customer: Customer | null;
@@ -14,8 +15,6 @@ interface CustomerProfileDrawerProps {
 }
 
 export function CustomerProfileDrawer({ customer, onClose }: CustomerProfileDrawerProps) {
-  const [notes, setNotes] = useState("");
-
   if (!customer) return null;
 
   const recentOrders = (customer as any).recentOrders || [];
@@ -85,11 +84,13 @@ export function CustomerProfileDrawer({ customer, onClose }: CustomerProfileDraw
                   </div>
                   <div className="flex items-center gap-3">
                     <Phone className="h-4 w-4 text-gray-400" />
-                    <span className="text-sm text-gray-700">{customer.phone}</span>
+                    <span className="text-sm text-gray-700">{customer.phone || "Not provided"}</span>
                   </div>
                   <div className="flex items-center gap-3">
                     <MapPin className="h-4 w-4 text-gray-400" />
-                    <span className="text-sm text-gray-700">{customer.city}, {customer.country}</span>
+                    <span className="text-sm text-gray-700">
+                      {[customer.city, customer.country].filter(Boolean).join(", ") || "Not provided"}
+                    </span>
                   </div>
                   <div className="flex items-center gap-3">
                     <Calendar className="h-4 w-4 text-gray-400" />
@@ -109,10 +110,6 @@ export function CustomerProfileDrawer({ customer, onClose }: CustomerProfileDraw
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Customer Status</span>
                     <CustomerStatusBadge status={customer.status} />
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Favorite Category</span>
-                    <span className="font-medium text-gray-900">Electronics</span>
                   </div>
                 </div>
               </div>
@@ -139,7 +136,7 @@ export function CustomerProfileDrawer({ customer, onClose }: CustomerProfileDraw
                           {(order.products || []).join(", ")}
                         </div>
                         <div className="text-sm font-semibold text-gray-900">
-                          ${order.total ? Number(order.total).toFixed(2) : "0.00"}
+                          GH₵{order.total ? Number(order.total).toFixed(2) : "0.00"}
                         </div>
                       </div>
                     ))}
@@ -157,14 +154,13 @@ export function CustomerProfileDrawer({ customer, onClose }: CustomerProfileDraw
                     {favoriteProducts.map((product: any, idx: number) => (
                       <div key={idx} className="flex items-center gap-3 bg-gray-50 rounded-lg p-3">
                         <div className="relative w-12 h-12 rounded-md overflow-hidden bg-white border border-gray-200 flex-shrink-0">
-                          {product.image && (
-                            <Image
-                              src={product.image}
-                              alt={product.name}
-                              fill
-                              className="object-cover"
-                            />
-                          )}
+                          <Image
+                            src={product.image || MISSING_IMAGE_PLACEHOLDER}
+                            alt={product.name}
+                            fill
+                            unoptimized
+                            className="object-cover"
+                          />
                         </div>
                         <div className="flex-1">
                           <div className="font-medium text-gray-900 text-sm">{product.name}</div>
@@ -176,20 +172,6 @@ export function CustomerProfileDrawer({ customer, onClose }: CustomerProfileDraw
                     ))}
                   </div>
                 )}
-              </div>
-
-              {/* Customer Notes */}
-              <div>
-                <h3 className="text-sm font-semibold text-gray-900 mb-3">Private Notes</h3>
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Add private notes about this customer..."
-                  className="w-full h-24 px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  These notes are private and only visible to you.
-                </p>
               </div>
 
               {/* Customer Reviews */}
@@ -229,17 +211,12 @@ export function CustomerProfileDrawer({ customer, onClose }: CustomerProfileDraw
           {/* Footer Actions */}
           <div className="px-6 py-4 border-t border-gray-200 bg-gray-50">
             <div className="flex gap-3">
-              <Button variant="outline" className="flex-1">
-                <MessageCircle className="h-4 w-4 mr-2" />
-                Send Message
-              </Button>
-              <Button variant="outline" className="flex-1">
-                <FileText className="h-4 w-4 mr-2" />
-                View Orders
-              </Button>
-              <Button className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white">
-                Save Notes
-              </Button>
+              <Link href="/vendor/messages" className="flex-1">
+                <Button variant="outline" className="w-full">Message Customer</Button>
+              </Link>
+              <Link href="/vendor/orders" className="flex-1">
+                <Button variant="outline" className="w-full">View Orders</Button>
+              </Link>
             </div>
           </div>
         </div>

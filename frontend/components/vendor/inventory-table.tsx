@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { InventoryStatusBadge, InventoryStatus } from "./inventory-status-badge";
 import { Eye, ArrowUpDown, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MISSING_IMAGE_PLACEHOLDER } from "@/lib/image-utils";
 
 export interface InventoryItem {
   id: string;
@@ -20,14 +21,15 @@ export interface InventoryItem {
   sku: string;
   variant: string;
   category: string;
-  warehouse: string;
+  warehouse: string | null;
   availableStock: number;
-  reservedStock: number;
-  incomingStock: number;
-  reorderLevel: number;
+  reservedStock: number | null;
+  incomingStock: number | null;
+  reorderLevel: number | null;
   inventoryValue: number;
   status: InventoryStatus;
   lastUpdated: string;
+  updatedAt?: string;
   image: string;
 }
 
@@ -96,7 +98,7 @@ export function InventoryTable({
         <TableBody>
           {items.map((item) => {
             const isSelected = selectedIds.includes(item.id);
-            const isLowStock = item.availableStock <= item.reorderLevel;
+            const isLowStock = item.status === "low-stock" || item.status === "out-of-stock";
 
             return (
               <TableRow
@@ -116,9 +118,10 @@ export function InventoryTable({
                   <div className="flex items-center gap-3">
                     <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
                       <Image
-                        src={item.image}
+                        src={item.image || MISSING_IMAGE_PLACEHOLDER}
                         alt={item.productName}
                         fill
+                        unoptimized
                         className="object-cover"
                       />
                     </div>
@@ -137,7 +140,7 @@ export function InventoryTable({
                   {item.category}
                 </TableCell>
                 <TableCell className="text-gray-700 text-sm">
-                  {item.warehouse}
+                  {item.warehouse || "—"}
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
@@ -152,17 +155,17 @@ export function InventoryTable({
                   </div>
                 </TableCell>
                 <TableCell>
-                  <span className="text-gray-700">{item.reservedStock}</span>
+                  <span className="text-gray-700">{item.reservedStock != null ? item.reservedStock : "—"}</span>
                 </TableCell>
                 <TableCell>
-                  <span className="text-blue-700 font-medium">{item.incomingStock}</span>
+                  <span className="text-blue-700 font-medium">{item.incomingStock != null ? item.incomingStock : "—"}</span>
                 </TableCell>
                 <TableCell>
-                  <span className="text-gray-500 text-sm">{item.reorderLevel}</span>
+                  <span className="text-gray-500 text-sm">{item.reorderLevel != null ? item.reorderLevel : "—"}</span>
                 </TableCell>
                 <TableCell>
                   <span className="font-semibold text-gray-900">
-                    ${item.inventoryValue.toFixed(2)}
+                    GH₵{item.inventoryValue.toFixed(2)}
                   </span>
                 </TableCell>
                 <TableCell>

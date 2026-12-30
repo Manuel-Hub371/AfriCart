@@ -50,7 +50,7 @@ export class ShoppingService {
           image: Array.isArray(item.product.images) && item.product.images.length > 0 ? (item.product.images[0] as string) : null,
           stock: item.product.stock,
           storeId: item.product.storeId,
-          storeName: item.product.store?.name || "AfriCart",
+          storeName: item.product.store?.name ?? null,
         },
       };
     });

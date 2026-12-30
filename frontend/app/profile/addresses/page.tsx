@@ -12,19 +12,25 @@ export default function AddressesPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const initialFormState = {
     type: "shipping", firstName: "", lastName: "", phone: "", streetAddress: "",
-    city: "", region: "", country: "Ghana", postalCode: "", isDefault: false,
+    city: "", region: "", country: "", postalCode: "", isDefault: false,
   };
   const [formData, setFormData] = useState(initialFormState);
 
   async function loadAddresses() {
     try {
       setIsLoading(true);
+      setLoadError(null);
+      setAddresses([]);
       const res = await apiFetch("/api/addresses");
-      if (res.ok) setAddresses(await res.json());
-    } catch (err) { console.error("Failed to load addresses:", err); }
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.message || "Failed to load addresses"); }
+      const data = await res.json();
+      setAddresses(Array.isArray(data) ? data : []);
+    } catch (err: any) { setLoadError(err.message || "Failed to load addresses"); }
     finally { setIsLoading(false); }
   }
   useEffect(() => { loadAddresses(); }, []);
@@ -35,7 +41,7 @@ export default function AddressesPage() {
     setFormData({
       type: address.type || "shipping", firstName: address.firstName || "", lastName: address.lastName || "",
       phone: address.phone || "", streetAddress: address.streetAddress || "", city: address.city || "",
-      region: address.region || "", country: address.country || "Ghana", postalCode: address.postalCode || "",
+      region: address.region || "", country: address.country || "", postalCode: address.postalCode || "",
       isDefault: Boolean(address.isDefault),
     });
     setError(null); setShowForm(true);
@@ -45,9 +51,10 @@ export default function AddressesPage() {
     try {
       const url = editingId ? `/api/addresses/${editingId}` : "/api/addresses";
       const method = editingId ? "PATCH" : "POST";
-      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(formData) });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.message || `Failed to ${editingId ? "update" : "add"} address`); }
-      setAddresses(await res.json()); setShowForm(false); setEditingId(null); setFormData(initialFormState);
+      const res = await apiFetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(formData) });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.message || `Failed to ${editingId ? "update" : "add"} address`); }
+      const data = await res.json();
+      setAddresses(Array.isArray(data) ? data : []); setShowForm(false); setEditingId(null); setFormData(initialFormState);
       setSuccessMessage(editingId ? "Address updated successfully!" : "New shipping address added successfully!");
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err: any) { setError(err.message || "An error occurred"); }
@@ -55,15 +62,21 @@ export default function AddressesPage() {
   };
   const handleSetDefault = async (id: string) => {
     try {
+      setActionError(null);
       const res = await apiFetch(`/api/addresses/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isDefault: true }) });
-      if (res.ok) { setAddresses(await res.json()); setSuccessMessage("Set as default shipping address!"); setTimeout(() => setSuccessMessage(null), 3000); }
-    } catch (err) { console.error("Failed to set default address:", err); }
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.message || "Failed to update address"); }
+      const data = await res.json();
+      setAddresses(Array.isArray(data) ? data : []); setSuccessMessage("Set as default shipping address!"); setTimeout(() => setSuccessMessage(null), 3000);
+    } catch (err: any) { setActionError(err.message || "Failed to update address"); }
   };
   const handleDelete = async (id: string) => {
     try {
+      setActionError(null);
       const res = await apiFetch(`/api/addresses/${id}`, { method: "DELETE" });
-      if (res.ok) { setAddresses(await res.json()); setSuccessMessage("Address deleted!"); setTimeout(() => setSuccessMessage(null), 3000); }
-    } catch (err) { console.error("Failed to delete address:", err); }
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.message || "Failed to delete address"); }
+      const data = await res.json();
+      setAddresses(Array.isArray(data) ? data : []); setSuccessMessage("Address deleted!"); setTimeout(() => setSuccessMessage(null), 3000);
+    } catch (err: any) { setActionError(err.message || "Failed to delete address"); }
   };
 
   const f = (name: keyof typeof formData, label: string, placeholder = "", required = false, full = false) => (
@@ -77,6 +90,7 @@ export default function AddressesPage() {
     <CustomerAccountShell title="My Shipping Addresses" subtitle={`Manage your saved delivery destinations and default checkout address (${addresses.length}).`} breadcrumb="Addresses"
       headerAction={!showForm ? <button type="button" className="btn-primary" onClick={handleOpenAddForm}>+ Add New Address</button> : undefined}>
       {successMessage && <div className="empty-note" style={{marginBottom:16, color:"#194b38", borderColor:"#b9d6c3", background:"#edf3ef"}}>{successMessage}</div>}
+      {actionError && <div className="empty-note" style={{marginBottom:16, color:"#c45c5c"}}>{actionError}</div>}
       {showForm && (
         <div className="panel panel-pad" style={{marginBottom:18}}>
           <div className="row-between" style={{borderBottom:"1px solid var(--border)", paddingBottom:12, marginBottom:16}}>
@@ -111,7 +125,9 @@ export default function AddressesPage() {
           </form>
         </div>
       )}
-      {isLoading ? <div className="empty-box">Loading addresses...</div> : addresses.length === 0 ? (
+      {isLoading ? <div className="empty-box">Loading addresses...</div> : loadError ? (
+        <div className="empty-box">{loadError} <button type="button" className="text-link" style={{background:"none",border:0,cursor:"pointer"}} onClick={loadAddresses}>Try again</button></div>
+      ) : addresses.length === 0 ? (
         <div className="empty-box">No saved delivery addresses yet. <button type="button" className="text-link" style={{background:"none",border:0,cursor:"pointer"}} onClick={handleOpenAddForm}>Add your first address</button></div>
       ) : (
         <div className="form-grid">

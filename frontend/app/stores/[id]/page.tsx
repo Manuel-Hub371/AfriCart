@@ -5,6 +5,7 @@ import { useEffect, useState, use, useMemo, useRef, Suspense } from "react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/footer/footer";
 import { useRouter, useSearchParams } from "next/navigation";
+import { MISSING_IMAGE_PLACEHOLDER } from "@/lib/image-utils";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
 import { ProductCard } from "@/components/products/product-card";
@@ -101,6 +102,8 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   const [store, setStore] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+  const storeRequestIdRef = useRef(0);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followersCount, setFollowersCount] = useState(0);
   const [isStartingChat, setIsStartingChat] = useState(false);
@@ -119,23 +122,36 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   const lastHandledHashRef = useRef<string>("");
 
   useEffect(() => {
+    const requestId = ++storeRequestIdRef.current;
+    setStore(null);
+    setError(null);
+    setIsLoading(true);
+    setFollowersCount(0);
+    setIsFollowing(false);
     async function fetchStore() {
       try {
-        setIsLoading(true);
         const res = await apiFetch(`/api/stores/${storeId}`);
-        if (!res.ok) throw new Error("Store not found");
+        if (requestId !== storeRequestIdRef.current) return;
+        if (!res.ok) {
+          setError(res.status === 404 ? "Store not found" : "Unable to load store details right now.");
+          return;
+        }
         const data = await res.json();
+        if (requestId !== storeRequestIdRef.current) return;
         setStore(data);
         setFollowersCount(data.followerCount ?? 0);
         setIsFollowing(Boolean(data.isFollowing));
       } catch (err: any) {
-        setError(err.message || "Failed to load store details");
+        if (requestId !== storeRequestIdRef.current) return;
+        setError("Unable to load store details right now.");
       } finally {
-        setIsLoading(false);
+        if (requestId === storeRequestIdRef.current) {
+          setIsLoading(false);
+        }
       }
     }
     fetchStore();
-  }, [storeId]);
+  }, [storeId, retryKey]);
 
   useEffect(() => {
     if (store?.name) {
@@ -351,8 +367,9 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
         <Navbar />
         <div className="state-box flex-1 flex flex-col items-center justify-center">
           <StoreIcon className="w-12 h-12 opacity-40" />
-          <h2>Store Not Found</h2>
-          <p>The requested store profile does not exist or has been removed from the marketplace.</p>
+          <h2>{error === "Store not found" ? "Store Not Found" : "Could Not Load Store"}</h2>
+          <p>{error || "The requested store profile could not be loaded."}</p>
+          <button type="button" onClick={() => setRetryKey((k) => k + 1)}>Try again</button>
           <Link href="/products">Browse Marketplace</Link>
         </div>
         <Footer />
@@ -369,7 +386,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
       (store.logo.startsWith("http") || store.logo.startsWith("/") || store.logo.startsWith("data:image/"))
   );
 
-  const joinedYear = store.createdAt ? new Date(store.createdAt).getFullYear() : new Date().getFullYear();
+  const joinedYear = store.createdAt ? new Date(store.createdAt).getFullYear() : null;
   const shippingPolicy = store.activeShippingPolicy || null;
   const returnPolicy = store.activeReturnPolicy || null;
   const refundPolicy = store.activeRefundPolicy || null;
@@ -385,7 +402,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
       text: shippingPolicy?.deliveryTime
         ? [shippingPolicy.shippingMethod, shippingPolicy.deliveryTime, shippingPolicy.processingTime && `Processing: ${shippingPolicy.processingTime}`]
             .filter(Boolean)
-            .join(" Â· ")
+            .join(" · ")
         : store.shippingPolicy || "Delivery options and fees are confirmed at checkout.",
     },
     {
@@ -393,10 +410,6 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
       text: returnPolicy?.returnWindow
         ? `Returns accepted within ${returnPolicy.returnWindow}. ${returnPolicy.returnConditions || ""}`.trim()
         : store.returnPolicy || "Returns and exchanges are subject to the seller's published policy.",
-    },
-    {
-      title: "Product Availability",
-      text: "All items are subject to availability. Stock levels are updated as orders are placed.",
     },
     {
       title: "Customer Support",
@@ -421,7 +434,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
             title: warrantyPolicy.name || "Warranty Policy",
             text: [warrantyPolicy.warrantyType, warrantyPolicy.warrantyDuration && `Duration: ${warrantyPolicy.warrantyDuration}`, warrantyPolicy.coverage]
               .filter(Boolean)
-              .join(" Â· "),
+              .join(" · "),
           },
         ]
       : []),
@@ -464,7 +477,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
   ];
   const selectedPolicy = policyDocuments.find((policy) => policy.key === selectedPolicyKey) || policyDocuments[0];
 
-  const storeRating = store.numReviews > 0 ? Number(store.rating).toFixed(1) : "0.0";
+  const storeRating = store.numReviews > 0 ? Number(store.rating).toFixed(1) : null;
   const productCount = store.productCount ?? products.length;
   const reviews = Array.isArray(store.reviews) ? store.reviews : [];
   const panelState = (tab: StorefrontTab) => (activeTab === tab ? "active" : "inactive");
@@ -483,13 +496,16 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
           </nav>
 
           <div className="store-cover">
-            {isBannerUrl ? (
-              <img
-                src={store.banner}
-                alt={`${store.name} cover`}
-                style={{ objectPosition: store.bannerPosition || "center" }}
-              />
-            ) : null}
+            <img
+              src={isBannerUrl ? store.banner : MISSING_IMAGE_PLACEHOLDER}
+              alt={`${store.name} cover`}
+              style={{ objectPosition: store.bannerPosition || "center" }}
+              onError={(e) => {
+                if (e.currentTarget.src !== MISSING_IMAGE_PLACEHOLDER) {
+                  e.currentTarget.src = MISSING_IMAGE_PLACEHOLDER;
+                }
+              }}
+            />
           </div>
         </div>
 
@@ -497,7 +513,7 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
           <div className="store-profile">
             <div className="store-identity">
             <div className="store-avatar">
-              {isLogoUrl ? <img src={store.logo} alt={`${store.name} logo`} /> : store.name?.[0] || "S"}
+              {isLogoUrl ? <img src={store.logo} alt={`${store.name} logo`} onError={(e) => { e.currentTarget.style.display = "none"; }} /> : (store.name?.[0]?.toUpperCase() || "?")}
             </div>
             <div className="store-details">
               <div className="store-name-row">
@@ -509,30 +525,34 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
                 )}
               </div>
               <p className="store-description store-description-desktop">
-                {store.shortDescription || store.description || "Thoughtfully selected goods, delivered across Ghana with care."}
+                {store.shortDescription || store.description || "No description provided."}
               </p>
-              <div className="store-mobile-rating" aria-label={`Rated ${storeRating} out of 5`}>
-                <Star aria-hidden="true" />
-                <strong>{storeRating}</strong>
-                <span>({store.numReviews || 0} reviews)</span>
-              </div>
+              {storeRating ? (
+                <div className="store-mobile-rating" aria-label={`Rated ${storeRating} out of 5`}>
+                  <Star aria-hidden="true" />
+                  <strong>{storeRating}</strong>
+                  <span>({store.numReviews || 0} reviews)</span>
+                </div>
+              ) : (
+                <div className="store-mobile-rating"><span>No reviews yet</span></div>
+              )}
               <p className="store-description store-description-mobile">
-                {store.shortDescription || store.description || "Thoughtfully selected goods, delivered across Ghana with care."}
+                {store.shortDescription || store.description || "No description provided."}
               </p>
               <div className="store-mobile-meta" aria-label="Store information">
-                <span className="store-mobile-location"><MapPin aria-hidden="true" /><strong>{store.location || "Accra, Ghana"}</strong></span>
+                {store.location && <span className="store-mobile-location"><MapPin aria-hidden="true" /><strong>{store.location}</strong></span>}
                 <span><Package aria-hidden="true" /><strong>{productCount}</strong> Products</span>
-                <span><CalendarDays aria-hidden="true" /><strong>{joinedYear}</strong></span>
+                {joinedYear && <span><CalendarDays aria-hidden="true" /><strong>{joinedYear}</strong></span>}
               </div>
               <div className="store-meta legacy-meta">
-                <span>âŒ– <strong>{store.location || "Accra, Ghana"}</strong></span>
-                <span>â˜… <strong>{storeRating}</strong> ({store.numReviews || 0} reviews)</span>
+                <span><strong>{store.location || "Location not provided"}</strong></span>
+                <span><strong>{storeRating || "No reviews yet"}</strong>{storeRating ? ` (${store.numReviews || 0} reviews)` : ""}</span>
                 <span><strong>{productCount}</strong> Products</span>
-                <span>On AfriCart since <strong>{joinedYear}</strong></span>
+                {joinedYear && <span>On AfriCart since <strong>{joinedYear}</strong></span>}
               </div>
               <div className="store-meta store-meta-modern" aria-label="Store information">
                 {store.location && <span><MapPin aria-hidden="true" /><strong>{store.location}</strong></span>}
-                {store.numReviews > 0 && <span><Star aria-hidden="true" /><strong>{storeRating}</strong> <em>({store.numReviews} reviews)</em></span>}
+                {storeRating && <span><Star aria-hidden="true" /><strong>{storeRating}</strong> <em>({store.numReviews} reviews)</em></span>}
                 {productCount !== undefined && <span><Package aria-hidden="true" /><strong>{productCount}</strong> <em>Products</em></span>}
                 {joinedYear && <span><CalendarDays aria-hidden="true" /><em>Member since</em> <strong>{joinedYear}</strong></span>}
               </div>
@@ -753,35 +773,6 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
           <AboutStoreSection store={store} panelClass={panelState("about")} hidden={panelHidden("about")} />
 
           <section
-            id="about-legacy"
-            className={`information-section store-tab-panel ${panelState("about")}`}
-            role="tabpanel"
-            aria-labelledby={tabId("about")}
-            aria-hidden="true"
-            style={{ display: "none" }}
-          >
-            <div className="information-grid single-column">
-              <div>
-                <div className="eyebrow">Our story</div>
-                <h2>About {store.name}</h2>
-                <div>
-                  <MarkdownDocument content={store.fullDescription || store.description || "Welcome to our storefront on AfriCart. We offer carefully selected products and dependable delivery across Ghana."} />
-                </div>
-                {store.businessName && (
-                  <p><strong>Business:</strong> {store.businessName}{store.businessType ? ` ï¿½ï¿½ ${store.businessType}` : ""}</p>
-                )}
-                {store.businessAddress && (
-                  <p><strong>Location:</strong> {store.businessAddress}</p>
-                )}
-                <p><strong>Location:</strong> {store.location || "Accra, Ghana"}</p>
-                <p><strong>Seller status:</strong> {store.verified ? "Verified Seller" : "Independent Seller"}</p>
-                <p><strong>Response time:</strong> {store.responseTime || "Usually within 24 hours"}</p>
-                <p><strong>Member since:</strong> {joinedYear}</p>
-              </div>
-            </div>
-          </section>
-
-          <section
             id="policies"
             className={`information-section store-tab-panel ${panelState("policies")}`}
             role="tabpanel"
@@ -845,18 +836,20 @@ function StoreDetailsContent({ params }: { params: Promise<{ id: string }> }) {
           >
             <div className="eyebrow">Customer feedback</div>
             <h2>Reviews from {store.name} customers</h2>
-            <div className="review-summary">
-              <div className="review-score">{storeRating}</div>
-              <div>
-                <div className="rating">{"ï¿½~.".repeat(Math.max(0, Math.min(5, Math.round(Number(store.rating) || 0))))}</div>
-                <p>Based on {store.numReviews || 0} customer reviews</p>
+            {storeRating ? (
+              <div className="review-summary">
+                <div className="review-score">{storeRating}</div>
+                <div>
+                  <div className="rating" aria-label={`${storeRating} out of 5 stars`}>{"★".repeat(Math.max(0, Math.min(5, Math.round(Number(store.rating) || 0))))}{"☆".repeat(5 - Math.max(0, Math.min(5, Math.round(Number(store.rating) || 0))))}</div>
+                  <p>Based on {store.numReviews || 0} customer reviews</p>
+                </div>
               </div>
-            </div>
+            ) : null}
             {reviews.length > 0 ? (
               reviews.map((rev: any) => (
                 <article key={rev.id} className="review-card">
-                  <strong>{rev.customerName || "Customer"}</strong>
-                  <div className="rating">{"ï¿½~.".repeat(Math.max(0, Math.min(5, Math.round(Number(rev.rating) || 0))))}</div>
+                  <strong>{rev.customerName || "Anonymous"}</strong>
+                  <div className="rating" aria-label={`${rev.rating} out of 5 stars`}>{"★".repeat(Math.max(0, Math.min(5, Math.round(Number(rev.rating) || 0))))}{"☆".repeat(5 - Math.max(0, Math.min(5, Math.round(Number(rev.rating) || 0))))}</div>
                   <p>{rev.comment}</p>
                   <p>{rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : ""}</p>
                 </article>

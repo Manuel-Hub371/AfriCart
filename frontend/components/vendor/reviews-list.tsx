@@ -6,7 +6,7 @@ interface ReviewsListProps {
   reviews: Review[];
   onReply: (reviewId: string) => void;
   onViewProduct: (reviewId: string) => void;
-  onReport: (reviewId: string) => void;
+  onReport?: (reviewId: string) => void;
   onViewDetails: (review: Review) => void;
 }
 

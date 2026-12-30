@@ -22,7 +22,7 @@ export default async function Home() {
     <div className="min-h-screen bg-africart-ivory">
       <Navbar />
       <main>
-        <HeroSection />
+        <HeroSection products={data.featuredProducts.length > 0 ? data.featuredProducts : data.newArrivals} />
         <TrustStrip />
         <FeaturedCategories initialCategories={data.categories} />
         <FeaturedProducts initialProducts={data.featuredProducts} />

@@ -12,7 +12,7 @@ import { ProductPagination } from "@/components/vendor/product-pagination";
 import { BulkActionBar } from "@/components/vendor/bulk-action-bar";
 import { ProductEmptyState } from "@/components/vendor/product-empty-state";
 import { Plus, Loader2 } from "lucide-react";
-import { extractCoverImage } from "@/lib/image-utils";
+import { MISSING_IMAGE_PLACEHOLDER } from "@/lib/image-utils";
 import type { Product } from "@/components/vendor/product-card";
 import { apiFetch } from "@/lib/api/client";
 
@@ -28,16 +28,15 @@ function toUIProduct(p: any): Product {
   return {
     id: p.id,
     name: p.name,
-    sku: p.id.slice(0, 8).toUpperCase(),
-    category: p.categoryName ?? "Uncategorized",
-    price: p.price,
+    sku: p.sku || "—",
+    category: p.categoryName || "No category",
+    price: Number(p.price),
     stock,
     status,
-    rating: p.rating ?? 5.0,
-    sales: p.orderCount ?? 0,
-    views: p.views ?? 0,
-    revenue: p.totalRevenue ?? 0,
-    image: extractCoverImage(p.images, p.name, p.categoryName),
+    rating: (p.numReviews ?? 0) > 0 ? Number(p.rating) : null,
+    sales: p.soldCount ?? 0,
+    createdAt: p.createdAt || "",
+    image: (Array.isArray(p.images) && p.images[0]) || MISSING_IMAGE_PLACEHOLDER,
     isFeatured: Boolean(p.isFeatured),
     isBestSeller: Boolean(p.soldCount > 0 || (p.bestSellerScore && p.bestSellerScore >= 15)),
     bestSellerScore: p.bestSellerScore || 0,
@@ -121,10 +120,26 @@ export default function ProductsPage() {
 
   // Client-side sort
   const sortedProducts = [...filteredProducts].sort((a, b) => {
-    if (sortBy === "price-asc") return a.price - b.price;
-    if (sortBy === "price-desc") return b.price - a.price;
-    if (sortBy === "name-asc") return a.name.localeCompare(b.name);
-    return 0; // newest = default API order
+    switch (sortBy) {
+      case "price-asc":
+      case "price-low":
+        return a.price - b.price;
+      case "price-desc":
+      case "price-high":
+        return b.price - a.price;
+      case "name-asc":
+        return a.name.localeCompare(b.name);
+      case "name-desc":
+        return b.name.localeCompare(a.name);
+      case "oldest":
+        return a.createdAt.localeCompare(b.createdAt);
+      case "stock":
+        return a.stock - b.stock;
+      case "best-selling":
+        return b.sales - a.sales;
+      default:
+        return b.createdAt.localeCompare(a.createdAt);
+    }
   });
 
   const totalProducts = sortedProducts.length;
@@ -150,14 +165,24 @@ export default function ProductsPage() {
 
   const handleClearSelection = () => setSelectedIds([]);
 
+  const [actionError, setActionError] = useState<string | null>(null);
+
   const handleBulkAction = async (action: string) => {
+    setActionError(null);
     if (action === "delete") {
-      await Promise.all(
-        selectedIds.map((id) =>
-          apiFetch(`/api/vendor/products/${id}`, { method: "DELETE" })
-        )
-      );
-      await fetchProducts();
+      try {
+        const results = await Promise.all(
+          selectedIds.map((id) =>
+            apiFetch(`/api/vendor/products/${id}`, { method: "DELETE" })
+          )
+        );
+        if (results.some((r) => !r.ok)) {
+          setActionError("Some products could not be deleted.");
+        }
+        await fetchProducts();
+      } catch {
+        setActionError("Failed to delete selected products.");
+      }
     }
     setSelectedIds([]);
   };
@@ -172,13 +197,18 @@ export default function ProductsPage() {
           prev.map((p) => (p.id === productId ? { ...p, isFeatured: newStatus } : p))
         );
         try {
-          await apiFetch(`/api/vendor/products/${productId}`, {
+          const res = await apiFetch(`/api/vendor/products/${productId}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ isFeatured: newStatus }),
           });
+          if (!res.ok) {
+            setActionError("Failed to update featured status.");
+            await fetchProducts();
+          }
         } catch {
-          fetchProducts();
+          setActionError("Failed to update featured status.");
+          await fetchProducts();
         }
         break;
       }
@@ -192,10 +222,18 @@ export default function ProductsPage() {
         // Open dedicated Vendor Product Management Workspace
         router.push(`/vendor/products/${productId}`);
         break;
-      case "delete":
-        await apiFetch(`/api/vendor/products/${productId}`, { method: "DELETE" });
+      case "delete": {
+        try {
+          const res = await apiFetch(`/api/vendor/products/${productId}`, { method: "DELETE" });
+          if (!res.ok) {
+            setActionError("Failed to delete product.");
+          }
+        } catch {
+          setActionError("Failed to delete product.");
+        }
         await fetchProducts();
         break;
+      }
     }
   };
 
@@ -220,6 +258,13 @@ export default function ProductsPage() {
     document.body.removeChild(link);
   };
   const handleRefresh = () => fetchProducts();
+  const handleTableSort = (column: string) => {
+    setSortBy((prev) => {
+      if (column === "name") return prev === "name-asc" ? "name-desc" : "name-asc";
+      if (column === "price") return prev === "price-asc" ? "price-desc" : "price-asc";
+      return prev;
+    });
+  };
 
   const showEmptyState = !loading && !error && totalProducts === 0;
 
@@ -269,6 +314,12 @@ export default function ProductsPage() {
               </div>
             </div>
 
+            {actionError && (
+              <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {actionError}
+              </div>
+            )}
+
             {/* Loading State */}
             {loading && (
               <div className="flex items-center justify-center py-24">
@@ -289,10 +340,7 @@ export default function ProductsPage() {
 
             {/* Empty State */}
             {showEmptyState && (
-              <ProductEmptyState
-                onAddProduct={handleAddProduct}
-                onImportProducts={() => {}}
-              />
+              <ProductEmptyState onAddProduct={handleAddProduct} />
             )}
 
             {/* Products Display (No Top Summary Cards as per Part 1) */}
@@ -305,7 +353,6 @@ export default function ProductsPage() {
                     onSearch={setSearchQuery}
                     onFilterChange={setFilters}
                     onAddProduct={handleAddProduct}
-                    onImportProducts={() => {}}
                     onExportProducts={handleExportProducts}
                     onRefresh={handleRefresh}
                     onSort={setSortBy}
@@ -321,7 +368,7 @@ export default function ProductsPage() {
                       onSelectAll={handleSelectAll}
                       onSelect={handleSelect}
                       onAction={handleProductAction}
-                      onSort={(column) => console.log("Sort by:", column)}
+                      onSort={handleTableSort}
                     />
                   </div>
                 ) : (

@@ -16,14 +16,7 @@ interface CustomerChartProps {
 }
 
 export function CustomerChart({ data }: CustomerChartProps) {
-  const chartData = data && data.length > 0 ? data : [
-    { month: "Jan", new: 0, returning: 0 },
-    { month: "Feb", new: 0, returning: 0 },
-    { month: "Mar", new: 0, returning: 0 },
-    { month: "Apr", new: 0, returning: 0 },
-    { month: "May", new: 0, returning: 0 },
-    { month: "Jun", new: 0, returning: 0 },
-  ];
+  const chartData = data && data.length > 0 ? data : [];
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6">
@@ -32,6 +25,13 @@ export function CustomerChart({ data }: CustomerChartProps) {
         <p className="text-xs text-gray-500 font-medium">New vs returning customer trends based on real orders</p>
       </div>
       
+      {chartData.length === 0 ? (
+        <div className="h-80 flex items-center justify-center text-center p-6 bg-gray-50/50 rounded-xl border border-dashed border-gray-200">
+          <p className="text-sm text-gray-500">
+            No customer history yet. New vs returning customer trends will appear once your store has orders.
+          </p>
+        </div>
+      ) : (
       <div className="h-80">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData}>
@@ -84,6 +84,7 @@ export function CustomerChart({ data }: CustomerChartProps) {
           </AreaChart>
         </ResponsiveContainer>
       </div>
+      )}
     </div>
   );
 }

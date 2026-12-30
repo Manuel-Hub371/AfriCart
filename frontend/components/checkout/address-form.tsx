@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 interface AddressFormProps {
-  onSave: (address: any) => void;
+  onSave: (address: any) => void | Promise<void>;
   onCancel: () => void;
 }
 
@@ -14,20 +14,27 @@ export default function AddressForm({ onSave, onCancel }: AddressFormProps) {
     name: "",
     phone: "",
     email: "",
-    country: "Ghana",
+    country: "",
     region: "",
     city: "",
     address: "",
     postalCode: "",
   });
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSave({
-      id: Date.now().toString(),
-      ...formData,
-      isDefault: false,
-    });
+    if (isSaving) return;
+    setError(null);
+    setIsSaving(true);
+    try {
+      await onSave({ ...formData });
+    } catch (err: any) {
+      setError(err?.message || "Unable to save address. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -36,6 +43,11 @@ export default function AddressForm({ onSave, onCancel }: AddressFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {error && (
+        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700" role="alert">
+          {error}
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -65,7 +77,7 @@ export default function AddressForm({ onSave, onCancel }: AddressFormProps) {
 
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">
-          Email Address *
+          Email Address
         </label>
         <Input
           name="email"
@@ -73,7 +85,6 @@ export default function AddressForm({ onSave, onCancel }: AddressFormProps) {
           value={formData.email}
           onChange={handleChange}
           placeholder="john.doe@example.com"
-          required
         />
       </div>
 
@@ -89,10 +100,11 @@ export default function AddressForm({ onSave, onCancel }: AddressFormProps) {
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
             required
           >
-            <option>Ghana</option>
-            <option>Nigeria</option>
-            <option>Kenya</option>
-            <option>South Africa</option>
+            <option value="">Select country</option>
+            <option value="Ghana">Ghana</option>
+            <option value="Nigeria">Nigeria</option>
+            <option value="Kenya">Kenya</option>
+            <option value="South Africa">South Africa</option>
           </select>
         </div>
         <div>
@@ -149,10 +161,10 @@ export default function AddressForm({ onSave, onCancel }: AddressFormProps) {
       </div>
 
       <div className="flex gap-3 pt-2">
-        <Button type="submit" className="flex-1">
-          Save Address
+        <Button type="submit" className="flex-1" disabled={isSaving}>
+          {isSaving ? "Saving..." : "Save Address"}
         </Button>
-        <Button type="button" variant="outline" onClick={onCancel} className="flex-1">
+        <Button type="button" variant="outline" onClick={onCancel} className="flex-1" disabled={isSaving}>
           Cancel
         </Button>
       </div>

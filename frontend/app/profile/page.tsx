@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
@@ -29,11 +29,11 @@ interface DashboardData {
 }
 
 function formatMoney(amount: number) {
-  return `GH?${Number(amount || 0).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `GH₵${Number(amount || 0).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function formatCompactMoney(amount: number) {
-  return `GH?${Number(amount || 0).toLocaleString("en-GH", { maximumFractionDigits: 0 })}`;
+  return `GH₵${Number(amount || 0).toLocaleString("en-GH", { maximumFractionDigits: 0 })}`;
 }
 
 function statusLabel(status: string) {
@@ -47,7 +47,7 @@ function statusLabel(status: string) {
 export default function DashboardPage() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, logout, isLoading: authLoading } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [data, setData] = useState<DashboardData | null>(null);
@@ -56,10 +56,15 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const requestIdRef = useRef(0);
 
   const fetchDashboard = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
+    setData(null);
+    setWishlistItems([]);
+    setUnreadCount(0);
     try {
       const [dashRes, wishlistRes, notifRes] = await Promise.all([
         apiFetch("/api/profile/dashboard"),
@@ -70,7 +75,9 @@ export default function DashboardPage() {
         const d = await dashRes.json().catch(() => ({}));
         throw new Error(d.error ?? "Failed to load dashboard");
       }
-      setData(await dashRes.json());
+      const dashData = await dashRes.json();
+      if (requestId !== requestIdRef.current) return;
+      setData(dashData);
       if (wishlistRes.ok) {
         const w = await wishlistRes.json().catch(() => []);
         setWishlistItems(Array.isArray(w) ? w : []);
@@ -85,15 +92,22 @@ export default function DashboardPage() {
         setUnreadCount(0);
       }
     } catch (e: any) {
+      if (requestId !== requestIdRef.current) return;
+      setData(null);
+      setWishlistItems([]);
+      setUnreadCount(0);
       setError(e.message || "Failed to load dashboard");
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
+    if (!user) return;
     fetchDashboard();
-  }, [fetchDashboard]);
+  }, [fetchDashboard, user]);
 
   const handleLogout = async () => {
     try {
@@ -111,8 +125,8 @@ export default function DashboardPage() {
     router.push(q ? `/products?query=${encodeURIComponent(q)}` : "/products");
   };
 
-  const displayName = user?.firstName ? `${user.firstName}${user.lastName ? ` ${user.lastName}` : ""}` : "Customer";
-  const initials = `${user?.firstName?.[0] || "C"}${user?.lastName?.[0] || ""}`.toUpperCase();
+  const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "Account";
+  const initials = [user?.firstName?.[0], user?.lastName?.[0]].filter(Boolean).join("").toUpperCase() || "A";
   const isNonVendor = !!user && !user.roles?.includes("VENDOR") && !user.roles?.includes("ADMIN");
 
   const navMain = [
@@ -150,7 +164,7 @@ export default function DashboardPage() {
           </div>
           <div style={{ minWidth: 0 }}>
             <div className="profile-name">{displayName}</div>
-            <div className="profile-email">{user?.email || "customer@africart.com"}</div>
+            <div className="profile-email">{user?.email || "Email unavailable"}</div>
           </div>
         </div>
 
@@ -208,7 +222,7 @@ export default function DashboardPage() {
         <section className="page-intro">
           <div>
             <h1>My Account</h1>
-            <p>Welcome back, {user?.firstName || "there"}. Here&apos;s an overview of your account.</p>
+            <p>{user?.firstName ? `Welcome back, ${user.firstName}.` : "Welcome back."} Here&apos;s an overview of your account.</p>
           </div>
           <Link href="/profile/settings" className="edit-profile">Edit Profile</Link>
         </section>
@@ -218,22 +232,22 @@ export default function DashboardPage() {
         <section className="summary-grid">
           <div className="summary-card">
             <div className="summary-top"><span className="summary-label">Total Orders</span><span className="summary-icon">?</span></div>
-            <div className="summary-value">{loading ? "?" : (data?.stats.totalOrders ?? 0)}</div>
+            <div className="summary-value">{loading || authLoading ? "—" : (data?.stats.totalOrders ?? "—")}</div>
             <div className="summary-description">All your purchases</div>
           </div>
           <div className="summary-card">
             <div className="summary-top"><span className="summary-label">Wishlist</span><span className="summary-icon">?</span></div>
-            <div className="summary-value">{loading ? "?" : (data?.stats.wishlistCount ?? wishlistItems.length ?? 0)}</div>
+            <div className="summary-value">{loading || authLoading ? "—" : (data?.stats.wishlistCount ?? wishlistItems.length)}</div>
             <div className="summary-description">Saved products</div>
           </div>
           <div className="summary-card">
             <div className="summary-top"><span className="summary-label">Reviews</span><span className="summary-icon">?</span></div>
-            <div className="summary-value">{loading ? "?" : (data?.stats.reviewCount ?? 0)}</div>
+            <div className="summary-value">{loading || authLoading ? "—" : (data?.stats.reviewCount ?? "—")}</div>
             <div className="summary-description">Reviews submitted</div>
           </div>
           <div className="summary-card">
             <div className="summary-top"><span className="summary-label">Total Spent</span><span className="summary-icon">?</span></div>
-            <div className="summary-value">{loading ? "?" : formatCompactMoney(data?.stats.totalSpend ?? 0)}</div>
+            <div className="summary-value">{loading || authLoading ? "—" : data ? formatCompactMoney(data.stats.totalSpend) : "—"}</div>
             <div className="summary-description">Lifetime purchases</div>
           </div>
         </section>
@@ -322,8 +336,8 @@ export default function DashboardPage() {
               wishlistPreview.map((item: any) => {
                 const product = item.product || {};
                 const image = extractCoverImage(product.images || product.image, product.name) || getCategoryFallbackImage(product.name || product.category || "Wishlist item");
-                const name = product.name || "Saved product";
-                const store = product.store?.name || product.vendor?.name || "AfriCart seller";
+                const name = product.name || "Product name unavailable";
+                const store = product.store?.name || product.vendor?.name || "Store information unavailable";
                 return (
                   <Link href={product.id ? `/product/${product.id}` : "/profile/wishlist"} className="wishlist-row" key={item.id || product.id || name}>
                     <img src={image} alt={name} loading="lazy" onError={(e) => { const t = e.currentTarget; const fb = getCategoryFallbackImage(name); if (t.src !== fb) t.src = fb; }} />

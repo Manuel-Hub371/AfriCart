@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -32,73 +32,11 @@ interface TimeLeft {
 
 const PAGE_LIMIT = 9;
 
-const FALLBACK_CATEGORIES = ["Fashion", "Electronics", "Shoes", "Bags", "Home & Living"];
 
-const TEMPLATE_CATEGORY_CARDS = [
-  {
-    name: "Fashion",
-    image: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=600&auto=format&fit=crop&q=80",
-  },
-  {
-    name: "Electronics",
-    image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600&auto=format&fit=crop&q=80",
-  },
-  {
-    name: "Shoes",
-    image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&auto=format&fit=crop&q=80",
-  },
-  {
-    name: "Bags",
-    image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600&auto=format&fit=crop&q=80",
-  },
-  {
-    name: "Home & Living",
-    image: "https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?w=600&auto=format&fit=crop&q=80",
-  },
-];
-
-const TEMPLATE_DEALS = [
-  {
-    id: "template-deal-1",
-    name: "Linen Blend Summer Shirt",
-    category: "Fashion",
-    price: 89,
-    originalPrice: 149,
-    discountPercent: 40,
-    images: [TEMPLATE_CATEGORY_CARDS[0].image],
-    isTemplate: true,
-  },
-  {
-    id: "template-deal-2",
-    name: "Wireless Studio Headphones",
-    category: "Electronics",
-    price: 219,
-    originalPrice: 349,
-    discountPercent: 37,
-    images: [TEMPLATE_CATEGORY_CARDS[1].image],
-    isTemplate: true,
-  },
-  {
-    id: "template-deal-3",
-    name: "Everyday Leather Sneakers",
-    category: "Shoes",
-    price: 165,
-    originalPrice: 260,
-    discountPercent: 37,
-    images: [TEMPLATE_CATEGORY_CARDS[2].image],
-    isTemplate: true,
-  },
-  {
-    id: "template-deal-4",
-    name: "Woven Weekender Tote",
-    category: "Bags",
-    price: 74,
-    originalPrice: 120,
-    discountPercent: 38,
-    images: [TEMPLATE_CATEGORY_CARDS[3].image],
-    isTemplate: true,
-  },
-];
+interface DealCategoryOption {
+  name: string;
+  image?: string | null;
+}
 
 const DISCOUNT_TIERS = [
   { label: "10% off or more", value: "10" },
@@ -112,8 +50,10 @@ function getDealImage(product: any): string {
 }
 
 export default function DealsPage() {
-  const [categories, setCategories] = useState<string[]>(FALLBACK_CATEGORIES);
-  const [flashDeals, setFlashDeals] = useState<any[]>(TEMPLATE_DEALS);
+  const [categoryOptions, setCategoryOptions] = useState<DealCategoryOption[]>([]);
+  const [flashDeals, setFlashDeals] = useState<any[]>([]);
+  const [flashLoading, setFlashLoading] = useState(true);
+  const [flashError, setFlashError] = useState<string | null>(null);
   const [featuredCampaign, setFeaturedCampaign] = useState<any | null>(null);
 
   const [catalogue, setCatalogue] = useState<any[]>([]);
@@ -131,8 +71,8 @@ export default function DealsPage() {
   const [sortBy, setSortBy] = useState("discount_desc");
   const [showFilters, setShowFilters] = useState(false);
 
-  const [timeLeft, setTimeLeft] = useState<TimeLeft>({ hours: 6, minutes: 42, seconds: 18 });
-  const fallbackDeadlineRef = useRef<number | null>(null);
+  const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(null);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
 
   const [email, setEmail] = useState("");
   const [subscribeStatus, setSubscribeStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -144,27 +84,41 @@ export default function DealsPage() {
     async function loadCategories() {
       try {
         const res = await apiFetch("/api/categories");
-        if (res.ok) {
-          const data = await res.json();
-          const cats = (data.categories || data || []).map((c: any) => (typeof c === "string" ? c : c.name));
-          if (Array.isArray(cats) && cats.length > 0) setCategories(cats);
+        if (!res.ok) {
+          setCategoryOptions([]);
+          return;
         }
-      } catch {
-        setCategories(FALLBACK_CATEGORIES);
+        const data = await res.json();
+        const raw = Array.isArray(data) ? data : data?.categories || [];
+        const cats: DealCategoryOption[] = raw
+          .map((c: any) =>
+            typeof c === "string"
+              ? { name: c, image: null }
+              : { name: c?.name, image: c?.image || null }
+          )
+          .filter((c: DealCategoryOption) => Boolean(c.name));
+        setCategoryOptions(cats);
+      } catch (err) {
+        console.error("Categories load error:", err);
+        setCategoryOptions([]);
       }
     }
 
     async function loadFlashDeals() {
       try {
+        setFlashLoading(true);
+        setFlashError(null);
         const res = await apiFetch("/api/deals?limit=4&sortBy=discount_desc");
-        if (!res.ok) return;
+        if (!res.ok) throw new Error("Unable to load flash deals");
         const data = await res.json();
-        if (Array.isArray(data.products) && data.products.length > 0) {
-          setFlashDeals(data.products);
-        }
+        setFlashDeals(Array.isArray(data.products) ? data.products : []);
         if (data.featuredCampaign) setFeaturedCampaign(data.featuredCampaign);
       } catch (err) {
         console.error("Flash deals load error:", err);
+        setFlashDeals([]);
+        setFlashError("Unable to load flash deals right now.");
+      } finally {
+        setFlashLoading(false);
       }
     }
 
@@ -173,16 +127,16 @@ export default function DealsPage() {
   }, []);
 
   const campaignEndDate = featuredCampaign?.endDate;
+  const categoryNames = useMemo(() => categoryOptions.map((c) => c.name), [categoryOptions]);
 
   useEffect(() => {
+    const campaignEnd = campaignEndDate ? new Date(campaignEndDate).getTime() : NaN;
+    if (!Number.isFinite(campaignEnd) || campaignEnd <= Date.now()) {
+      setTimeLeft(null);
+      return;
+    }
     const tick = () => {
-      const now = Date.now();
-      if (fallbackDeadlineRef.current === null) {
-        fallbackDeadlineRef.current = now + (6 * 3600 + 42 * 60 + 18) * 1000;
-      }
-      const campaignEnd = campaignEndDate ? new Date(campaignEndDate).getTime() : 0;
-      const target = campaignEnd > now ? campaignEnd : fallbackDeadlineRef.current;
-      const diff = Math.max(0, target - now);
+      const diff = Math.max(0, campaignEnd - Date.now());
       setTimeLeft({
         hours: Math.floor(diff / 3600000),
         minutes: Math.floor((diff % 3600000) / 60000),
@@ -242,6 +196,7 @@ export default function DealsPage() {
   const handleLoadMore = async () => {
     if (loadingMore || page >= totalPages) return;
     setLoadingMore(true);
+    setLoadMoreError(null);
     try {
       const params = new URLSearchParams(queryString);
       params.set("page", String(page + 1));
@@ -253,6 +208,7 @@ export default function DealsPage() {
       setTotalPages(data.totalPages || 1);
     } catch (err) {
       console.error("Load more deals error:", err);
+      setLoadMoreError("Unable to load more deals. Please try again.");
     } finally {
       setLoadingMore(false);
     }
@@ -337,21 +293,29 @@ export default function DealsPage() {
               </a>
             </div>
           </div>
-          <div className="hero-art">
-            <div className="hero-frame">
-              {heroDeals.map((deal) => (
-                <Link
-                  key={deal.id}
-                  href={deal.isTemplate ? "/products" : `/product/${deal.id}`}
-                >
-                  <img src={getDealImage(deal)} alt={deal.name} loading="lazy" />
-                  <span className="hero-badge">
-                    {deal.discountPercent ? `-${deal.discountPercent}%` : "Flash Deal"}
-                  </span>
-                </Link>
-              ))}
+          {heroDeals.length > 0 && (
+            <div className="hero-art">
+              <div className="hero-frame">
+                {heroDeals.map((deal) => (
+                  <Link key={deal.id} href={`/product/${deal.id}`}>
+                    <img
+                      src={getDealImage(deal)}
+                      alt={deal.name}
+                      loading="lazy"
+                      onError={(e) => {
+                        if (e.currentTarget.src !== getCategoryFallbackImage()) {
+                          e.currentTarget.src = getCategoryFallbackImage();
+                        }
+                      }}
+                    />
+                    <span className="hero-badge">
+                      {deal.discountPercent ? `-${deal.discountPercent}%` : "Deal"}
+                    </span>
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </section>
 
         <section className="benefits" aria-label="Deals benefits">
@@ -394,65 +358,48 @@ export default function DealsPage() {
               <h2>Flash Sales</h2>
               <p>Special offers available for a limited time.</p>
             </div>
-            <div className="countdown">
-              <span className="countdown-label">
-                <Clock size={13} /> Ends in
-              </span>
-              <div className="countdown-boxes">
-                <div className="countdown-box"><strong>{pad(timeLeft.hours)}</strong><span>HRS</span></div>
-                <div className="countdown-box"><strong>{pad(timeLeft.minutes)}</strong><span>MIN</span></div>
-                <div className="countdown-box"><strong>{pad(timeLeft.seconds)}</strong><span>SEC</span></div>
+            {timeLeft && (
+              <div className="countdown">
+                <span className="countdown-label">
+                  <Clock size={13} /> Ends in
+                </span>
+                <div className="countdown-boxes">
+                  <div className="countdown-box"><strong>{pad(timeLeft.hours)}</strong><span>HRS</span></div>
+                  <div className="countdown-box"><strong>{pad(timeLeft.minutes)}</strong><span>MIN</span></div>
+                  <div className="countdown-box"><strong>{pad(timeLeft.seconds)}</strong><span>SEC</span></div>
+                </div>
               </div>
-            </div>
+            )}
           </div>
-          <div className="deal-grid">
-            {flashDeals.slice(0, 4).map((deal) => (
-              <ProductCard
-                  key={deal.id}
-                  product={deal}
-                  href={deal.isTemplate ? "/products" : undefined}
-                  readOnly={Boolean(deal.isTemplate)}
-                  badgeText={deal.isTemplate ? "Flash Deal" : undefined}
-                />
-            ))}
-          </div>
-        </section>
-
-        <section className="promos">
-          <div className="promo warm">
-            <div className="promo-copy">
-              <span className="eyebrow">Fashion Sale</span>
-              <h3>Refresh your wardrobe</h3>
-              <p>Seasonal staples and standout pieces at prices worth acting on.</p>
-              <Link href="/products?category=Fashion" className="promo-link">
-                Shop fashion offers <ArrowRight size={14} />
-              </Link>
+          {flashLoading ? (
+            <div className="deal-grid">
+              {[1, 2, 3, 4].map((i) => (
+                <div className="skeleton-card" key={i}>
+                  <div className="skeleton-photo" />
+                  <div className="skeleton-line" />
+                  <div className="skeleton-line short" />
+                </div>
+              ))}
             </div>
-            <div className="promo-art">
-              <img
-                src={TEMPLATE_CATEGORY_CARDS[0].image}
-                alt="Fashion offers"
-                loading="lazy"
-              />
+          ) : flashError ? (
+            <div className="empty-state">
+              <PackageX size={32} />
+              <h3>Unable to Load Flash Deals</h3>
+              <p>{flashError}</p>
             </div>
-          </div>
-          <div className="promo cool">
-            <div className="promo-copy">
-              <span className="eyebrow">Tech Deals</span>
-              <h3>Upgrade for less</h3>
-              <p>Everyday electronics and gadgets with limited-time markdowns.</p>
-              <Link href="/products?category=Electronics" className="promo-link">
-                Shop tech offers <ArrowRight size={14} />
-              </Link>
+          ) : flashDeals.length > 0 ? (
+            <div className="deal-grid">
+              {flashDeals.slice(0, 4).map((deal) => (
+                <ProductCard key={deal.id} product={deal} />
+              ))}
             </div>
-            <div className="promo-art">
-              <img
-                src={TEMPLATE_CATEGORY_CARDS[1].image}
-                alt="Electronics offers"
-                loading="lazy"
-              />
+          ) : (
+            <div className="empty-state">
+              <PackageX size={32} />
+              <h3>No active flash deals</h3>
+              <p>New limited-time offers will appear here when sellers launch them.</p>
             </div>
-          </div>
+          )}
         </section>
 
         <section>
@@ -462,24 +409,34 @@ export default function DealsPage() {
               <h2>Deals by category</h2>
             </div>
           </div>
-          <div className="categories-grid">
-            {TEMPLATE_CATEGORY_CARDS.map((cat) => (
-              <button
-                type="button"
-                key={cat.name}
-                onClick={() => handleCategoryPick(cat.name)}
-                className="category-card"
-              >
-                <div className="category-photo">
-                  <img src={cat.image} alt={cat.name} loading="lazy" />
-                </div>
-                <div className="category-info">
-                  <strong>{cat.name}</strong>
-                  <span>Shop deals →</span>
-                </div>
-              </button>
-            ))}
-          </div>
+          {categoryOptions.length > 0 && (
+            <div className="categories-grid">
+              {categoryOptions.slice(0, 5).map((cat) => (
+                <button
+                  type="button"
+                  key={cat.name}
+                  onClick={() => handleCategoryPick(cat.name)}
+                  className="category-card"
+                >
+                  <div className="category-photo">
+                    <img
+                      src={cat.image || getCategoryFallbackImage(cat.name, cat.name)}
+                      alt={cat.name}
+                      loading="lazy"
+                      onError={(e) => {
+                        const placeholder = getCategoryFallbackImage(cat.name, cat.name);
+                        if (e.currentTarget.src !== placeholder) e.currentTarget.src = placeholder;
+                      }}
+                    />
+                  </div>
+                  <div className="category-info">
+                    <strong>{cat.name}</strong>
+                    <span>Shop deals →</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="catalogue-section" id="all-deals">
@@ -512,7 +469,7 @@ export default function DealsPage() {
                   />
                   All categories
                 </label>
-                {categories.slice(0, 10).map((category) => (
+                {categoryNames.slice(0, 10).map((category) => (
                   <label className="filter-option" key={category}>
                     <input
                       type="radio"
@@ -603,15 +560,14 @@ export default function DealsPage() {
                 <>
                   <div className="catalogue-grid">
                     {catalogue.map((deal) => (
-                      <ProductCard
-                  key={deal.id}
-                  product={deal}
-                  href={deal.isTemplate ? "/products" : undefined}
-                  readOnly={Boolean(deal.isTemplate)}
-                  badgeText={deal.isTemplate ? "Flash Deal" : undefined}
-                />
+                      <ProductCard key={deal.id} product={deal} />
                     ))}
                   </div>
+                  {loadMoreError && (
+                    <p className="subscribe-message error" role="alert" style={{ textAlign: "center" }}>
+                      {loadMoreError}
+                    </p>
+                  )}
                   {page < totalPages && (
                     <div className="load-more">
                       <button type="button" onClick={handleLoadMore} disabled={loadingMore}>

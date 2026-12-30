@@ -10,8 +10,7 @@ export default function SettingsPage() {
   const { user, updateUser } = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string>("");
   const [formData, setFormData] = useState({
-    firstName: "", lastName: "", email: "", phone: "", language: "English", currency: "GHS (GH?)",
-    emailNotifications: true, orderUpdates: true, promotions: false,
+    firstName: "", lastName: "", email: "", phone: "",
   });
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -33,23 +32,28 @@ export default function SettingsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setSaveError(null);
-    const url = await uploadFile(file);
-    if (url) {
-      setAvatarUrl(url);
-      try {
+    try {
+      const url = await uploadFile(file);
+      if (url) {
         const res = await apiFetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ avatar: url }) });
-        if (res.ok) { const d = await res.json(); if (d.user) updateUser(d.user); }
-      } catch (err) { console.error("Failed to persist avatar:", err); }
-    }
+        if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || "Failed to save photo"); }
+        const d = await res.json();
+        setAvatarUrl(url);
+        if (d.user) updateUser(d.user);
+      }
+    } catch (err: any) { setSaveError(err.message || "Failed to upload photo"); }
     e.target.value = "";
   };
 
   const handleRemovePhoto = async () => {
-    setAvatarUrl("");
+    setSaveError(null);
     try {
       const res = await apiFetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ avatar: null }) });
-      if (res.ok) { const d = await res.json(); if (d.user) updateUser(d.user); }
-    } catch (err) { console.error("Failed to remove avatar:", err); }
+      if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || "Failed to remove photo"); }
+      const d = await res.json();
+      setAvatarUrl("");
+      if (d.user) updateUser(d.user);
+    } catch (err: any) { setSaveError(err.message || "Failed to remove photo"); }
   };
 
   const handleSave = async () => {
@@ -73,7 +77,7 @@ export default function SettingsPage() {
   return (
     <CustomerAccountShell title="Account Settings" subtitle="Manage your personal profile details, notification preferences, and region settings." breadcrumb="Settings"
       headerAction={<button type="button" className="btn-primary" onClick={handleSave} disabled={isSaving}>{isSaving ? "Saving..." : "Save Changes"}</button>}>
-      {saveSuccess && <div className="empty-note" style={{marginBottom:16, color:"#194b38", borderColor:"#b9d6c3", background:"#edf3ef"}}>Settings updated successfully!</div>}
+      {saveSuccess && <div className="empty-note" style={{marginBottom:16, color:"#194b38", borderColor:"#b9d6c3", background:"#edf3ef"}}>Profile updated successfully!</div>}
       {saveError && <div className="empty-note" style={{marginBottom:16, color:"#c45c5c"}}>{saveError}</div>}
       <div className="stack">
         <div className="panel panel-pad">
@@ -98,29 +102,6 @@ export default function SettingsPage() {
             <div className="field"><label>Last Name</label><input name="lastName" value={formData.lastName} onChange={handleChange} /></div>
             <div className="field full"><label>Email Address</label><input type="email" name="email" value={formData.email} disabled style={{background:"#f1f2ef", cursor:"not-allowed"}} /></div>
             <div className="field full"><label>Phone Number</label><input name="phone" value={formData.phone} onChange={handleChange} /></div>
-          </div>
-        </div>
-
-        <div className="panel panel-pad">
-          <h2 style={{fontSize:14, fontWeight:700, marginBottom:16}}>Regional Preferences</h2>
-          <div className="form-grid">
-            <div className="field"><label>Language</label><select name="language" value={formData.language} onChange={handleChange}><option>English</option><option>French</option><option>Spanish</option></select></div>
-            <div className="field"><label>Display Currency</label><select name="currency" value={formData.currency} onChange={handleChange}><option>GHS (GH?)</option><option>USD ($)</option><option>EUR (?)</option></select></div>
-          </div>
-        </div>
-
-        <div className="panel panel-pad">
-          <h2 style={{fontSize:14, fontWeight:700, marginBottom:16}}>Notification Subscriptions</h2>
-          <div className="stack">
-            {[
-              { name: "emailNotifications", title: "Email Notifications", desc: "Receive email updates about promotions and news" },
-              { name: "orderUpdates", title: "Order Status Updates", desc: "Real-time notifications about your shipment statuses" },
-            ].map((item) => (
-              <label key={item.name} className="row-between" style={{alignItems:"center", cursor:"pointer", paddingBottom:10, borderBottom:"1px solid var(--border)"}}>
-                <div><strong style={{fontSize:12}}>{item.title}</strong><div className="muted">{item.desc}</div></div>
-                <input type="checkbox" name={item.name} checked={(formData as any)[item.name]} onChange={handleChange} />
-              </label>
-            ))}
           </div>
         </div>
 

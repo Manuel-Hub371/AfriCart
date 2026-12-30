@@ -14,6 +14,7 @@ import { Plus, Loader2 } from "lucide-react";
 import type { InventoryStatus } from "@/components/vendor/inventory-status-badge";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api/client";
+import { MISSING_IMAGE_PLACEHOLDER } from "@/lib/image-utils";
 
 // Map API product → InventoryItem UI shape
 function toInventoryItem(p: any): InventoryItem {
@@ -26,23 +27,33 @@ function toInventoryItem(p: any): InventoryItem {
     return "in-stock";
   };
 
+  const variantLabel = Array.isArray(p.variants) && p.variants.length > 0
+    ? p.variants
+        .map((v: any) =>
+          Object.values(v.attributes || {}).filter(Boolean).join(" / ")
+        )
+        .filter(Boolean)
+        .join(", ")
+    : "";
+
   return {
     id: p.id,
     productName: p.name,
-    sku: p.id.slice(0, 8).toUpperCase(),
-    variant: "",
-    category: p.categoryName ?? "Uncategorized",
-    warehouse: "Main Warehouse",
+    sku: p.sku || "—",
+    variant: variantLabel,
+    category: p.categoryName || "No category",
+    warehouse: null,
     availableStock: stock,
-    reservedStock: 0,
-    incomingStock: 0,
-    reorderLevel: 10,
+    reservedStock: null,
+    incomingStock: null,
+    reorderLevel: null,
     inventoryValue: stock * Number(p.price ?? 0),
     status: getStatus(),
     lastUpdated: p.updatedAt
       ? new Date(p.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
       : "—",
-    image: p.images?.[0] ?? "",
+    image: (Array.isArray(p.images) && p.images[0]) || MISSING_IMAGE_PLACEHOLDER,
+    updatedAt: p.updatedAt || "",
   };
 }
 
@@ -58,6 +69,7 @@ export default function InventoryPage() {
 
   // Real data state
   const [allItems, setAllItems] = useState<InventoryItem[]>([]);
+  const [storeCategories, setStoreCategories] = useState<{ id: string; name: string; slug: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +84,7 @@ export default function InventoryPage() {
       }
       const data = await res.json();
       setAllItems((data.inventory ?? []).map(toInventoryItem));
+      setStoreCategories(data.storeCategories ?? []);
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -106,24 +119,45 @@ export default function InventoryPage() {
     };
   }, [allItems]);
 
-  // Client-side search
+  // Client-side search + filters
   const filteredItems = allItems.filter((item) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      item.productName.toLowerCase().includes(q) ||
-      item.sku.toLowerCase().includes(q) ||
-      item.category.toLowerCase().includes(q)
-    );
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const matches =
+        item.productName.toLowerCase().includes(q) ||
+        item.sku.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q);
+      if (!matches) return false;
+    }
+    if (filters.status && filters.status.length > 0 && !filters.status.includes(item.status)) {
+      return false;
+    }
+    if (filters.category && filters.category.length > 0) {
+      if (!filters.category.includes(item.category.toLowerCase())) return false;
+    }
+    return true;
   });
 
   // Client-side sort
   const sortedItems = [...filteredItems].sort((a, b) => {
-    if (sortBy === "name-asc") return a.productName.localeCompare(b.productName);
-    if (sortBy === "name-desc") return b.productName.localeCompare(a.productName);
-    if (sortBy === "stock-asc") return a.availableStock - b.availableStock;
-    if (sortBy === "stock-desc") return b.availableStock - a.availableStock;
-    return 0;
+    switch (sortBy) {
+      case "name-asc":
+        return a.productName.localeCompare(b.productName);
+      case "name-desc":
+        return b.productName.localeCompare(a.productName);
+      case "stock-asc":
+        return a.availableStock - b.availableStock;
+      case "stock-desc":
+        return b.availableStock - a.availableStock;
+      case "recently-updated":
+        return (b as any).updatedAt.localeCompare((a as any).updatedAt);
+      case "value-asc":
+        return a.inventoryValue - b.inventoryValue;
+      case "value-desc":
+        return b.inventoryValue - a.inventoryValue;
+      default:
+        return a.productName.localeCompare(b.productName);
+    }
   });
 
   const totalItems = sortedItems.length;
@@ -170,6 +204,12 @@ export default function InventoryPage() {
     document.body.removeChild(link);
   };
 
+  const handleBulkAction = (action: string) => {
+    if (action === "export") {
+      handleExport();
+    }
+    setSelectedIds([]);
+  };
   const handleRefresh = () => fetchInventory();
   const handleAddProduct = () => router.push("/vendor/products/new");
 
@@ -247,14 +287,13 @@ export default function InventoryPage() {
             {!loading && !error && (
               <div className="bg-white rounded-2xl border border-gray-200 p-4 mb-6 shadow-sm">
                 <InventoryToolbar
-                  onSearch={setSearchQuery}
-                  onFilterChange={setFilters}
+                  onSearch={(q) => { setSearchQuery(q); setCurrentPage(1); }}
+                  onFilterChange={(f) => { setFilters(f); setCurrentPage(1); }}
                   onAddStock={handleAddStock}
                   onExport={handleExport}
-                  onImport={() => {}}
-                  onAdjustment={() => {}}
                   onRefresh={handleRefresh}
-                  onSort={setSortBy}
+                  onSort={(next) => { setSortBy(next); setCurrentPage(1); }}
+                  categories={storeCategories}
                 />
               </div>
             )}
@@ -263,7 +302,6 @@ export default function InventoryPage() {
               <InventoryEmptyState
                 onRefresh={handleRefresh}
                 onAddProduct={handleAddProduct}
-                onImport={() => {}}
               />
             ) : !loading && !error && totalItems > 0 ? (
               <>
@@ -274,7 +312,14 @@ export default function InventoryPage() {
                     onSelectAll={handleSelectAll}
                     onSelect={handleSelect}
                     onViewItem={handleViewItem}
-                    onSort={(column) => console.log("Sort by:", column)}
+                    onSort={(column) => {
+                      setSortBy((prev) => {
+                        if (column === "available") return prev === "stock-asc" ? "stock-desc" : "stock-asc";
+                        if (column === "value") return prev === "value-asc" ? "value-desc" : "value-asc";
+                        return prev;
+                      });
+                      setCurrentPage(1);
+                    }}
                   />
                 </div>
 
@@ -300,7 +345,7 @@ export default function InventoryPage() {
       <BulkInventoryActions
         selectedCount={selectedIds.length}
         onClearSelection={handleClearSelection}
-        onAction={() => setSelectedIds([])}
+        onAction={handleBulkAction}
       />
     </div>
   );
