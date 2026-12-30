@@ -33,6 +33,8 @@ const config: Config = {
         africart: {
           green: "#315C45",
           "green-dark": "#244633",
+          "brand-soft": "#EDF3EE",
+          "brand-border": "#CFDDD3",
           ivory: "#F8F7F2",
           ink: "#202923",
           muted: "#6E7971",

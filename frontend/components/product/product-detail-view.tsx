@@ -385,7 +385,7 @@ export function ProductDetailView({ product }: { product: any }) {
       <div className="ac-pdp">
         <Navbar />
         <main className="ac-container state-box">
-          <Package size={44} color="#315c45" />
+          <Package size={44} color="var(--ac-color-brand)" />
           <h2>Product Not Found</h2>
           <p>The requested product does not exist or has been removed from the marketplace.</p>
           <Link href="/products">Explore Marketplace Catalog</Link>
@@ -400,7 +400,7 @@ export function ProductDetailView({ product }: { product: any }) {
       <div className="ac-pdp">
         <Navbar />
         <main className="ac-container state-box">
-          <Package size={44} color="#a65d42" />
+          <Package size={44} color="var(--ac-color-error)" />
           <h2>Listing Unavailable</h2>
           <p>This product listing has been hidden or archived by the merchant.</p>
           <Link href="/products">Browse Active Products</Link>

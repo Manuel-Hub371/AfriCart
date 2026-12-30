@@ -210,7 +210,7 @@ export function PolicySectionNav({
       itemRefs.current[id]?.scrollIntoView({
         behavior: "smooth",
         block: "nearest",
-        inline: "nearest",
+        inline: "center",
       });
     });
   };

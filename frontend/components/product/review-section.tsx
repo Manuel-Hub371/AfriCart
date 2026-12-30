@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Star, CheckCircle, MessageSquarePlus, Send, Loader2, ThumbsUp, Store, Filter, Image as ImageIcon } from "lucide-react";
+import { Star, CheckCircle, MessageSquarePlus, Send, Loader2, ThumbsUp, Store, Filter, FileImage } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 
@@ -138,50 +138,59 @@ export function ReviewSection({ productId }: { productId?: string }) {
     return list;
   }, [reviews, filterType]);
 
+  const filterButtonClass = (active: boolean) =>
+    `px-3 py-1.5 rounded-full font-bold transition-colors ${
+      active
+        ? "bg-africart-green text-white"
+        : "bg-africart-soft text-africart-ink hover:bg-africart-line"
+    }`;
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Overall Rating Breakdown */}
-      <div className="grid md:grid-cols-2 gap-8 bg-gray-50/70 p-6 md:p-8 rounded-3xl border border-gray-200">
+      <div className="grid md:grid-cols-2 gap-6 md:gap-8 bg-africart-soft/70 p-5 sm:p-6 md:p-8 rounded-2xl border border-africart-line">
         <div className="text-center flex flex-col justify-center items-center">
-          <div className="text-6xl font-black text-gray-900 mb-2">{avgRating.toFixed(1)}</div>
-          <div className="flex items-center justify-center gap-1 mb-2">
+          <div className="text-[52px] sm:text-6xl leading-none font-heading font-extrabold text-africart-ink mb-2">
+            {avgRating.toFixed(1)}
+          </div>
+          <div className="flex items-center justify-center gap-1 mb-2" aria-label={`${avgRating.toFixed(1)} out of 5 stars`}>
             {[1, 2, 3, 4, 5].map((star) => (
               <Star
                 key={star}
-                className={`h-6 w-6 ${
+                className={`h-5 w-5 ${
                   star <= Math.round(avgRating)
-                    ? "fill-amber-400 text-amber-400"
-                    : "text-gray-300"
+                    ? "fill-africart-gold text-africart-gold"
+                    : "text-africart-line"
                 }`}
               />
             ))}
           </div>
-          <div className="text-sm font-semibold text-gray-600 mb-4">
+          <div className="text-xs sm:text-[13px] font-semibold text-africart-muted mb-4">
             Based on {totalReviews} verified customer review{totalReviews === 1 ? "" : "s"}
           </div>
           <Button
             onClick={() => setShowForm(!showForm)}
-            className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold px-6"
+            className="gap-2 bg-africart-green hover:bg-africart-green-dark text-white rounded-lg font-bold px-5 text-[13px]"
           >
             <MessageSquarePlus className="h-4 w-4" />
             {showForm ? "Cancel Review" : "Write a Verified Review"}
           </Button>
         </div>
 
-        <div className="space-y-2 flex flex-col justify-center">
+        <div className="space-y-2.5 flex flex-col justify-center">
           {[5, 4, 3, 2, 1].map((rating) => {
             const count = breakdown[rating as keyof typeof breakdown] || 0;
             const percentage = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
             return (
               <div key={rating} className="flex items-center gap-3">
-                <span className="text-xs font-bold text-gray-700 w-8">{rating}★</span>
-                <div className="flex-1 bg-gray-200 rounded-full h-3 overflow-hidden">
+                <span className="text-xs font-bold text-africart-ink w-8">{rating}★</span>
+                <div className="flex-1 bg-africart-line rounded-full h-2.5 overflow-hidden">
                   <div
-                    className="bg-emerald-600 h-3 rounded-full transition-all duration-500"
+                    className="bg-africart-green h-2.5 rounded-full transition-all duration-500"
                     style={{ width: `${percentage}%` }}
                   />
                 </div>
-                <span className="text-xs font-bold text-gray-500 w-16 text-right">
+                <span className="text-xs font-semibold text-africart-muted w-16 text-right">
                   {count} ({percentage}%)
                 </span>
               </div>
@@ -191,23 +200,23 @@ export function ReviewSection({ productId }: { productId?: string }) {
       </div>
 
       {submitSuccess && (
-        <div className="p-4 rounded-2xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm font-bold">
+        <div className="p-4 rounded-xl bg-[var(--ac-color-success-bg)] text-[var(--ac-color-success)] border border-[var(--ac-color-brand-border)] text-[13px] font-bold">
           {submitSuccess}
         </div>
       )}
 
       {/* Interactive Review Form */}
       {showForm && (
-        <Card className="p-6 border border-emerald-200 bg-white shadow-lg rounded-3xl">
-          <h4 className="text-lg font-extrabold text-gray-900 mb-4">Write Your Review</h4>
+        <Card className="p-5 sm:p-6 border border-africart-line bg-white shadow-afri-sm rounded-2xl">
+          <h4 className="text-lg font-heading font-extrabold text-africart-ink mb-4">Write Your Review</h4>
           {submitError && (
-            <div className="p-3 mb-4 rounded-xl bg-red-50 text-red-700 text-xs border border-red-200">
+            <div className="p-3 mb-4 rounded-lg bg-[var(--ac-color-error-bg)] text-[var(--ac-color-error)] text-xs border border-[var(--ac-color-error)]">
               {submitError}
             </div>
           )}
           <form onSubmit={handleSubmitReview} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold uppercase text-gray-700 mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wide text-africart-ink mb-1.5">
                 Your Overall Rating
               </label>
               <div className="flex items-center gap-1">
@@ -216,13 +225,14 @@ export function ReviewSection({ productId }: { productId?: string }) {
                     key={star}
                     type="button"
                     onClick={() => setNewRating(star)}
-                    className="p-1 focus:outline-none"
+                    aria-label={`Rate ${star} star${star === 1 ? "" : "s"}`}
+                    className="p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-africart-green rounded"
                   >
                     <Star
-                      className={`h-8 w-8 transition-colors ${
+                      className={`h-7 w-7 transition-colors ${
                         star <= newRating
-                          ? "fill-amber-400 text-amber-400"
-                          : "text-gray-300 hover:text-amber-300"
+                          ? "fill-africart-gold text-africart-gold"
+                          : "text-africart-line hover:text-africart-gold"
                       }`}
                     />
                   </button>
@@ -231,14 +241,15 @@ export function ReviewSection({ productId }: { productId?: string }) {
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase text-gray-700 mb-1">
+              <label htmlFor="review-comment" className="block text-xs font-bold uppercase tracking-wide text-africart-ink mb-1.5">
                 Detailed Review Comment
               </label>
               <textarea
+                id="review-comment"
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 placeholder="Share specific details about product quality, performance, and seller experience..."
-                className="w-full min-h-[110px] p-3 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                className="w-full min-h-[110px] p-3 rounded-lg border border-africart-line text-sm text-africart-ink placeholder:text-africart-muted focus:ring-2 focus:ring-africart-green focus:border-africart-green focus:outline-none"
                 rows={4}
                 required
               />
@@ -251,7 +262,7 @@ export function ReviewSection({ productId }: { productId?: string }) {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 rounded-xl font-bold"
+                className="bg-africart-green hover:bg-africart-green-dark text-white gap-2 rounded-lg font-bold"
               >
                 {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 Submit Review
@@ -262,44 +273,30 @@ export function ReviewSection({ productId }: { productId?: string }) {
       )}
 
       {/* Review Filters & Sorting Toolbar */}
-      <div className="flex items-center justify-between gap-4 flex-wrap pb-2 border-b border-gray-200">
-        <h3 className="text-xl font-extrabold text-gray-900">
+      <div className="flex items-center justify-between gap-3 flex-wrap pb-3 border-b border-africart-line">
+        <h3 className="text-lg sm:text-xl font-heading font-extrabold text-africart-ink">
           Customer Reviews ({filteredReviews.length})
         </h3>
 
         <div className="flex items-center gap-2 flex-wrap text-xs">
-          <Filter className="h-4 w-4 text-gray-400 mr-1" />
-          <button
-            onClick={() => setFilterType("all")}
-            className={`px-3 py-1.5 rounded-full font-bold transition-colors ${
-              filterType === "all" ? "bg-emerald-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
+          <Filter className="h-4 w-4 text-africart-muted mr-1" />
+          <button onClick={() => setFilterType("all")} className={filterButtonClass(filterType === "all")}>
             All Reviews
           </button>
-          <button
-            onClick={() => setFilterType("newest")}
-            className={`px-3 py-1.5 rounded-full font-bold transition-colors ${
-              filterType === "newest" ? "bg-emerald-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
+          <button onClick={() => setFilterType("newest")} className={filterButtonClass(filterType === "newest")}>
             Newest
           </button>
-          <button
-            onClick={() => setFilterType("highest")}
-            className={`px-3 py-1.5 rounded-full font-bold transition-colors ${
-              filterType === "highest" ? "bg-emerald-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
+          <button onClick={() => setFilterType("highest")} className={filterButtonClass(filterType === "highest")}>
             Highest Rated
           </button>
-          <button
-            onClick={() => setFilterType("verified")}
-            className={`px-3 py-1.5 rounded-full font-bold transition-colors ${
-              filterType === "verified" ? "bg-emerald-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
+          <button onClick={() => setFilterType("verified")} className={filterButtonClass(filterType === "verified")}>
             Verified Purchases
+          </button>
+          <button onClick={() => setFilterType("photos")} className={filterButtonClass(filterType === "photos")}>
+            <span className="inline-flex items-center gap-1">
+              <FileImage className="h-3.5 w-3.5" />
+              Photos
+            </span>
           </button>
         </div>
       </div>
@@ -307,9 +304,9 @@ export function ReviewSection({ productId }: { productId?: string }) {
       {/* Reviews List */}
       <div className="space-y-4">
         {isLoading ? (
-          <div className="py-8 text-center text-gray-500 text-sm font-medium">Loading reviews...</div>
+          <div className="py-8 text-center text-africart-muted text-sm font-medium">Loading reviews...</div>
         ) : filteredReviews.length === 0 ? (
-          <Card className="p-8 text-center text-gray-500 rounded-3xl border-dashed">
+          <Card className="p-8 text-center text-africart-muted text-sm rounded-2xl border-dashed border-africart-line bg-africart-soft/40">
             No reviews match the selected filter.
           </Card>
         ) : (
@@ -326,39 +323,39 @@ export function ReviewSection({ productId }: { productId?: string }) {
               : "Recently";
 
             return (
-              <Card key={review.id} className="p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4 hover:shadow-md transition-shadow">
-                <div className="flex items-start gap-4">
-                  <Avatar className="h-12 w-12 border">
-                    <AvatarFallback className="bg-emerald-100 text-emerald-800 font-bold">
+              <Card key={review.id} className="p-5 md:p-6 rounded-2xl border border-africart-line bg-white space-y-4">
+                <div className="flex items-start gap-3 sm:gap-4">
+                  <Avatar className="h-11 w-11 border border-africart-line">
+                    <AvatarFallback className="bg-africart-brand-soft text-africart-green font-bold text-sm">
                       {initials}
                     </AvatarFallback>
                   </Avatar>
 
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
                       <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-extrabold text-gray-900 text-sm">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="font-heading font-extrabold text-africart-ink text-sm">
                             {review.customerName}
                           </h4>
                           {review.isVerifiedPurchase && (
-                            <Badge className="gap-1 bg-emerald-100 text-emerald-800 text-[10px] font-bold border-0">
-                              <CheckCircle className="h-3 w-3 text-emerald-600" />
+                            <Badge className="gap-1 bg-africart-brand-soft text-africart-green text-[11px] font-bold border-0">
+                              <CheckCircle className="h-3 w-3 text-africart-green" />
                               Verified Purchase
                             </Badge>
                           )}
                         </div>
-                        <p className="text-[11px] text-gray-400 mt-0.5">{formattedDate}</p>
+                        <p className="text-xs text-africart-muted mt-0.5">{formattedDate}</p>
                       </div>
 
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Star
                             key={star}
                             className={`h-4 w-4 ${
                               star <= review.rating
-                                ? "fill-amber-400 text-amber-400"
-                                : "text-gray-300"
+                                ? "fill-africart-gold text-africart-gold"
+                                : "text-africart-line"
                             }`}
                           />
                         ))}
@@ -366,20 +363,20 @@ export function ReviewSection({ productId }: { productId?: string }) {
                     </div>
 
                     {review.comment && (
-                      <p className="text-gray-700 leading-relaxed text-sm mt-2">
+                      <p className="text-africart-ink/85 leading-relaxed text-sm mt-2">
                         {review.comment}
                       </p>
                     )}
 
                     {/* Customer Review Photos if present */}
                     {review.images && review.images.length > 0 && (
-                      <div className="flex items-center gap-2 mt-3 overflow-x-auto">
+                      <div className="flex items-center gap-2 mt-3 overflow-x-auto pb-1">
                         {review.images.map((img, i) => (
                           <img
                             key={i}
                             src={img}
                             alt="Review photo"
-                            className="w-16 h-16 object-cover rounded-xl border border-gray-200"
+                            className="w-16 h-16 object-cover rounded-lg border border-africart-line"
                           />
                         ))}
                       </div>
@@ -387,24 +384,24 @@ export function ReviewSection({ productId }: { productId?: string }) {
 
                     {/* Vendor Reply if present */}
                     {review.vendorReply && (
-                      <div className="mt-4 p-3.5 bg-emerald-50/70 rounded-2xl border border-emerald-100 text-xs space-y-1">
-                        <div className="flex items-center gap-1.5 font-bold text-emerald-900">
-                          <Store className="h-4 w-4 text-emerald-700" />
+                      <div className="mt-4 p-3.5 bg-africart-brand-soft/70 rounded-xl border border-africart-brand-border text-[13px] space-y-1">
+                        <div className="flex items-center gap-1.5 font-bold text-africart-green">
+                          <Store className="h-4 w-4" />
                           <span>Merchant Reply</span>
                         </div>
-                        <p className="text-gray-700 leading-relaxed font-medium">{review.vendorReply}</p>
+                        <p className="text-africart-ink/80 leading-relaxed font-medium">{review.vendorReply}</p>
                       </div>
                     )}
 
                     {/* Helpful Vote */}
-                    <div className="flex items-center justify-end pt-3 text-xs text-gray-500">
+                    <div className="flex items-center justify-end pt-3 text-xs text-africart-muted">
                       <button
                         onClick={() => handleHelpfulVote(review.id)}
                         disabled={votedReviews[review.id]}
-                        className={`flex items-center gap-1.5 px-3 py-1 rounded-xl border transition-colors ${
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-colors ${
                           votedReviews[review.id]
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-bold"
-                            : "hover:bg-gray-100 border-gray-200"
+                            ? "bg-africart-brand-soft text-africart-green border-africart-brand-border font-bold"
+                            : "hover:bg-africart-soft border-africart-line text-africart-muted"
                         }`}
                       >
                         <ThumbsUp className="h-3.5 w-3.5" />

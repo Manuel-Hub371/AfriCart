@@ -116,8 +116,8 @@ export function Navbar() {
 
   return (
     <header className="relative z-50 ac-main-header">
-      <div className="bg-africart-green text-white text-[10px]">
-        <div className="ac-container min-h-[34px] flex items-center justify-center gap-[18px] text-center">
+      <div className="bg-africart-green text-white text-[11px] sm:text-xs">
+        <div className="ac-container min-h-[36px] py-1.5 flex items-center justify-center gap-[18px] text-center">
           <span>Discover great finds from trusted independent sellers across the marketplace.</span>
           <Link href="/products" className="font-bold border-b border-white/50 hidden sm:inline-block">
             Start exploring ↗
@@ -125,8 +125,8 @@ export function Navbar() {
         </div>
       </div>
 
-      <div className="bg-[#f8f7f2f5]">
-        <div className="ac-container h-[80px] hidden md:flex items-center gap-[30px] max-[1100px]:gap-[20px]">
+      <div className="bg-africart-ivory/95">
+        <div className="ac-container h-[84px] hidden md:flex items-center gap-[28px] max-[1100px]:gap-[18px]">
           <Link href="/" className="flex items-center gap-[9px] font-heading font-extrabold text-[22px] tracking-[-1px] whitespace-nowrap shrink-0">
             <span className="w-[35px] h-[35px] grid place-items-center bg-africart-green text-white rounded-[11px_11px_11px_3px] -rotate-[4deg] text-[19px]">
               A
@@ -134,7 +134,7 @@ export function Navbar() {
             <span>africart<em className="not-italic text-africart-terra">.</em></span>
           </Link>
 
-          <form onSubmit={handleSearchSubmit} role="search" className="h-[44px] max-w-[600px] flex-1 flex items-center gap-[10px] pl-[14px] pr-[5px] bg-white border border-africart-line rounded-[7px]">
+          <form onSubmit={handleSearchSubmit} role="search" className="h-[46px] max-w-[600px] flex-1 flex items-center gap-[10px] pl-[14px] pr-[5px] bg-white border border-africart-line rounded-[7px] focus-within:border-africart-green">
             <span aria-hidden="true" className="text-africart-green text-[23px] leading-none">⌕</span>
             <input
               type="search"
@@ -142,14 +142,14 @@ export function Navbar() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search products, categories and shops"
               aria-label="Search products, categories and shops"
-              className="min-w-0 flex-1 border-0 outline-0 bg-transparent text-[11px] text-africart-ink placeholder:text-africart-muted"
+              className="min-w-0 flex-1 border-0 outline-0 bg-transparent text-[13px] text-africart-ink placeholder:text-africart-muted"
             />
-            <button type="submit" className="h-full px-[18px] border-0 rounded-[5px] bg-africart-green text-white text-[10px] font-bold hover:bg-africart-green-dark transition-colors">
+            <button type="submit" className="h-full px-[17px] border-0 rounded-[5px] bg-africart-green text-white text-[12px] font-bold hover:bg-africart-green-dark transition-colors">
               Search
             </button>
           </form>
 
-          <nav className="flex items-center gap-[19px] ml-auto max-[1100px]:gap-[12px]" aria-label="Customer shortcuts">
+          <nav className="flex items-center gap-[18px] ml-auto max-[1100px]:gap-[11px]" aria-label="Customer shortcuts">
             {isAuthenticated ? (
               <div className="relative">
                 <button
@@ -157,8 +157,8 @@ export function Navbar() {
                   className="flex flex-col items-center text-africart-green"
                   aria-label="Account"
                 >
-                  <UserRound className="h-[20px] w-[20px]" strokeWidth={1.8} />
-                  <small className="text-[10px] text-[#536057]">Account</small>
+                  <UserRound className="h-[21px] w-[21px]" strokeWidth={1.8} />
+                  <small className="text-[11px] text-africart-muted">Account</small>
                 </button>
                 {profileOpen && (
                   <div className="absolute right-0 mt-3 w-60 bg-white rounded-[8px] shadow-afri border border-africart-line overflow-hidden z-50">
@@ -166,7 +166,7 @@ export function Navbar() {
                       <p className="text-[13px] font-bold text-africart-ink">
                         {user ? `${user.firstName || ""} ${user.lastName || ""}`.trim() || "User Account" : "User Account"}
                       </p>
-                      <p className="text-[11px] text-africart-muted mt-0.5 truncate">{user ? user.email : ""}</p>
+                      <p className="text-[12px] text-africart-muted mt-0.5 truncate">{user ? user.email : ""}</p>
                     </div>
                     <div className="py-1">
                       {[
@@ -179,7 +179,7 @@ export function Navbar() {
                           key={href}
                           href={href}
                           onClick={() => setProfileOpen(false)}
-                          className="flex items-center gap-3 px-5 py-2.5 text-[12px] text-africart-ink hover:bg-africart-soft transition-colors"
+                          className="flex items-center gap-3 px-5 py-2.5 text-[13px] text-africart-ink hover:bg-africart-soft transition-colors"
                         >
                           <Icon className="h-4 w-4 text-africart-green" />
                           {label}
@@ -190,7 +190,7 @@ export function Navbar() {
                       <button
                         onClick={handleLogout}
                         disabled={isLoggingOut}
-                        className="w-full text-left px-5 py-3 text-[12px] font-semibold text-africart-terra hover:bg-africart-soft transition-colors disabled:opacity-50"
+                        className="w-full text-left px-5 py-3 text-[13px] font-semibold text-africart-terra hover:bg-africart-soft transition-colors disabled:opacity-50"
                       >
                         {isLoggingOut ? "Logging out..." : "Logout"}
                       </button>
@@ -200,19 +200,19 @@ export function Navbar() {
               </div>
             ) : (
               <Link href="/auth/login" className="flex flex-col items-center text-africart-green">
-                <UserRound className="h-[20px] w-[20px]" strokeWidth={1.8} />
-                <small className="text-[10px] text-[#536057]">Account</small>
+                <UserRound className="h-[21px] w-[21px]" strokeWidth={1.8} />
+                <small className="text-[11px] text-africart-muted">Account</small>
               </Link>
             )}
 
             <Link href="/profile/wishlist" className="flex flex-col items-center text-africart-green">
-              <Heart className="h-[20px] w-[20px]" strokeWidth={1.8} />
-              <small className="text-[10px] text-[#536057]">Wishlist</small>
+              <Heart className="h-[21px] w-[21px]" strokeWidth={1.8} />
+              <small className="text-[11px] text-africart-muted">Wishlist</small>
             </Link>
 
             <Link href="/cart" className="relative flex flex-col items-center text-africart-green">
-              <ShoppingCart className="h-[20px] w-[20px]" strokeWidth={1.8} />
-              <small className="text-[10px] text-[#536057]">Cart</small>
+              <ShoppingCart className="h-[21px] w-[21px]" strokeWidth={1.8} />
+              <small className="text-[11px] text-africart-muted">Cart</small>
               {cartItemCount > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 grid place-items-center rounded-full bg-africart-terra text-white text-[8px] font-bold">
                   {cartItemCount > 99 ? "99+" : cartItemCount}
@@ -226,7 +226,7 @@ export function Navbar() {
                 className="relative flex flex-col items-center text-africart-green"
                 aria-label="Notifications"
               >
-                <Bell className="h-[18px] w-[18px]" />
+                <Bell className="h-[19px] w-[19px]" />
                 {unreadNotifications > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 grid place-items-center rounded-full bg-africart-terra text-white text-[8px] font-bold">
                     {unreadNotifications > 99 ? "99+" : unreadNotifications}
@@ -236,9 +236,9 @@ export function Navbar() {
               {notificationsOpen && (
                 <div className="absolute right-0 mt-3 w-80 bg-white rounded-[8px] shadow-afri border border-africart-line overflow-hidden z-50">
                   <div className="px-4 py-3 border-b bg-africart-soft flex items-center justify-between">
-                    <h3 className="font-heading font-bold text-[13px] text-africart-ink">Notifications</h3>
+                    <h3 className="font-heading font-bold text-[14px] text-africart-ink">Notifications</h3>
                     {unreadNotifications > 0 && (
-                      <span className="text-[10px] bg-africart-green/10 text-africart-green font-bold px-2 py-0.5 rounded-full">
+                      <span className="text-[11px] bg-africart-green/10 text-africart-green font-bold px-2 py-0.5 rounded-full">
                         {unreadNotifications} new
                       </span>
                     )}
@@ -247,19 +247,19 @@ export function Navbar() {
                     {notifications.length > 0 ? (
                       notifications.slice(0, 5).map((n: any) => (
                         <div key={n.id} className={`px-4 py-3 ${!n.isRead && !n.read ? "bg-africart-soft/60" : ""}`}>
-                          <p className="text-[12px] font-semibold text-africart-ink">{n.title || "Notification"}</p>
-                          <p className="text-[11px] text-africart-muted mt-0.5 line-clamp-2">{n.message || n.content || ""}</p>
+                          <p className="text-[13px] font-semibold text-africart-ink">{n.title || "Notification"}</p>
+                          <p className="text-[12px] text-africart-muted mt-0.5 line-clamp-2">{n.message || n.content || ""}</p>
                         </div>
                       ))
                     ) : (
-                      <div className="px-4 py-6 text-center text-[11px] text-africart-muted">No notifications yet</div>
+                      <div className="px-4 py-6 text-center text-[12px] text-africart-muted">No notifications yet</div>
                     )}
                   </div>
                   <div className="px-4 py-2.5 border-t bg-africart-soft text-center">
                     <Link
                       href="/profile/notifications"
                       onClick={() => setNotificationsOpen(false)}
-                      className="text-[11px] font-bold text-africart-green"
+                      className="text-[12px] font-bold text-africart-green"
                     >
                       View all notifications →
                     </Link>
@@ -271,7 +271,7 @@ export function Navbar() {
         </div>
 
         <nav className="border-y border-africart-line hidden md:block" aria-label="Main navigation">
-          <div className="ac-container h-[44px] flex items-center gap-[24px] text-[10px] font-semibold text-[#59645c] max-[1100px]:gap-[15px] max-[1100px]:text-[9px]">
+          <div className="ac-container h-[46px] flex items-center gap-[22px] text-[12px] font-semibold text-africart-muted max-[1100px]:gap-[14px] max-[1100px]:text-[11px]">
             {navLinks.map((item) => (
               <Link
                 key={item.href}
@@ -280,7 +280,7 @@ export function Navbar() {
                   item.primary ? "text-africart-green font-extrabold" : ""
                 }`}
               >
-                {item.primary && "▦ &nbsp;"}
+                {item.primary && "▦ "}
                 {item.label}
               </Link>
             ))}
@@ -327,7 +327,7 @@ export function Navbar() {
               {mobileMenuOpen ? <X className="h-[22px] w-[22px]" /> : <Menu className="h-[22px] w-[22px]" />}
             </button>
           </div>
-          <form onSubmit={handleSearchSubmit} role="search" className="col-span-2 h-[41px] flex items-center gap-[10px] pl-[14px] pr-[5px] bg-white border border-africart-line rounded-[7px]">
+          <form onSubmit={handleSearchSubmit} role="search" className="col-span-2 h-[44px] flex items-center gap-[10px] pl-[14px] pr-[5px] bg-white border border-africart-line rounded-[7px] focus-within:border-africart-green">
             <span aria-hidden="true" className="text-africart-green text-[21px] leading-none">⌕</span>
             <input
               type="search"
@@ -335,9 +335,9 @@ export function Navbar() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search products, categories and shops"
               aria-label="Search products"
-              className="min-w-0 flex-1 border-0 outline-0 bg-transparent text-[10px]"
+              className="min-w-0 flex-1 border-0 outline-0 bg-transparent text-[13px] text-africart-ink placeholder:text-africart-muted"
             />
-            <button type="submit" className="h-full px-[14px] border-0 rounded-[5px] bg-africart-green text-white text-[10px] font-bold">
+            <button type="submit" className="h-full px-[15px] border-0 rounded-[5px] bg-africart-green text-white text-[12px] font-bold">
               Search
             </button>
           </form>
@@ -362,7 +362,7 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`py-2.5 text-[13px] font-semibold border-b border-africart-line/60 ${
+                  className={`py-3 text-[14px] font-semibold border-b border-africart-line/60 ${
                     item.primary ? "text-africart-green font-extrabold" : "text-africart-ink"
                   }`}
                 >
@@ -372,14 +372,14 @@ export function Navbar() {
               <Link
                 href="/auth/vendor-registration"
                 onClick={() => setMobileMenuOpen(false)}
-                className="py-2.5 text-[13px] font-bold text-africart-terra"
+                className="py-3 text-[14px] font-bold text-africart-terra"
               >
                 Become a Vendor ↗
               </Link>
-              <Link href="/profile" onClick={() => setMobileMenuOpen(false)} className="py-2.5 text-[13px] font-semibold text-africart-ink">
+              <Link href="/profile" onClick={() => setMobileMenuOpen(false)} className="py-3 text-[14px] font-semibold text-africart-ink">
                 My Account
               </Link>
-              <Link href="/profile/notifications" onClick={() => setMobileMenuOpen(false)} className="py-2.5 text-[13px] font-semibold text-africart-ink">
+              <Link href="/profile/notifications" onClick={() => setMobileMenuOpen(false)} className="py-3 text-[14px] font-semibold text-africart-ink">
                 Notifications
               </Link>
             </div>

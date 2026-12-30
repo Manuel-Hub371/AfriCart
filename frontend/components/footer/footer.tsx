@@ -48,18 +48,18 @@ const socials = [
 export function Footer() {
   return (
     <footer className="bg-africart-ink text-white">
-      <div className="ac-container grid grid-cols-[1.5fr_repeat(4,1fr)] gap-[32px] py-[55px] pb-[45px] max-[1100px]:grid-cols-[1.3fr_repeat(2,1fr)] max-[1100px]:row-gap-[28px] max-[760px]:grid-cols-2 max-[760px]:gap-x-[15px] max-[760px]:gap-y-[23px] max-[760px]:py-[38px] max-[760px]:pb-[30px]">
+      <div className="ac-container grid grid-cols-[1.5fr_repeat(4,1fr)] gap-[36px] py-[58px] pb-[48px] max-[1100px]:grid-cols-[1.3fr_repeat(2,1fr)] max-[1100px]:row-gap-[32px] max-[760px]:grid-cols-2 max-[760px]:gap-x-[18px] max-[760px]:gap-y-[28px] max-[760px]:py-[42px] max-[760px]:pb-[34px]">
         <div className="max-[760px]:col-span-2">
-          <Link href="/" className="flex items-center gap-[9px] font-heading font-extrabold text-[22px] tracking-[-1px] text-white">
-            <span className="w-[35px] h-[35px] grid place-items-center rounded-[11px_11px_11px_3px] -rotate-[4deg] bg-[#e8e8e1] text-africart-green text-[19px]">
+          <Link href="/" className="flex items-center gap-[9px] font-heading font-extrabold text-[23px] tracking-[-1px] text-white">
+            <span className="w-[36px] h-[36px] grid place-items-center rounded-[11px_11px_11px_3px] -rotate-[4deg] bg-africart-soft text-africart-green text-[19px]">
               A
             </span>
             <span>africart<em className="not-italic text-africart-terra">.</em></span>
           </Link>
-          <p className="max-w-[235px] text-white/60 text-[9px] leading-[1.8] my-[15px]">
+          <p className="max-w-[260px] text-white/70 text-[12.5px] leading-[1.7] my-[18px]">
             A marketplace for discovering products, independent sellers and brands worth knowing.
           </p>
-          <div className="flex gap-2">
+          <div className="flex gap-2.5">
             {socials.map((s) => (
               <a
                 key={s.label}
@@ -67,7 +67,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={s.label}
-                className="w-[27px] h-[27px] grid place-items-center border border-white/30 rounded-full text-[8px] font-bold hover:border-white hover:text-white transition-colors"
+                className="w-[32px] h-[32px] grid place-items-center border border-white/30 rounded-full text-[10px] font-bold hover:border-white hover:text-white hover:bg-white/10 transition-colors"
               >
                 {s.short}
               </a>
@@ -77,14 +77,14 @@ export function Footer() {
 
         {linkGroups.map((group) => (
           <div key={group.title}>
-            <h3 className="font-heading font-bold text-[10px] text-white mt-[5px] mb-[14px] max-[760px]:text-[10px] max-[760px]:mb-[9px]">
+            <h3 className="font-heading font-bold text-[12px] uppercase tracking-[0.08em] text-white mt-[2px] mb-[16px] max-[760px]:text-[11.5px] max-[760px]:mb-[10px]">
               {group.title}
             </h3>
             {group.links.map((item) => (
               <Link
                 key={item.label}
                 href={item.href}
-                className="block w-fit text-white/60 text-[8px] my-[8px] hover:text-white transition-colors max-[760px]:text-[8px] max-[760px]:my-[7px]"
+                className="block w-fit text-white/70 text-[12.5px] leading-[1.5] my-[10px] hover:text-white transition-colors max-[760px]:text-[12px] max-[760px]:my-[8px]"
               >
                 {item.label}
               </Link>
@@ -92,7 +92,7 @@ export function Footer() {
           </div>
         ))}
       </div>
-      <div className="ac-container min-h-[48px] flex items-center justify-between border-t border-white/15 text-white/50 text-[8px] max-[760px]:min-h-[53px] max-[760px]:flex-col max-[760px]:items-start max-[760px]:justify-center max-[760px]:gap-[4px]">
+      <div className="ac-container min-h-[52px] py-3 flex items-center justify-between border-t border-white/15 text-white/65 text-[11.5px] max-[760px]:min-h-[56px] max-[760px]:flex-col max-[760px]:items-start max-[760px]:justify-center max-[760px]:gap-[5px]">
         <span>© 2026 AfriCart. All rights reserved.</span>
         <span>Made for discovery. Built for commerce.</span>
       </div>

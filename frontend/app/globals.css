@@ -79,7 +79,7 @@
   --product-card-mobile-height: 255px;
   --product-card-mobile-image-height: 125px;
 
-  --ac-navbar-height: 160px;
+  --ac-navbar-height: 166px;
   --ac-products-intro-height: 126px;
   --ac-store-nav-height: 54px;
 
@@ -94,6 +94,43 @@
   --afri-line: #E6E8E1;
   --afri-soft: #F0F1EA;
   --afri-max: 1320px;
+
+  /* Semantic AfriCart colour tokens */
+  --ac-color-brand: #315C45;
+  --ac-color-brand-hover: #244633;
+  --ac-color-brand-soft: #EDF3EE;
+  --ac-color-brand-border: #CFDDD3;
+  --ac-color-secondary: #C49A61;
+  --ac-color-bg: #F8F7F2;
+  --ac-color-surface: #FFFFFF;
+  --ac-color-surface-subtle: #F4F5EF;
+  --ac-color-surface-muted: #F0F1EA;
+  --ac-color-text: #202923;
+  --ac-color-text-secondary: #4F5C53;
+  --ac-color-text-muted: #6E7971;
+  --ac-color-text-subtle: #8E978F;
+  --ac-color-border: #E6E8E1;
+  --ac-color-border-strong: #D4DAD2;
+  --ac-color-success: #3F7A58;
+  --ac-color-success-bg: #EDF5EF;
+  --ac-color-warning: #946429;
+  --ac-color-warning-bg: #F5ECDF;
+  --ac-color-error: #A65D42;
+  --ac-color-error-bg: #F8ECE6;
+
+  /* PDP container + fluid typography system */
+  --pdp-container-max: 1440px;
+  --pdp-gutter: 16px;
+  --pdp-fs-eyebrow: clamp(0.6875rem, 0.66rem + 0.1vw, 0.75rem);
+  --pdp-fs-title: clamp(1.75rem, 1.45rem + 1.5vw, 2.65rem);
+  --pdp-fs-price: clamp(1.65rem, 1.35rem + 1.2vw, 2.125rem);
+  --pdp-fs-section: clamp(1.45rem, 1.25rem + 1vw, 2rem);
+  --pdp-fs-card-title: clamp(0.95rem, 0.9rem + 0.25vw, 1.0625rem);
+  --pdp-fs-body-lg: clamp(0.9375rem, 0.9rem + 0.25vw, 1.0625rem);
+  --pdp-fs-body: clamp(0.875rem, 0.845rem + 0.15vw, 0.9375rem);
+  --pdp-fs-small: clamp(0.75rem, 0.73rem + 0.1vw, 0.8125rem);
+  --pdp-fs-label: clamp(0.6875rem, 0.67rem + 0.08vw, 0.75rem);
+  --pdp-fs-button: clamp(0.8125rem, 0.78rem + 0.15vw, 0.875rem);
 }
 
 @layer base {
@@ -621,6 +658,36 @@
 
   .no-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+}
+
+@media (min-width: 420px) {
+  :root {
+    --pdp-gutter: 20px;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --pdp-gutter: 28px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --pdp-gutter: 32px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --pdp-gutter: 40px;
+  }
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --pdp-gutter: 56px;
   }
 }
 
